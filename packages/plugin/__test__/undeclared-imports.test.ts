@@ -17,8 +17,19 @@ const Live = Workspaces.layer({ cwd: ROOT }).pipe(Layer.provideMerge(NodeService
  * about them.
  */
 const isTestFile = (file: string) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
+/**
+ * The pnpm config dependency imports `rolldown-pnpm-config`'s virtual modules,
+ * which its build inlines (`bundleNodeModules = true`): pnpm installs a config
+ * dependency without its dependencies, so declaring one would ship nothing a
+ * consumer could resolve. The allowance is scoped to that package and that import.
+ */
+const isBundledVirtualImport = (label: string) =>
+	label.startsWith("@vitest-agent/pnpm-plugin-vitest-agent ") && label.endsWith(" undeclared rolldown-pnpm-config");
 const runtimeViolations = (scan: UndeclaredScan) =>
-	scan.undeclared.filter((entry) => !isTestFile(entry.file)).map((entry) => entry.label);
+	scan.undeclared
+		.filter((entry) => !isTestFile(entry.file))
+		.map((entry) => entry.label)
+		.filter((label) => !isBundledVirtualImport(label));
 
 /**
  * Every package's runtime sources (`src/**`) import only what its own

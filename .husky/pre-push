@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+# Pre-push hook. Savvy owns any MANAGED SECTION it adds here; custom checks go
+# above, below, or between those markers, as in .husky/pre-commit.
+# `git push --no-verify` bypasses it, as with every husky hook.
+
+ROOT=$(git rev-parse --show-toplevel)
+
+in_ci() { [ -n "$CI" ] || [ -n "$GITHUB_ACTIONS" ]; }
+
+# The pnpm config dependency's catalogs. Build first: the gate reads the BUILT
+# pnpmfile, and a `pnpm:up` + `pnpm:export` without a rebuild leaves it serving the
+# old Vitest ranges. Turbo caches the build, so an unchanged plugin costs nothing.
+# `catalog:check --local` then checks membership (every publishable package is
+# catalogued) and that pnpm-workspace.yaml's vitest catalogs match what the plugin
+# serves. Version drift is deliberately NOT checked here: a branch with a
+# changeset is always "behind" until the release PR's Catalog Sync job runs.
+if ! in_ci; then
+	if ! (cd "$ROOT" && pnpm exec turbo run build --filter=@vitest-agent/pnpm-plugin-vitest-agent --output-logs=errors-only >/dev/null 2>&1); then
+		echo "pnpm-plugin-vitest-agent: the build failed - push blocked." >&2
+		echo "  See: pnpm exec turbo run build --filter=@vitest-agent/pnpm-plugin-vitest-agent" >&2
+		exit 1
+	fi
+	if ! (cd "$ROOT" && pnpm --silent catalog:check --local >&2); then
+		echo "pnpm-plugin-vitest-agent: catalogs are out of sync - push blocked." >&2
+		exit 1
+	fi
+fi
+
+# The committed plugin builds are what the marketplaces install, so a skill,
+# agent or hook edit pushed without a rebuild would ship stale content. The
+# check takes under a second; CI repeats it through release.yml's on-build gate.
+if ! in_ci && ! (cd "$ROOT/plugin" && pnpm exec pluginfinity build --check >/dev/null 2>&1); then
+	echo "plugin: plugin/builds is out of date with its source - push blocked." >&2
+	echo "  Rebuild and commit: pnpm exec turbo run build --filter=@vitest-agent/ai-plugins" >&2
+	exit 1
+fi

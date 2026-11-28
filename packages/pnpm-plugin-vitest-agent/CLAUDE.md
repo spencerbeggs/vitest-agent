@@ -1,0 +1,22 @@
+# @vitest-agent/pnpm-plugin-vitest-agent
+
+A published pnpm **config dependency** (not a library): it serves `catalog:vitest-agent` and `catalog:vitest`, each with a `:peers` twin, to consuming workspaces. Ported from `@effected/pnpm-plugin-effected` (spencerbeggs/effected); read that package's `CLAUDE.md` for the full rationale of the pattern. Issue #766.
+
+## Layout
+
+- `lib/configs/pnpm-config.plugin.ts`: the `PnpmConfigPlugin(...)` call. **The catalog literal must stay inline at the call site**: the `rolldown-pnpm-config upgrade` CLI finds it by statically walking that argument.
+- `src/pnpmfile.ts` (shipped as the loose `pnpmfile.mjs`) re-exports the generated `updateConfig`; `src/index.ts` exports the declared catalogs. Both import `rolldown-pnpm-config/virtual/*`, which `bundleNodeModules = true` inlines: pnpm installs a config dependency without its dependencies, so these are never declared (the allowance lives in `packages/plugin/__test__/undeclared-imports.test.ts`).
+- `lib/scripts/catalog-sync.ts`: the root `pnpm catalog:check` / `pnpm catalog:sync`. Port of effected's script without its breaking-floor pass (every family package is past 1.0 and pins siblings with `workspace:*`).
+- `catalog:check --local` is the push-time gate run by `.husky/pre-push` after it builds this package: membership plus the exported `vitest` / `vitest:peers` blocks against the BUILT pnpmfile. Offline, no release plan, and no version drift, which a branch with a changeset always has until the release PR syncs.
+- `.github/workflows/catalog-sync.yml` (repo root) runs the sync on the `changeset-release/main` PR and commits a signed fix to `main`.
+
+## Rules
+
+- **This package is absent from its own catalog, and must stay absent.** Catalogue it and every rewrite bumps it, which invalidates the catalog: a release loop with no termination condition.
+- The four `@vitest-agent/sidecar-*` platform packages are absent too (`PLATFORM_PREFIX`); they reach consumers as `optionalDependencies` of `@vitest-agent/sidecar`.
+- Every `vitest-agent` entry is `strategy: "lock-minor"`, `source: "workspace"`, `range: "^X.Y.Z"`, `peer: "^X.Y.0"`. Never hand-edit a version; run `pnpm catalog:sync`.
+- The `vitest` catalog is the source of truth for this repo's Vitest versions. Its `:peers` ranges are what `@vitest-agent/plugin` publishes as peers (`catalog:vitest:peers`). `__test__/catalog.test.ts` fails when the root `pnpm-workspace.yaml` `vitest` / `vitest:peers` blocks disagree with what the plugin serves.
+- **User-run only** (root aliases exist for all three: `pnpm pnpm:up` / `pnpm:preview` / `pnpm:export` filter to this package): `pnpm pnpm:up` (interactive upgrade, the only way the `vitest` catalog moves) and `pnpm pnpm:export` (writes the catalogs into the root `pnpm-workspace.yaml`). Agents may run `pnpm pnpm:preview`, `pnpm catalog:check` and `pnpm catalog:sync`.
+- Besides the catalogs it serves `publicHoistPattern: ["vitest", "@vitest/*", "vite"]` (root reach for the bin, coverage providers and vite) and `minimumReleaseAgeExclude: ["@vitest-agent/*"]`. Both lists union with other plugins' and a consumer cannot subtract an entry, so **never serve a third-party name in `minimumReleaseAgeExclude`**: it switches off every consumer's quarantine for that package. This repo's own Vitest exemption lives in `local` (export-only).
+- Membership counts `publishConfig.access === "public"`, never `private === false`.
+- Its tests import the built `dist/prod/npm/pkg/pnpmfile.mjs`; `vitest.setup.ts` builds this package before the suite.

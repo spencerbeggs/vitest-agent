@@ -1,14 +1,33 @@
 autoInstallPeers: true
 catalogs:
   vitest:
-    "@vitest/coverage-istanbul": ^5.1.1
-    "@vitest/coverage-v8": ^5.1.1
-    vite: ^8.3.8
-    vitest: ^5.1.1
+    "@vitest/coverage-istanbul": ^5.1.2
+    "@vitest/coverage-v8": ^5.1.2
+    vite: ^8.4.0
+    vitest: ^5.1.2
   vitest:peers:
     "@vitest/coverage-istanbul": ^5.1.0
     "@vitest/coverage-v8": ^5.1.0
+    vite: ^8.4.0
     vitest: ^5.1.0
+  vitest-agent:
+    "@vitest-agent/cli": ^4.1.23
+    "@vitest-agent/engine": ^3.4.3
+    "@vitest-agent/mcp": ^6.3.3
+    "@vitest-agent/plugin": ^6.2.3
+    "@vitest-agent/reporter": ^6.2.2
+    "@vitest-agent/sdk": ^9.2.2
+    "@vitest-agent/sidecar": ^2.2.25
+    "@vitest-agent/ui": ^6.1.2
+  vitest-agent:peers:
+    "@vitest-agent/cli": ^4.1.0
+    "@vitest-agent/engine": ^3.4.0
+    "@vitest-agent/mcp": ^6.3.0
+    "@vitest-agent/plugin": ^6.2.0
+    "@vitest-agent/reporter": ^6.2.0
+    "@vitest-agent/sdk": ^9.2.0
+    "@vitest-agent/sidecar": ^2.2.0
+    "@vitest-agent/ui": ^6.1.0
 configDependencies:
   "@effected/pnpm-plugin-effected": 0.27.8
   "@savvy-web/pnpm-plugin-silk": 0.55.0
@@ -16,23 +35,10 @@ linkWorkspacePackages: deep
 minimumReleaseAgeExclude:
   - "@effected/pnpm-plugin-effected"
   - "@savvy-web/pnpm-plugin-silk"
-  - "@pnpm/exe.android-arm64@12.23.0"
-  - "@pnpm/exe.android-x64@12.23.0"
-  - "@pnpm/exe.darwin-arm64@12.23.0"
-  - "@pnpm/exe.darwin-x64@12.23.0"
-  - "@pnpm/exe.freebsd-x64@12.23.0"
-  - "@pnpm/exe.linux-arm64-musl@12.23.0"
-  - "@pnpm/exe.linux-arm64@12.23.0"
-  - "@pnpm/exe.linux-loong64@12.23.0"
-  - "@pnpm/exe.linux-ppc64@12.23.0"
-  - "@pnpm/exe.linux-riscv64@12.23.0"
-  - "@pnpm/exe.linux-s390x@12.23.0"
-  - "@pnpm/exe.linux-x64-musl@12.23.0"
-  - "@pnpm/exe.linux-x64@12.23.0"
-  - "@pnpm/exe.netbsd-x64@12.23.0"
-  - "@pnpm/exe.win32-arm64@12.23.0"
-  - "@pnpm/exe.win32-x64@12.23.0"
-  - pnpm@12.23.0
+  - "@vitest-agent/*"
+  - "@vitest/*"
+  - vite
+  - vitest
 nodeOptions: --import=tsx
 packages:
   - packages/*
@@ -44,3 +50,7 @@ peerDependencyRules:
     - "@vitest/coverage-istanbul"
     - "@vitest/coverage-v8"
     - vitest
+publicHoistPattern:
+  - "@vitest/*"
+  - vite
+  - vitest
