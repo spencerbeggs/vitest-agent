@@ -108,18 +108,20 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 	// bin, the coverage providers and vite (which a root `vitest.config.ts` imports through
 	// `vitest/config`) resolve from the workspace root even when only a workspace package declares them.
 	publicHoistPattern: ["vitest", "@vitest/*", "vite"],
-	// These install the day they ship. The family's own releases: the catalog sync and the release
-	// that carries it assume a fresh `@vitest-agent/*` version resolves at once. Vitest and its
-	// `@vitest/*` satellites, and vite: the `vitest` catalog moves only through a deliberate
-	// `pnpm:up`, so a quarantine there only blocks the upgrade it was chosen for. The
-	// quarantine itself (`minimumReleaseAge`) is repository policy and stays with the consumer.
-	// Lists union across plugins, so an entry another plugin also declares collapses to one.
-	minimumReleaseAgeExclude: ["@vitest-agent/*", "@vitest/*", "vite", "vitest"],
-	// Export-only: `pnpm:export` writes this repository's own pnpm-workspace.yaml, which also
-	// takes its config dependencies the day they ship. Ignored by the build and the shipped pnpmfile.
+	// The family's own releases install the day they ship: the catalog sync and the release that
+	// carries it assume a fresh `@vitest-agent/*` version resolves at once. ONLY the family is
+	// served. Lists union across plugins and a consumer cannot subtract an entry, so serving a
+	// third-party name (vite, vitest, `@vitest/*`) would switch off every consumer's quarantine for
+	// it, and a hijacked release would resolve through the `catalog:vitest` caret with no delay.
+	minimumReleaseAgeExclude: ["@vitest-agent/*"],
+	// Export-only: `pnpm:export` writes this repository's own pnpm-workspace.yaml. Here the config
+	// dependencies install the day they ship, and so does Vitest: this repo's `vitest` catalog
+	// moves only through a deliberate `pnpm:up`, so a quarantine would only block the upgrade it
+	// was chosen for. That reasoning holds for this repo, not for consumers, which is why these
+	// entries are local. Ignored by the build and the shipped pnpmfile.
 	local: {
 		minimumReleaseAgeExclude: {
-			value: ["@effected/pnpm-plugin-effected", "@savvy-web/pnpm-plugin-silk"],
+			value: ["@effected/pnpm-plugin-effected", "@savvy-web/pnpm-plugin-silk", "@vitest/*", "vite", "vitest"],
 			strategy: "union",
 		},
 	},

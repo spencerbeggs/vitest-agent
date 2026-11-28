@@ -94,18 +94,15 @@ describe("the built pnpmfile", () => {
 		assert.deepStrictEqual(catalogs["vitest:peers"], workspaceCatalog("vitest:peers"));
 	});
 
-	it("hoists Vitest to the root and exempts it and the family from the release-age quarantine", async () => {
+	it("hoists Vitest to the root and exempts only the family from consumers' release-age quarantine", async () => {
 		const mod = (await import(pathToFileURL(PNPMFILE).href)) as {
 			hooks: { updateConfig(config: object): Promise<Record<string, unknown>> | Record<string, unknown> };
 		};
 		const config = await mod.hooks.updateConfig({});
 		assert.includeMembers(config.publicHoistPattern as string[], ["vitest", "@vitest/*", "vite"]);
-		assert.includeMembers(config.minimumReleaseAgeExclude as string[], [
-			"@vitest-agent/*",
-			"@vitest/*",
-			"vite",
-			"vitest",
-		]);
+		// Only the family is exempted for consumers: a served third-party exemption cannot be
+		// taken back by a consumer, so Vitest's own quarantine exemption stays export-only.
+		assert.deepStrictEqual(config.minimumReleaseAgeExclude, ["@vitest-agent/*"]);
 	});
 
 	it("lets a consumer's own catalog entry win", async () => {

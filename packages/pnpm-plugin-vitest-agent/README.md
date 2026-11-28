@@ -33,7 +33,7 @@ minimumReleaseAgeExclude:
   - "@vitest-agent/pnpm-plugin-vitest-agent"
 ```
 
-The plugin itself adds `@vitest-agent/*`, `vitest`, `@vitest/*` and `vite` to `minimumReleaseAgeExclude`, so the family's, Vitest's and vite's releases install the day they ship.
+The plugin itself adds `@vitest-agent/*` to `minimumReleaseAgeExclude`, so the family's own releases install the day they ship. It leaves Vitest and vite under your quarantine; add `vitest`, `@vitest/*` and `vite` to your own list if you want them to install at once.
 
 ## Usage
 

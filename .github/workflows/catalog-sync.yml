@@ -192,7 +192,12 @@ jobs:
             body="$SIGNOFF"
           fi
 
-          base_oid=$(gh api "repos/$REPO/git/ref/heads/$BASE_BRANCH" --jq '.object.sha')
+          # The guard is the tree the rewritten files were computed from, NOT the API's
+          # current tip: read at commit time, a main that moved during the install, sync
+          # or build window would accept whole-file additions built from the stale
+          # checkout and silently revert whatever landed. Pinned to HEAD, a moved main
+          # fails the mutation, and the next release-PR update reruns the sync.
+          base_oid=$(git rev-parse HEAD)
 
           if [ "$OPEN_PR" = "true" ]; then
             # createCommitOnBranch cannot force-push, so reset the branch pointer to
