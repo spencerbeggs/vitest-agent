@@ -1,5 +1,22 @@
 # @vitest-agent/plugin
 
+## 6.2.3
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effect/platform-node | dependency | updated | 4.1.6 | 4.1.7 |
+| @effected/cli-kit | dependency | updated | 0.31.0 | 0.33.0 |
+| @effected/walker | dependency | updated | 0.31.0 | 0.32.0 |
+| @effected/workspaces | dependency | updated | 0.49.2 | 0.49.3 |
+| @vitest-agent/cli | dependency | updated | 4.1.22 | 4.1.23 |
+| @vitest-agent/engine | dependency | updated | 3.4.2 | 3.4.3 |
+| @vitest-agent/mcp | dependency | updated | 6.3.2 | 6.3.3 |
+| @vitest-agent/reporter | dependency | updated | 6.2.1 | 6.2.2 |
+| @vitest-agent/sdk | dependency | updated | 9.2.1 | 9.2.2 |
+| effect | dependency | updated | 4.1.6 | 4.1.7 |
+
 ## 6.2.2
 
 ### Dependencies

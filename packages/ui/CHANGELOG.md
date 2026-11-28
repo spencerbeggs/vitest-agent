@@ -1,5 +1,16 @@
 # @vitest-agent/ui
 
+## 6.1.2
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 9.2.1 | 9.2.2 |
+| effect | dependency | updated | 4.1.6 | 4.1.7 |
+| @effected/cli-kit | peerDependency | updated | ^0.31.0 | ^0.33.0 |
+| @effected/walker | peerDependency | updated | ^0.31.0 | ^0.32.0 |
+
 ## 6.1.1
 
 ### Dependencies
