@@ -1,0 +1,9 @@
+#:schema https://raw.githubusercontent.com/spencerbeggs/effected/main/schemas/1.0/config.json
+
+[package.build]
+bundleNodeModules = true
+# Holds the catalog literal at its PnpmConfigPlugin(...) call, which the upgrade CLI walks statically.
+plugins = ["./lib/configs/pnpm-config.plugin.ts"]
+
+[package.build.looseFiles]
+"pnpmfile.mjs" = "./src/pnpmfile.ts"

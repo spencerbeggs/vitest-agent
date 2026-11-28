@@ -1,0 +1,19 @@
+{
+	"$schema": "https://turborepo.com/schema.v2.json",
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			"inputs": [
+				"$TURBO_EXTENDS$",
+				"../cli/package.json",
+				"../engine/package.json",
+				"../mcp/package.json",
+				"../plugin/package.json",
+				"../reporter/package.json",
+				"../sdk/package.json",
+				"../sidecar/package.json",
+				"../ui/package.json"
+			]
+		}
+	}
+}

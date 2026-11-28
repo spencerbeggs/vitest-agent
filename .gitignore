@@ -75,3 +75,4 @@ website/.api-docs/
 
 # okfit migration scratch
 .okfit-migration/
+.changeset/catalog-sync.commit.txt
