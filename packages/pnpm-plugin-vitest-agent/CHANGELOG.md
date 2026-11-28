@@ -1,8 +1,8 @@
----
-"@vitest-agent/pnpm-plugin-vitest-agent": minor
----
+# @vitest-agent/pnpm-plugin-vitest-agent
 
-## Features
+## 0.1.0
+
+### Features
 
 - First release of the pnpm config dependency. Install it with `pnpm add --config @vitest-agent/pnpm-plugin-vitest-agent` and write `catalog:vitest-agent` for any `@vitest-agent/*` package and `catalog:vitest` for Vitest, the two coverage providers and `vite`.
 - Serves `vitest-agent:peers` and `vitest:peers` twins with each range floored to its minor. The `vitest:peers` ranges are the ones `@vitest-agent/plugin` publishes as its peers.
