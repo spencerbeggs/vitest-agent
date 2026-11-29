@@ -232,59 +232,176 @@ va_is_install_cmd() {
 # argument that itself starts a segment with a runner (`-m "x; vitest run"`)
 # is read as a run; that is rare and errs toward the old behaviour.
 #
-# A segment is a test run when its command word, after any `VAR=value`
-# assignments and `env` / `time` / `exec` / `command` / `nohup` wrappers, is:
+# A segment is a test run when its command word, after the assignments and
+# wrappers _va_command_words drops (`CI=1`, `env`, `time`, `sudo`, `timeout`,
+# `sh -c '…'` and the rest), is:
 #   - `vitest` or `jest`, bare or by path (`./node_modules/.bin/vitest`);
 #   - `bats` with a non-flag argument after it (so `bats --version` is not one);
 #   - a package manager (npx, pnpx, pnpm, npm, yarn, bun, bunx), then optional
-#     flags, an optional `exec` / `run` / `x` / `dlx` / `run-script`, more
+#     flags (_va_skip_flags knows which take a value under which manager), an
+#     optional `exec` / `run` / `x` / `dlx` / `run-script`, more
 #     optional flags, and then one of the above or a script named `test`,
 #     `test:<anything>`, or (npm, pnpm, yarn, bun only) anything containing
 #     `bats` (issue #360). `pnpm run testdata:gen` is not a test run.
 
-# Print "<kind>" (vitest or bats) for one segment, or return 1.
-_va_segment_kind() {
+# Print the words of one segment from its real command word on, on one line,
+# or return 1 when nothing is left. It drops what stands in front of the
+# command and changes nothing about what runs:
+#   - quotes, parentheses, braces and backticks, so `(vitest run)` and the
+#     string of `sh -c 'vitest run'` read as plain words;
+#   - `VAR=value` assignments and shell keywords (`if`, `then`, `do`, `!`);
+#   - wrappers, with their own flags and arguments: env, time, exec, command,
+#     builtin, nohup, noglob, setsid, corepack, cross-env, caffeinate, stdbuf,
+#     ionice, sudo, doas, nice, timeout, xargs, and `sh -c` / `bash -c`.
+# `command -v <name>` looks a command up and runs nothing, so it returns 1.
+# The snapshot guard in pre-tool-use/bash-tdd.sh reads the command word the
+# same way, so a wrapper can hide neither a test run nor a writer.
+_va_command_words() {
+	local seg="$1" word found j
 	local -a w=()
-	local i=0 n word base pm target
-	read -r -a w <<<"$1" || true
+	local i=0 n
+	seg=${seg//[\'\"\`\(\)\{\}]/ }
+	read -r -a w <<<"$seg" || true
 	n=${#w[@]}
 	while [ "$i" -lt "$n" ]; do
 		word=${w[$i]}
-		word=${word#\$\(}
-		word=${word#\(}
-		word=${word#\`}
 		case "$word" in
-		"" | env | time | exec | command | nohup) i=$((i + 1)) ;;
 		[A-Za-z_]*=*)
 			case "${word%%=*}" in
-			*[!A-Za-z0-9_]*) break ;;
-			*) i=$((i + 1)) ;;
+			*[!A-Za-z0-9_]*) ;;
+			*)
+				i=$((i + 1))
+				continue
+				;;
 			esac
+			;;
+		esac
+		case "${word##*/}" in
+		if | then | else | elif | do | while | until | '!')
+			i=$((i + 1))
+			;;
+		command)
+			case "${w[$((i + 1))]:-}" in -v | -V) return 1 ;; esac
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ] && [ "${w[$i]#-}" != "${w[$i]}" ]; do i=$((i + 1)); done
+			;;
+		time | exec | builtin | nohup | noglob | setsid | corepack | cross-env | caffeinate | stdbuf | ionice)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ] && [ "${w[$i]#-}" != "${w[$i]}" ]; do i=$((i + 1)); done
+			;;
+		env)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-u | --unset | -C | --chdir | -S | --split-string) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		sudo | doas)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-u | -g | -h | -p | -C | -D | -r | -t | -U | -T) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		nice)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-n | --adjustment) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		timeout | gtimeout)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-s | --signal | -k | --kill-after) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			# The duration.
+			i=$((i + 1))
+			;;
+		xargs | gxargs)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-n | -I | -P | -L | -d | -E | -s | -a | -J | -R | -S) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		sh | bash | zsh | dash | ksh)
+			# Only `<shell> -c <string>` runs its words as a command;
+			# `bash script.sh` runs a file, and the shell is the command.
+			found=0
+			j=$((i + 1))
+			while [ "$j" -lt "$n" ] && [ "${w[$j]#-}" != "${w[$j]}" ]; do
+				case "${w[$j]}" in --*) ;; *c*) found=1 ;; esac
+				j=$((j + 1))
+			done
+			[ "$found" -eq 1 ] || break
+			i=$j
 			;;
 		*) break ;;
 		esac
 	done
 	[ "$i" -lt "$n" ] || return 1
-	word=${w[$i]}
-	word=${word#\$\(}
-	word=${word#\(}
-	word=${word#\`}
-	base=${word##*/}
+	printf '%s\n' "${w[*]:$i}"
+}
+
+# Print "<kind>" (vitest or bats) for one segment, or return 1.
+_va_segment_kind() {
+	local -a w=()
+	local i=0 n words base pm target
+	words=$(_va_command_words "$1") || return 1
+	read -r -a w <<<"$words" || true
+	n=${#w[@]}
+	[ "$n" -gt 0 ] || return 1
+	base=${w[0]##*/}
 	case "$base" in
 	vitest | jest)
 		printf 'vitest\n'
 		return 0
 		;;
 	bats)
-		_va_has_operand "$((i + 1))" || return 1
+		_va_has_operand 1 || return 1
 		printf 'bats\n'
 		return 0
 		;;
 	npx | pnpx | pnpm | npm | yarn | bun | bunx) pm=$base ;;
 	*) return 1 ;;
 	esac
-	i=$((i + 1))
+	i=1
 	_va_skip_flags
+	# Yarn names a workspace with a verb, not a flag: `yarn workspace <name>
+	# test`, `yarn workspaces foreach [flags] run test`.
+	if [ "$pm" = yarn ]; then
+		case "${w[$i]:-}" in
+		workspace)
+			i=$((i + 2))
+			_va_skip_flags
+			;;
+		workspaces)
+			if [ "${w[$((i + 1))]:-}" = foreach ]; then
+				i=$((i + 2))
+				pm=yarn-foreach
+				_va_skip_flags
+				pm=yarn
+			fi
+			;;
+		esac
+	fi
 	case "${w[$i]:-}" in
 	exec | run | x | dlx | run-script)
 		i=$((i + 1))
@@ -318,27 +435,55 @@ _va_has_operand() {
 	return 1
 }
 
-# Advance $i (the caller's, with its word list $w and count $n) past
-# package-manager flags. The flags that take a separate argument are named,
-# so `pnpm --filter test build` is not read as `pnpm test`.
+# Advance $i (the caller's, with its word list $w, count $n and package
+# manager $pm) past package-manager flags. A flag that takes a separate value
+# is skipped with its value, so `pnpm --filter test build` is not read as
+# `pnpm test`. Which flags take one depends on the manager: `-w` names a
+# workspace under npm (`npm -w <name> test`) and is the bare
+# `--workspace-root` under pnpm (`pnpm -w test`), so one shared list would
+# either hide `pnpm -w vitest run -u` or read npm's workspace name as the
+# script. A flag written `--name=value` is one word under every manager.
+#
+#   pnpm, pnpx  --filter --filter-prod -F -C --dir --prefix --package
+#               --reporter --loglevel --workspace-concurrency
+#   npm, npx    -w --workspace --prefix -p --package --loglevel --cache
+#               --userconfig
+#   yarn        --cwd
+#   yarn workspaces foreach  --include --exclude --from -j --jobs
+#   bun, bunx   --cwd --filter -F --env-file -c --config -p --package
 _va_skip_flags() {
+	local two=" "
+	case "$pm" in
+	pnpm | pnpx) two=" --filter --filter-prod -F -C --dir --prefix --package --reporter --loglevel --workspace-concurrency " ;;
+	npm | npx) two=" -w --workspace --prefix -p --package --loglevel --cache --userconfig " ;;
+	yarn) two=" --cwd " ;;
+	yarn-foreach) two=" --include --exclude --from -j --jobs " ;;
+	bun | bunx) two=" --cwd --filter -F --env-file -c --config -p --package " ;;
+	esac
 	while [ "$i" -lt "$n" ]; do
 		case "${w[$i]}" in
 		--)
 			i=$((i + 1))
 			return 0
 			;;
-		--filter | -F | -C | --dir | --prefix | --cwd | -w | --workspace) i=$((i + 2)) ;;
-		-*) i=$((i + 1)) ;;
+		-*)
+			case "$two" in
+			*" ${w[$i]} "*) i=$((i + 2)) ;;
+			*) i=$((i + 1)) ;;
+			esac
+			;;
 		*) return 0 ;;
 		esac
 	done
 }
 
 # Print one line per test-run segment of <command>, as "<kind><TAB><segment>".
-# Prints nothing when the command runs no tests.
+# Prints nothing when the command runs no tests. A command substitution
+# starts a segment too, so `out=$(vitest run -u)` is a run.
 va_test_run_segments() {
 	local cmd="$1" seg kind
+	cmd=${cmd//\$\(/$'\n'}
+	cmd=${cmd//\`/$'\n'}
 	cmd=${cmd//[&|;]/$'\n'}
 	while IFS= read -r seg || [ -n "$seg" ]; do
 		if kind=$(_va_segment_kind "$seg"); then

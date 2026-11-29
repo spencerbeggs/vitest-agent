@@ -143,6 +143,26 @@ _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; 
 		'exec vitest' \
 		'command vitest run' \
 		'(vitest run)' \
+		'pnpm -w test' \
+		'pnpm -w vitest run -u' \
+		'pnpm --workspace-root exec vitest run' \
+		'npm -w pkg test' \
+		'npx -w pkg vitest run' \
+		'npx -p vitest vitest run' \
+		"npx -c 'vitest run'" \
+		'yarn workspace pkg test' \
+		'yarn workspaces foreach -A run test' \
+		'bun --cwd packages/a test' \
+		'env -u CI vitest run' \
+		'sudo -u ci vitest run' \
+		'nice -n 10 jest' \
+		'timeout 120 pnpm test' \
+		'corepack pnpm test' \
+		"sh -c 'vitest run'" \
+		'bash -lc "pnpm test"' \
+		'out=$(vitest run)' \
+		'echo `jest`' \
+		'if vitest run; then echo ok; fi' \
 		'cd packages/a && pnpm vitest run' \
 		'git status; vitest run | tail -5' \
 		'vitest run 2>&1 | tee out.log' \

@@ -9,7 +9,9 @@
 #      the test-run segment, so `git push -u`, `sort -u`, `ls -t` and a commit
 #      message naming a flag pass. A bats run is not checked: `bats -t` is TAP
 #      output.
-#   2. A Bash command may not write a `.snap` file; reading one is allowed.
+#   2. A Bash command that mentions a snapshot (a `.snap` file or a
+#      `__snapshots__` directory) may only read it: every command in that
+#      pipeline must be a known reader (_writes_snapshot).
 #   3. An edit may not touch a `.snap` file, or add coverage.exclude /
 #      setupFiles / globalSetup to a Vitest config.
 #
@@ -51,6 +53,9 @@ _forbidden_flag_reason() {
 	local silent_reason='Do not pass `--reporter=silent` to Vitest: the failure output is what the next step reads. Rerun with run_tests, which returns the full result.'
 	read -r -a words <<<"$1" || true
 	for word in ${words[@]+"${words[@]}"}; do
+		# `sh -c 'vitest run -u'` and `$(vitest run -u)` leave a quote or a
+		# parenthesis on the flag.
+		word=${word//[\'\"\`\(\)]/}
 		case "$word" in
 		-u | --update | --update=*)
 			printf '%s\n' 'Do not pass `-u` or `--update` to Vitest: it rewrites snapshots so the test passes. Fix the code or the assertion, then rerun with run_tests.'
@@ -84,32 +89,98 @@ _forbidden_flag_reason() {
 	return 1
 }
 
-# Succeed when one segment of <command> writes a `.snap` file: a command that
-# changes, moves, removes or stages it, or a redirect into it. `.snap` is a
-# whole extension, not a substring: `cells.snapshot.test.ts` is an ordinary
-# source file (issue #247). Reading a snapshot (`cat`, `grep`, `git diff`) is
-# not a write.
-_writes_snapshot() {
-	local cmd="$1" seg snap='\.snap([^A-Za-z0-9]|$)'
+# Succeed when <command> may write a snapshot.
+#
+# The rule is a reader allowlist: a pipeline that mentions a snapshot (a
+# `.snap` file or a `__snapshots__` directory) may hold only commands known to
+# read. Anything else is a write. A writer list was tried first and leaked:
+# `find -name '*.snap' -delete`, `env rm a.snap`, `xargs rm`, `node -e …` each
+# needed its own entry, and a missed one deletes the snapshot, which has the
+# same effect as the `-u` this hook denies. A reader that is missing from the
+# list costs one denied read, with a reason that says how to read instead.
+#
+#   - `.snap` is a whole extension, not a substring: `cells.snapshot.test.ts`
+#     is an ordinary source file and is not a mention (issue #247).
+#   - The command word is read after _va_command_words drops assignments and
+#     wrappers, so `FOO=1 rm`, `env rm`, `sudo rm`, `xargs rm` and
+#     `sh -c 'rm …'` are all `rm`.
+#   - A pipeline is checked as a whole, because the mention and the writer
+#     can sit in different stages: `find . -name '*.snap' | xargs rm`. A
+#     command substitution is a stage of its pipeline for the same reason.
+#   - A redirect into a snapshot is a write whatever the command.
+#   - A test run is allowed here; the flag rules above govern it.
+_snapshot_stage_reads() {
+	local stage="$1" words
 	local -a w=()
-	cmd=${cmd//[&|;]/$'\n'}
-	while IFS= read -r seg || [ -n "$seg" ]; do
-		[[ "$seg" =~ $snap ]] || continue
-		if [[ "$seg" =~ \>\>?[[:space:]]*[^[:space:]]*\.snap([^A-Za-z0-9]|$) ]]; then
-			return 0
-		fi
-		read -r -a w <<<"$seg" || true
-		case "${w[0]:-}" in
-		rm | mv | cp | tee | touch | truncate | ln | dd | install | patch | unlink | rsync) return 0 ;;
-		sed | perl)
-			case " $seg " in *" -i"* | *" --in-place"*) return 0 ;; esac
-			;;
-		git)
-			case "${w[1]:-}" in
-			add | rm | mv | checkout | restore | apply | stash) return 0 ;;
-			esac
-			;;
+	local i
+	# Nothing left after the wrappers (a bare `xargs` echoes): nothing writes.
+	words=$(_va_command_words "$stage") || return 0
+	read -r -a w <<<"$words" || true
+	case "${w[0]##*/}" in
+	cat | bat | less | more | head | tail | wc | nl | tac | od | xxd | hexdump | strings) return 0 ;;
+	grep | egrep | fgrep | rg | ag | ack) return 0 ;;
+	diff | cmp | comm | sort | uniq | cut | tr | column | jq | fold) return 0 ;;
+	ls | ll | stat | file | du | tree | realpath | readlink | basename | dirname) return 0 ;;
+	md5 | md5sum | shasum | sha1sum | sha256sum | cksum) return 0 ;;
+	echo | printf | test | '[' | '[[' | true | false | cd | pwd | pushd | popd | which | type) return 0 ;;
+	sed | awk | gawk | perl)
+		# A filter unless it edits in place.
+		case " $stage " in *" -i"* | *"--in-place"*) return 1 ;; esac
+		[ "${w[0]##*/}" != perl ] || return 1
+		return 0
+		;;
+	find | gfind | fd)
+		# A search unless it acts on what it finds.
+		case " $stage " in
+		*" -delete"* | *" -exec"* | *" -ok"* | *" -fprint"* | *" -fls"* | *" -x "* | *" --exec"* | *" -X "*) return 1 ;;
 		esac
+		return 0
+		;;
+	git)
+		i=1
+		while [ "$i" -lt "${#w[@]}" ]; do
+			case "${w[$i]}" in
+			-C | -c | --git-dir | --work-tree | --namespace) i=$((i + 2)) ;;
+			-*) i=$((i + 1)) ;;
+			*) break ;;
+			esac
+		done
+		case "${w[$i]:-}" in
+		# `commit` records changes made elsewhere; its message may name a snapshot.
+		diff | show | log | status | blame | grep | ls-files | ls-tree | cat-file | rev-parse | shortlog | describe | commit) return 0 ;;
+		esac
+		return 1
+		;;
+	esac
+	# A test run reads its snapshots; `-u` is refused by the flag rules.
+	_va_segment_kind "$stage" >/dev/null && return 0
+	return 1
+}
+
+_writes_snapshot() {
+	local cmd="$1" pipeline stage
+	local mention='\.snap([^A-Za-z0-9]|$)|__snapshots__'
+	local redirect='>[[:space:]]*[^[:space:]]*(\.snap([^A-Za-z0-9]|$)|__snapshots__)'
+	[[ "$cmd" =~ $mention ]] || return 1
+	if [[ "$cmd" =~ $redirect ]]; then
+		return 0
+	fi
+	# Split into pipelines at `&&`, `||`, `;`, `&` and newlines, keeping `|`.
+	# A file-descriptor redirect (`2>&1`, `&>`) is not a separator.
+	cmd=${cmd//>&/>}
+	cmd=${cmd//&>/>}
+	cmd=${cmd//||/$'\n'}
+	cmd=${cmd//[&;]/$'\n'}
+	while IFS= read -r pipeline || [ -n "$pipeline" ]; do
+		[[ "$pipeline" =~ $mention ]] || continue
+		# Stages: the pipe, and each command or process substitution.
+		pipeline=${pipeline//\$\(/|}
+		pipeline=${pipeline//<\(/|}
+		pipeline=${pipeline//\`/|}
+		pipeline=${pipeline//|/$'\n'}
+		while IFS= read -r stage || [ -n "$stage" ]; do
+			_snapshot_stage_reads "$stage" || return 0
+		done <<<"$pipeline"
 	done <<<"$cmd"
 	return 1
 }
@@ -127,7 +198,7 @@ if [ "$tool_name" = "Bash" ]; then
 		fi
 	done <<<"$segments"
 	if _writes_snapshot "$command"; then
-		hook_deny 'Do not change a snapshot (`.snap`) file from the shell: a rewritten snapshot makes the test pass without the code being right. Fix the code or the assertion instead. Reading a snapshot is allowed.'
+		hook_deny 'Do not change, move or delete a snapshot (a `.snap` file or a `__snapshots__` directory) from the shell: Vitest then writes a new one and the test passes without the code being right. Fix the code or the assertion instead. Reading a snapshot is allowed with `cat`, `grep`, `head`, `diff`, `ls`, `find` without an action, or `git diff`, as a command of its own.'
 		exit 0
 	fi
 	# A Vitest run through the shell is allowed, and the reporter records it,

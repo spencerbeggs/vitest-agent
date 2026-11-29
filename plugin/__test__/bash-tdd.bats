@@ -182,6 +182,33 @@ _run() {
 		'yarn vitest --reporter silent'
 		'pnpm --filter x test --bail'
 		'vitest run -u 2>&1 | tail -20'
+		# pnpm's -w is the bare --workspace-root, not a flag with a value.
+		'pnpm -w vitest run -u'
+		'pnpm -w test -- -u'
+		'pnpm --workspace-root exec vitest run --bail'
+		'npm -w pkg test -- -u'
+		'npm --workspace pkg run test -- -t adds'
+		'npx -w pkg vitest run -u'
+		'yarn workspace pkg test -u'
+		'bun --cwd packages/a test -u'
+		# An assignment or a wrapper in front of the runner.
+		'FOO=1 vitest run -u'
+		'FOO=a/b BAR=2 pnpm vitest run -u'
+		'env vitest run -u'
+		'env -u CI FOO=1 vitest run -u'
+		'time vitest run -u'
+		'sudo vitest run -u'
+		'nice -n 10 vitest run -u'
+		'timeout 60 vitest run -u'
+		'command vitest run -u'
+		'corepack pnpm vitest run -u'
+		'npx vitest -u'
+		"sh -c 'vitest run -u'"
+		'bash -lc "pnpm vitest run -u"'
+		"npx -c 'vitest run -u'"
+		'out=$(vitest run -u)'
+		'echo `vitest run -u`'
+		'if vitest run -u; then echo ok; fi'
 	)
 	for t in "${VA_TARGETS[@]}"; do
 		for c in "${cmds[@]}"; do
@@ -265,4 +292,125 @@ _run() {
 		va_hook "$t" "$HOOK" "$fx" --matcher "Bash|Edit|Write|MultiEdit"
 		assert_hook_noop
 	done
+}
+
+@test "a flag that belongs to the package manager is not the test run's flag" {
+	local c
+	local cmds=(
+		# npm's -w takes the workspace name; `test` here is that name, not a script.
+		'npm -w test run build -u'
+		'npm --workspace test run lint -t x'
+		'pnpm --filter test build -u'
+		'bun --filter test build -u'
+		'command -v vitest'
+		'bash scripts/gen.sh -u'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = none ] || {
+				echo "$t denied: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "denies every way of writing or removing a snapshot from the shell" {
+	local c
+	local cmds=(
+		"find __test__ -name '*.snap' -delete"
+		"find . -name '*.snap' -exec rm {} \;"
+		"find . -name '*.snap' -execdir rm {} +"
+		"find . -name '*.snap' -ok rm {} \;"
+		"find . -name '*.snap' | xargs rm"
+		'ls a/__snapshots__/*.snap | xargs -n 1 rm -f'
+		'FOO=1 rm a.snap'
+		'env rm a.snap'
+		'env -i FOO=1 rm a.snap'
+		'sudo rm a.snap'
+		'command rm a.snap'
+		'nice rm a.snap'
+		'time rm a.snap'
+		"sh -c 'rm a.snap'"
+		'bash -c "rm -f a/__snapshots__/x.snap"'
+		'rm $(find . -name "*.snap")'
+		'rm -rf packages/ui/__test__/__snapshots__'
+		'mv a.snap /tmp/a.snap.bak'
+		'cp /tmp/good.snap a/__snapshots__/x.snap'
+		'git checkout -- a/__snapshots__/x.snap'
+		'git rm a.snap'
+		'truncate -s 0 a.snap'
+		"node -e \"require('fs').rmSync('a.snap')\""
+		"python3 -c \"import os; os.remove('a.snap')\""
+		'cat new.txt > a.snap'
+		'echo x >> "a/__snapshots__/x.snap"'
+		'cat a.snap | tee b.snap'
+		"perl -pi -e s/a/b/ a.snap"
+		'cd a && rm x.snap'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = deny ] || {
+				echo "$t allowed: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "allows every plain read of a snapshot, and commands that only resemble one" {
+	local c
+	local cmds=(
+		'cat __test__/snapshots/a.snap'
+		'grep -n foo a.snap'
+		'rg foo a/__snapshots__/x.snap'
+		'head -5 a.snap | wc -l'
+		'tail -n 20 a.snap'
+		'less a.snap'
+		'wc -l a.snap'
+		'cat a.snap 2>&1 | head'
+		'diff a.snap b.snap'
+		'ls packages/ui/__test__/__snapshots__'
+		'ls -la a/__snapshots__/x.snap'
+		'stat a.snap'
+		'file a.snap'
+		"find . -name '*.snap'"
+		"find . -name '*.snap' | xargs cat"
+		"find . -name '*.snap' -print | sort | head"
+		'git diff -- a/__snapshots__/x.snap'
+		'git show HEAD:a.snap'
+		'git -C pkg log -p a.snap'
+		'git status && cat a.snap'
+		'git blame a.snap'
+		'sed -n 1,5p a.snap'
+		'FOO=1 cat a.snap'
+		'env LC_ALL=C grep foo a.snap'
+		'git commit -m "test: drop the stale a.snap reference"'
+		# Not a snapshot at all (issue #247).
+		'grep -n dispatcher packages/ui/__test__/dispatcher/cells.snapshot.test.ts'
+		'git add packages/ui/__test__/dispatcher/cells.snapshot.test.ts'
+		'rm packages/ui/cells.snapshot.test.ts'
+		'git commit -m "test(ui): add cells.snapshot.test.ts"'
+		# A test run reads its snapshots; only its flags are checked.
+		'bats __test__/a.snap.bats'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = none ] || {
+				echo "$t denied: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "a Vitest run that names a snapshot directory is judged by its flags, not as a write" {
+	_run claude "pnpm vitest run --exclude '**/__snapshots__/**'"
+	[ "$(va_decision claude)" = none ]
+	_run claude "pnpm vitest run -u --exclude '**/__snapshots__/**'"
+	[ "$(va_decision claude)" = deny ]
+	[[ "$(va_reason claude)" == *'rewrites snapshots'* ]]
 }

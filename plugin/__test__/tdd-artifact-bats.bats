@@ -85,6 +85,12 @@ _bash() {
 		'ls node_modules/vitest'
 		'pnpm --filter test build'
 		'git commit -m "test: cover jest interop"'
+		# npm's -w takes the workspace name: `test` is that name, not the script.
+		'npm -w test run build'
+		'npm --workspace test run lint'
+		'bun --filter test build'
+		'command -v vitest'
+		'bash scripts/test-data.sh'
 	)
 	for t in "${VA_TARGETS[@]}"; do
 		for c in "${cmds[@]}"; do
@@ -108,6 +114,27 @@ _bash() {
 		'pnpm --filter ./packages/a test'
 		'npm run test:unit'
 		'yarn jest'
+		# pnpm's -w is the bare --workspace-root.
+		'pnpm -w test'
+		'pnpm -w vitest run'
+		'pnpm --workspace-root exec vitest run'
+		'pnpm --filter=./packages/a test'
+		'npm -w pkg test'
+		'npm --workspace=pkg run test'
+		'npx -w pkg vitest run'
+		'npx -p vitest vitest run'
+		'yarn workspace pkg test'
+		'yarn workspaces foreach -A run test'
+		'yarn --cwd packages/a test'
+		'bun --cwd packages/a test'
+		'env vitest run'
+		'env -u CI FOO=1 vitest run'
+		'time vitest run'
+		'timeout 120 pnpm test'
+		'sudo -u ci vitest run'
+		'corepack pnpm test'
+		"sh -c 'vitest run'"
+		'out=$(vitest run)'
 	)
 	for t in "${VA_TARGETS[@]}"; do
 		for c in "${cmds[@]}"; do
