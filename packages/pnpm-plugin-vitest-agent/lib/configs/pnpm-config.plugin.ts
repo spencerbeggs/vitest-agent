@@ -20,49 +20,49 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		"vitest-agent": {
 			packages: {
 				"@vitest-agent/cli": {
-					range: "^4.1.24",
+					range: "^4.1.25",
 					peer: "^4.1.0",
 					strategy: "lock-minor",
 					source: "workspace",
 				},
 				"@vitest-agent/engine": {
-					range: "^3.5.0",
-					peer: "^3.5.0",
+					range: "^3.6.0",
+					peer: "^3.6.0",
 					strategy: "lock-minor",
 					source: "workspace",
 				},
 				"@vitest-agent/mcp": {
-					range: "^6.4.0",
+					range: "^6.4.1",
 					peer: "^6.4.0",
 					strategy: "lock-minor",
 					source: "workspace",
 				},
 				"@vitest-agent/plugin": {
+					range: "^6.3.0",
+					peer: "^6.3.0",
+					strategy: "lock-minor",
+					source: "workspace",
+				},
+				"@vitest-agent/reporter": {
 					range: "^6.2.4",
 					peer: "^6.2.0",
 					strategy: "lock-minor",
 					source: "workspace",
 				},
-				"@vitest-agent/reporter": {
-					range: "^6.2.3",
-					peer: "^6.2.0",
-					strategy: "lock-minor",
-					source: "workspace",
-				},
 				"@vitest-agent/sdk": {
-					range: "^9.3.0",
+					range: "^9.3.1",
 					peer: "^9.3.0",
 					strategy: "lock-minor",
 					source: "workspace",
 				},
 				"@vitest-agent/sidecar": {
-					range: "^2.2.26",
+					range: "^2.2.27",
 					peer: "^2.2.0",
 					strategy: "lock-minor",
 					source: "workspace",
 				},
 				"@vitest-agent/ui": {
-					range: "^6.1.3",
+					range: "^6.1.4",
 					peer: "^6.1.0",
 					strategy: "lock-minor",
 					source: "workspace",
