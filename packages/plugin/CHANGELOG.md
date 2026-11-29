@@ -1,5 +1,38 @@
 # @vitest-agent/plugin
 
+## 6.3.0
+
+### Features
+
+#### Workspace keys follow the repository, not the URL spelling
+
+- The `data.db` workspace key derived from a git remote or `package.json#repository` now comes from `@effected/git`'s `GitRemote.identity`, so every URL form of one repository resolves to one `data.db`:
+
+- The port and the user are dropped, so a self-hosted forge's ssh and HTTPS remotes share a key.
+
+- `www.` is dropped before github.com, gitlab.com and bitbucket.org.
+
+- npm's repository shorthand (`owner/name`, `github:owner/name`, `gitlab:`, `bitbucket:`) keys the same repository its git remote does.
+
+- A path is lowercased only on github.com, gitlab.com and bitbucket.org; a self-hosted forge keeps its path's case.
+
+- A local remote (a path or a `file://` URL) falls through to the package name.
+
+- Repositories on github.com, gitlab.com and bitbucket.org reached through ordinary HTTPS, ssh or scp URLs keep the key they had. A repository in one of the cases above resolves to a new directory, and its earlier history stays in the old `data.db`. Run `vitest-agent db path` to see the resolved location, and set `projectKey` in `vitest-agent.config.toml` to pin a key.
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | dependency | updated | 0.33.0 | 0.34.0 |
+| @effected/walker | dependency | updated | 0.32.0 | 0.33.0 |
+| @effected/workspaces | dependency | updated | 0.49.3 | 0.49.5 |
+| @vitest-agent/cli | dependency | updated | 4.1.24 | 4.1.25 |
+| @vitest-agent/engine | dependency | updated | 3.5.0 | 3.6.0 |
+| @vitest-agent/mcp | dependency | updated | 6.4.0 | 6.4.1 |
+| @vitest-agent/reporter | dependency | updated | 6.2.3 | 6.2.4 |
+| @vitest-agent/sdk | dependency | updated | 9.3.0 | 9.3.1 |
+
 ## 6.2.4
 
 ### Features
