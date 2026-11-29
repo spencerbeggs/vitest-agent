@@ -1,5 +1,20 @@
 # @vitest-agent/reporter
 
+## 6.2.4
+
+### Refactoring
+
+- The GitHub Actions log block is assembled with `@effected/cli-kit`'s `Doc.concat`; its output is unchanged.
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 9.3.0 | 9.3.1 |
+| @vitest-agent/ui | dependency | updated | 6.1.3 | 6.1.4 |
+| @effected/cli-kit | peerDependency | updated | ^0.33.0 | ^0.34.0 |
+| @effected/walker | peerDependency | updated | ^0.32.0 | ^0.33.0 |
+
 ## 6.2.3
 
 ### Dependencies
