@@ -2,7 +2,7 @@
 
 This directory is the **vitest-agent agent plugin**, written once and built by [pluginfinity](https://github.com/spencerbeggs/pluginfinity) into a Claude Code plugin and a GitHub Copilot plugin. It is the primary AI integration surface for the whole vitest-agent system: the npm packages collect and store data; the plugin turns that data into agent behavior.
 
-It IS a pnpm workspace member (`pnpm-workspace.yaml` lists `plugin`) but is **not** published to npm. Load the `pluginfinity`, `hook-authoring`, `plugin-scripts` and `hook-events` skills before touching anything here.
+It IS a pnpm workspace member (`pnpm-workspace.yaml` lists `plugin`) but is **not** published to npm. Load the `pluginfinity`, `bash-hooks` (its `references/scripts.md` covers plugin scripts) and `hook-events` skills before touching anything here.
 
 ## Identity and distribution
 

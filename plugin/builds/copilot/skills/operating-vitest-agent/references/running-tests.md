@@ -15,7 +15,8 @@ You want to execute the Vitest suite (or a subset) from an agent. Always prefer 
 | `tags` | `{ all?: string[]; any?: string[]; none?: string[] }` | unset | Vitest tag expression |
 | `lastFailed` | `boolean` | `false` | Only the tests that failed in their last run (Vitest 5.1's last-failed results cache) |
 | `passWithNoTests` | `boolean` | config value | Per-call override of `test.passWithNoTests` |
-| `timeout` | `number` (seconds) | `120` | Per-call run timeout |
+| `timeout` | `number` (seconds) | `120` | Per-call run budget. The default suits a scoped run; raise it for a full suite of a large repo |
+| `projectRoot` | `string` (absolute path) | the server's checkout | The Vitest root for this call. Pass your worktree's absolute path when you work outside the checkout the server started in |
 
 There is **no** `filter` field. Passing one (`run_tests({ filter: "@my/pkg" })`) is rejected with an error naming the unrecognized key and the accepted params — the run does not start. To scope to one package, pass its Vitest project name as `project`; to scope to one file, pass it in `files`. The `ok` result echoes the resolved `scope` (`project`, `files`, `tags`, `lastFailed`) so you can confirm what actually ran.
 
@@ -31,7 +32,7 @@ There is **no** `filter` field. Passing one (`run_tests({ filter: "@my/pkg" })`)
 | --- | --- | --- |
 | `"ok"` | `report`, `classifications` (map of test full-name → `stable`/`new-failure`/`persistent`/`flaky`/`recovered`), `scope` (the resolved `project`/`files`/`tags`/`lastFailed` that actually ran), optional `project` | The run completed |
 | `"no-match"` | `filter` (the resolved `project`/`files`/`tags`/`resolvedExpression`/`lastFailed`) | A filter was supplied but matched zero tests |
-| `"timeout"` | `timeoutSeconds` | Exceeded the timeout |
+| `"timeout"` | `timeoutSeconds`, `message` | The run exceeded `timeout`. Retry scoped, or with a larger `timeout`. Tests that finished before the budget ran out are saved as an `interrupted` run, so the query tools can read them |
 | `"error"` | `message` | The run errored |
 
 A `no-match` is filter-driven: it fires when you supplied a filter and zero tests matched. Treat it as a finding (typo in `project`/`files`?) rather than a pass.
