@@ -114,7 +114,7 @@ See [Programmatic data access](/engine/data-access) for the full read/write reci
 1. Programmatic `cacheDir` option
 2. `cacheDir` in `vitest-agent.config.toml`
 3. `projectKey` in `vitest-agent.config.toml`
-4. The root `package.json` — `repository.url` canonicalized to `host__path`, else the normalized `name`
+4. The root `package.json` — the repository `repository.url` names, as `host__path` (the same key for its HTTPS, ssh and shorthand forms; the port is dropped, and the path keeps its case except on github.com, gitlab.com and bitbucket.org), else the normalized `name`
 5. The `cwd` basename as the final fallback, so identity lookup never throws
 
 Steps 2 and 3 read the config file through the `VitestAgentConfigFile` service and step 4 walks the file system, which is why the example above provides `PathResolutionLive(projectDir)` and `NodeServices.layer` around it. The CLI's `vitest-agent db path` prints the resolved value.

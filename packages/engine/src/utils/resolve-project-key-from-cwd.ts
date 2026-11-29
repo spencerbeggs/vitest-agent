@@ -2,15 +2,15 @@ import { NodeSyncFileSystem } from "@effected/memfs/node-sync";
 import { LenientManifest } from "@effected/package-json";
 import { Walker } from "@effected/walker";
 import { AppDirs } from "@effected/xdg";
-import { gitUrlToProjectKey } from "@vitest-agent/sdk";
 import { Effect, FileSystem, Option, Path, Result } from "effect";
 import { repositoryUrlOf } from "./package-manifest.js";
+import { identityProjectKey, repositoryIdentityOf } from "./repository-identity.js";
 
 const PACKAGE_JSON = "package.json";
 
 /**
- * The key a `package.json` body names: the canonical `host__path` form of
- * `repository.url` when present and canonicalizable, else the normalized
+ * The key a `package.json` body names: the `host__path` form of the
+ * repository identity `repository.url` names, when it names one, else the normalized
  * `name`, else `null` (no usable field, malformed JSON, or JSON that is not
  * an object).
  */
@@ -20,7 +20,8 @@ const keyFromPackageJson = (content: string): string | null => {
 	const manifest = parsed.success;
 	const repoUrl = repositoryUrlOf(manifest.repository);
 	if (repoUrl !== null) {
-		const key = gitUrlToProjectKey(repoUrl);
+		const identity = repositoryIdentityOf(repoUrl);
+		const key = identity === null ? null : identityProjectKey(identity);
 		if (key !== null) return key;
 	}
 	// A name that is no usable directory segment (`.`, `..`) is no key.

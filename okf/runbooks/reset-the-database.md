@@ -7,7 +7,7 @@ resource: ../../packages/cli/src/commands/db.ts
 tags: [dx, architecture]
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-11-29T08:42:03Z
 sources:
   - id: db-ts
     resource: ../../packages/cli/src/commands/db.ts
@@ -17,7 +17,7 @@ sources:
     resource: ../../packages/engine/src/utils/resolve-data-path.ts
 x-okfit-integrity:
   generated:
-    body: bf7df8990c2ae83c
+    body: 72422b4d8772e26e
 ---
 
 # Reset the local vitest-agent database
@@ -41,8 +41,13 @@ Any of:
    exists — the path is a function of workspace identity (the
    `resolveDataPath` precedence: a programmatic `cacheDir`, then
    `vitest-agent.config.toml`'s `cacheDir`, then its `projectKey`, then the
-   nearest `package.json`'s canonicalized `repository.url`, else its
-   normalized `name`), not of file presence.[^resolve-data-path] Every
+   nearest `package.json`'s `repository.url` as a repository identity,
+   else its normalized `name`), not of file presence.[^resolve-data-path]
+   If history seems to have vanished after an upgrade, check `db path`
+   first: the identity rule changed, and a remote with a port, a `www.`
+   host, a mixed-case self-hosted path, or an npm shorthand `repository`
+   now resolves to a different directory, leaving the old `data.db` in
+   place beside it. Every
    worktree of a repository resolves the same path, so resetting from one
    checkout wipes the history of all of them.
    The workspace is the project directory every CLI command resolves

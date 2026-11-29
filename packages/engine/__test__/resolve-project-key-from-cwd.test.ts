@@ -34,6 +34,19 @@ describe("resolveProjectKeyFromCwdEffect", () => {
 		expect(await resolveOn(seed)).toBe("github.com__foo__bar");
 	});
 
+	it("expands npm's repository shorthand to the repository its git remote names", async () => {
+		const cases: ReadonlyArray<readonly [unknown, string]> = [
+			["foo/bar", "github.com__foo__bar"],
+			["github:foo/bar", "github.com__foo__bar"],
+			[{ type: "git", url: "github:foo/bar" }, "github.com__foo__bar"],
+			["gitlab:Group/Proj", "gitlab.com__group__proj"],
+			["bitbucket:foo/bar", "bitbucket.org__foo__bar"],
+		];
+		for (const [repository, key] of cases) {
+			expect(await resolveOn({ [`${CWD}/package.json`]: pkg({ name: "my-app", repository }) })).toBe(key);
+		}
+	});
+
 	it("falls back to normalized name when repository.url is absent", async () => {
 		expect(await resolveOn({ [`${CWD}/package.json`]: pkg({ name: "@scope/my-app" }) })).toBe("@scope__my-app");
 	});

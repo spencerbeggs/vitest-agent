@@ -126,5 +126,41 @@ describe("resolveProjectIdentityFromCandidates", () => {
 			});
 			expect(upper?.projectKey).toBe(lower?.projectKey);
 		});
+
+		it("drops the port and userinfo, so a forge's ssh and HTTPS forms share one key", () => {
+			const ssh = resolveProjectIdentityFromCandidates({ gitRemote: "ssh://git@git.example.com:2222/Team/Repo.git" });
+			const https = resolveProjectIdentityFromCandidates({
+				gitRemote: "https://token@git.example.com:8443/Team/Repo.git",
+			});
+			expect(ssh?.projectKey).toBe("git.example.com__Team__Repo");
+			expect(https?.projectKey).toBe(ssh?.projectKey);
+			expect(ssh?.canonicalForm).toBe("git.example.com/Team/Repo");
+		});
+
+		it("drops www. only before github.com, gitlab.com and bitbucket.org", () => {
+			expect(resolveProjectIdentityFromCandidates({ gitRemote: "https://www.github.com/a/b" })?.projectKey).toBe(
+				"github.com__a__b",
+			);
+			expect(resolveProjectIdentityFromCandidates({ gitRemote: "https://www.example.com/a/b" })?.projectKey).toBe(
+				"www.example.com__a__b",
+			);
+		});
+
+		it("keeps the path's case on a self-hosted forge and lowercases it on gitlab.com", () => {
+			expect(resolveProjectIdentityFromCandidates({ gitRemote: "git@git.example.com:Team/Repo.git" })?.projectKey).toBe(
+				"git.example.com__Team__Repo",
+			);
+			expect(resolveProjectIdentityFromCandidates({ gitRemote: "git@gitlab.com:Group/Sub/Proj.git" })?.projectKey).toBe(
+				"gitlab.com__group__sub__proj",
+			);
+		});
+
+		it("falls through on a local remote, which names no network repository", () => {
+			for (const gitRemote of ["/srv/repos/app.git", "file:///srv/repos/app.git", "../app"]) {
+				expect(resolveProjectIdentityFromCandidates({ gitRemote, packageJsonName: "app" })?.source).toBe(
+					"package-name",
+				);
+			}
+		});
 	});
 });
