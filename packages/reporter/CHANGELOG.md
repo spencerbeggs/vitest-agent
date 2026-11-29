@@ -1,5 +1,14 @@
 # @vitest-agent/reporter
 
+## 6.2.3
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 9.2.2 | 9.3.0 |
+| @vitest-agent/ui | dependency | updated | 6.1.2 | 6.1.3 |
+
 ## 6.2.2
 
 ### Dependencies
