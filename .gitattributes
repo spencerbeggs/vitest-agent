@@ -57,3 +57,4 @@ docs/dist/** linguist-generated=true
 **/*.d.ts linguist-generated=true
 pnpm-lock.yaml linguist-generated=true
 lib/turbo/schema.json linguist-generated=true
+plugin/builds/** linguist-generated=true
