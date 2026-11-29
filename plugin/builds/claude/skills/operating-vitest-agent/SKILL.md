@@ -1,8 +1,8 @@
 ---
 name: operating-vitest-agent
-description: How to drive the vitest-agent MCP tools correctly — the non-obvious operational facts (run_tests scoping, why subset runs "fail" coverage, the consoleLeaks signal, the VITEST_AGENT_CONSOLE escape hatch, auto-recovered attribution) that otherwise cost trial-and-error.
+description: How to drive the vitest-agent MCP tools correctly — the non-obvious operational facts (run_tests scoping and timeout, worktrees and the shared database, narrowing test_history, why subset runs "fail" coverage, the consoleLeaks signal, the VITEST_AGENT_CONSOLE escape hatch, auto-recovered attribution) that otherwise cost trial-and-error.
 when_to_use: |
-  Load when operating a project through the vitest-agent MCP tools. Trigger phrases: "run the tests via run_tests", "run_tests filter", "how do I scope a run", "why does my single-file run fail coverage", "coverage threshold on a subset run", "consoleLeaks", "stray console output in tests", "VITEST_AGENT_CONSOLE", "how do I run one test file with vitest-agent", "run_tests return shape", "no-match result", "which tests classified as flaky". Also load at the start of an agent session driving a vitest-agent project, before the first run_tests call.
+  Load when operating a project through the vitest-agent MCP tools. Trigger phrases: "run the tests via run_tests", "run_tests filter", "how do I scope a run", "why does my single-file run fail coverage", "coverage threshold on a subset run", "consoleLeaks", "stray console output in tests", "VITEST_AGENT_CONSOLE", "how do I run one test file with vitest-agent", "run_tests return shape", "no-match result", "which tests classified as flaky", "run_tests timeout", "full suite times out", "worktree", "projectRoot", "test_history too large". Also load at the start of an agent session driving a vitest-agent project, before the first run_tests call.
 model: sonnet
 effort: medium
 ---
@@ -25,7 +25,32 @@ coverage-in-subset, the `consoleLeaks` signal), see
    rejected with an error naming the offending key and the accepted params —
    fix the call and re-run. The `ok` result echoes the resolved `scope`
    (`project`, `files`, `tags`) so you can confirm what actually ran.
-3. **Subset runs no longer "fail" coverage thresholds (issue #160).** A
+3. **Scope every run you can; give a full-suite run a bigger `timeout`.**
+   `run_tests` stops after `timeout` seconds (default `120`) and returns
+   `{ kind: "timeout", timeoutSeconds }`. That is the budget running out, not
+   a hung server or a missing feature. A full run of a large monorepo
+   (hundreds of test files) does not fit in 120 s. While iterating, pass
+   `files` or `project`. When you need the whole suite, size the budget:
+   `run_tests({ timeout: 900 })`. After a timeout, retry once with a narrower
+   scope or a larger `timeout`; do not report it as a bug.
+4. **Every checkout of a repo shares one database; in a worktree, pass
+   `projectRoot`.** The database is keyed to the repository, not the
+   checkout, so the primary checkout and all its git worktrees write the same
+   `data.db` by design. Each run records the worktree and branch it came from,
+   and `test_history` defaults to your own worktree; the other query tools
+   (`test_status`, `triage_brief`, `test_overview`, ...) still show every
+   checkout's runs. A row your worktree never produced does not mean the
+   server opened the wrong database. The server's Vitest root is fixed at the
+   checkout it started in, so a `run_tests` call from a sibling worktree is
+   refused with `{ kind: "error" }` naming both trees. Pass your worktree's
+   absolute path, `run_tests({ projectRoot: "/abs/path/to/worktree", files:
+   [...] })`, and check the `projectRoot` the result echoes.
+5. **Narrow `test_history` with `testName` or `modulePath`.** A call with only
+   `project` returns a capped page of every test in the project with its
+   stored runs, which buries the one test you care about. Pass
+   `testName: "<fullName>"` for one test or `modulePath` for one file. `limit`
+   trims runs per test (at most 10 are stored), not the number of tests.
+6. **Subset runs no longer "fail" coverage thresholds (issue #160).** A
    scoped call (`files`, `project`, or `tags` supplied) is detected as
    partial and the plugin's reporter neutralizes Vitest's native
    `coverage.thresholds` check for that run before it can flip the exit
@@ -38,7 +63,7 @@ coverage-in-subset, the `consoleLeaks` signal), see
    runs are unaffected — thresholds still enforce and baselines still
    ratchet. The `--coverage.enabled=false` workaround is no longer
    needed for this purpose.
-4. **Concurrent Vitest runs no longer clobber each other's coverage
+7. **Concurrent Vitest runs no longer clobber each other's coverage
    temp files (issue #194).** Two runs sharing `coverage.reportsDirectory`
    used to `rm -rf` each other's `coverage/.tmp` mid-run — the v8
    provider's `clean: true` default — producing an unhandled rejection or
@@ -54,7 +79,7 @@ coverage-in-subset, the `consoleLeaks` signal), see
    it collects afterward. Persistence (`file_coverage`, coverage
    thresholds/trends) is unaffected either way — it reads the in-memory
    istanbul `CoverageMap`, never the on-disk report.
-5. **Stray `console.*` is surfaced by `run_tests` as a signal, not raw logs.**
+8. **Stray `console.*` is surfaced by `run_tests` as a signal, not raw logs.**
    The `ok` result's `report.consoleLeaks` field lists writes by file with
    counts, optional per-test attribution, and a truncated sample. `total` /
    `byFile` count only writes from tests that did NOT fail — writes logged
@@ -66,16 +91,16 @@ coverage-in-subset, the `consoleLeaks` signal), see
    see the raw output for a flagged file, run Vitest on the CLI:
    `VITEST_AGENT_CONSOLE=passthrough pnpm test`. Details in
    [references/running-tests.md](references/running-tests.md).
-6. **Session attribution is recovered for you.** The SessionStart hook writes
-   the `VITEST_AGENT_*` identity into the environment and the SDK recovers it —
+9. **Session attribution is recovered for you.** The SessionStart hook writes
+   the `VITEST_AGENT_*` identity into the environment and the engine recovers it —
    you never set those vars by hand. Beyond identity, the behavioral knobs are
    `VITEST_REPORTER_LOG_LEVEL`, `VITEST_REPORTER_LOG_FILE`, `NO_COLOR`, and
    the `VITEST_AGENT_CONSOLE` output override documented below.
-7. **Stale counts mean tests were not re-run**, not a warm cache. Discovery
+10. **Stale counts mean tests were not re-run**, not a warm cache. Discovery
    re-walks per Vitest run; the MCP serves counts from the database.
-8. **Some "leaks" are guardrail tests** that assert on their own output. Do not
+11. **Some "leaks" are guardrail tests** that assert on their own output. Do not
    silence output a test captures and `expect`s on.
-9. **Restart the MCP server after upgrading or rebuilding `@vitest-agent/*`.**
+12. **Restart the MCP server after upgrading or rebuilding `@vitest-agent/*`.**
    The server is long-lived and runs Vitest in-process, so it keeps the
    modules it loaded at startup. After an upgrade, or after rebuilding
    `engine` or `plugin` in a vitest-agent checkout, restart the vitest-agent

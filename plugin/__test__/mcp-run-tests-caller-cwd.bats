@@ -78,3 +78,28 @@ _session() {
 		assert_hook_noop
 	done
 }
+
+# Issue #769: test_history defaults to the caller's worktree from _callerCwd.
+HISTORY_TOOL=mcp__plugin_vitest-agent_mcp__test_history
+
+_history_fx() {
+	hook_fixture PreToolUse "$(jq -nc --arg t "$HISTORY_TOOL" --argjson e "$1" \
+		'{session_id: "test-session-id-bats-001", tool_name: $t, tool_input: {project: "p"}} + $e')"
+}
+
+@test "test_history gets _callerCwd alone, never _sessionContext, from a new enough server" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_hook "$t" "$HOOK" "$(_history_fx '{"cwd":"/work/tree-a"}')" $(_session) VITEST_AGENT_MCP_VERSION=6.4.0
+		assert_hook_exit 0
+		[ "$(va_updated_input "$t" | jq -r ._callerCwd)" = /work/tree-a ]
+		[ "$(va_updated_input "$t" | jq -c 'has("_sessionContext")')" = false ]
+		[ "$(va_updated_input "$t" | jq -r .project)" = p ]
+	done
+}
+
+@test "test_history is left alone when the recorded server predates its _callerCwd" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_hook "$t" "$HOOK" "$(_history_fx '{"cwd":"/work/tree-a"}')" $(_session) VITEST_AGENT_MCP_VERSION=6.3.3
+		assert_hook_noop
+	done
+}

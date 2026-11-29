@@ -18,8 +18,8 @@
 	"scripts": {
 		"build": "turbo run build --filter=!docs --log-order=grouped --log-prefix=none",
 		"build:docs": "turbo run build --filter=docs --output-logs=new-only",
-		"catalog:check": "tsx packages/pnpm-plugin-vitest-agent/lib/scripts/catalog-sync.ts --check",
-		"catalog:sync": "tsx packages/pnpm-plugin-vitest-agent/lib/scripts/catalog-sync.ts",
+		"catalog:check": "pnpm --filter '@vitest-agent/pnpm-plugin-vitest-agent' run catalog:check",
+		"catalog:sync": "pnpm --filter '@vitest-agent/pnpm-plugin-vitest-agent' run catalog:sync",
 		"ci:build": "CI=\"true\" turbo run build --filter=!docs",
 		"ci:test": "CI=\"true\" vitest run --coverage",
 		"claude": "claude --plugin-dir plugin/builds/claude",

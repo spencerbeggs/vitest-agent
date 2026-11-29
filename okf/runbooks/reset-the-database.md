@@ -7,7 +7,7 @@ resource: ../../packages/cli/src/commands/db.ts
 tags: [dx, architecture]
 generated:
   by: okfit/claude-code
-  at: 2026-10-03T19:28:10Z
+  at: 2026-11-29T04:20:38Z
 sources:
   - id: db-ts
     resource: ../../packages/cli/src/commands/db.ts
@@ -17,7 +17,7 @@ sources:
     resource: ../../packages/engine/src/utils/resolve-data-path.ts
 x-okfit-integrity:
   generated:
-    body: ea866044b7cdc96c
+    body: bf7df8990c2ae83c
 ---
 
 # Reset the local vitest-agent database
@@ -41,7 +41,10 @@ Any of:
    exists — the path is a function of workspace identity (the
    `resolveDataPath` precedence: a programmatic `cacheDir`, then
    `vitest-agent.config.toml`'s `cacheDir`, then its `projectKey`, then the
-   normalized workspace `name`), not of file presence.[^resolve-data-path]
+   nearest `package.json`'s canonicalized `repository.url`, else its
+   normalized `name`), not of file presence.[^resolve-data-path] Every
+   worktree of a repository resolves the same path, so resetting from one
+   checkout wipes the history of all of them.
    The workspace is the project directory every CLI command resolves
    (`VITEST_AGENT_PROJECT_DIR`, `VITEST_AGENT_REPORTER_PROJECT_DIR`,
    `CLAUDE_PROJECT_DIR`, then the cwd), so inside a Claude Code session

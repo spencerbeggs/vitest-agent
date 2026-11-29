@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T20:40:49Z
+  at: 2026-11-29T04:20:38Z
 x-okfit-integrity:
   generated:
-    body: a95766b051e58be9
+    body: ef84b0fde02ce56d
 ---
 
 # @vitest-agent/plugin
@@ -733,11 +733,19 @@ The reporter reads `process.env.VITEST_AGENT_AGENT_ID`,
 `_SESSION_ID` at `onTestRunEnd` time and stamps every `test_runs` row with
 `actor_type='agent'` plus the canonical UUIDs when set, falling back to
 `actor_type='system'` and NULL ids for a plain terminal or CI invocation
-with no Claude window attached. Before each `writeRun`, the reporter calls
-the SDK's `RunContext.capture` service to populate the seven `git_*`
-columns and the three `host_*` columns on every `test_runs` row —
-detached-HEAD state surfaces as literal `'HEAD'` for the branch with the
-SHA as the reliable identifier.
+with no Claude window attached. Once per run, before the persist
+transaction (the capture spawns git), the reporter provides engine's
+`RunContextLive(process.env)` and calls
+`RunContextService.captureRunContext(process.cwd())`; its result fills
+`git_branch`, `git_commit_sha`, `git_dirty`, `git_upstream` and
+`git_worktree_dir` on every `test_runs` row the run writes. Under GitHub
+Actions the CI run's SHA and ref name win for the commit and branch,
+because a CI checkout is a detached HEAD; elsewhere a detached HEAD
+surfaces as the literal `'HEAD'` for the branch with the SHA as the
+reliable identifier, and any git failure records `NULL`. The worktree
+root is what lets `test_history` answer for one checkout, since every
+worktree of a repository shares one `data.db` (issue #769). The `host_*`
+columns come from the host probe, not from this capture.
 
 ## Coverage threshold extraction
 

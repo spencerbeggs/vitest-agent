@@ -19,6 +19,10 @@
 # (issue #275).
 VA_MCP_CALLER_CWD_MIN=5.5.0
 
+# The first @vitest-agent/mcp release whose test_history accepts _callerCwd
+# (issue #769).
+VA_MCP_HISTORY_CALLER_CWD_MIN=6.4.0
+
 # va_mcp_version <project-dir>: print the version of the @vitest-agent/mcp
 # package the project's vitest-agent-mcp bin runs, or fail printing nothing.
 # The bin is the @vitest-agent/plugin carrier's (issue #412), so resolve mcp

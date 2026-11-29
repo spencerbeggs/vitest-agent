@@ -197,7 +197,7 @@ If the user's request is ambiguous about whether it warrants TDD, ask once befor
 </vitest_agent_reporter>
 
 <vitest_prompts>
-Six framing prompts are exposed by the MCP server: \`triage\`, \`why-flaky\`, \`regression-since-pass\`, \`explain-failure\`, \`tdd-resume\`, \`wrapup\`. Load the \`operating-vitest-agent\` skill for the run_tests operating facts (no \`filter\` param, coverage-in-subset behavior, the consoleLeaks signal).
+Six framing prompts are exposed by the MCP server: \`triage\`, \`why-flaky\`, \`regression-since-pass\`, \`explain-failure\`, \`tdd-resume\`, \`wrapup\`. Load the \`operating-vitest-agent\` skill before your first \`run_tests\` call. Three facts cost agents the most: (1) a full suite on a large repo outruns the 120 s default \`timeout\`, so scope the run or pass a larger \`timeout\`; (2) every checkout of the repo shares one database, and in a git worktree \`run_tests\` needs \`projectRoot\`; (3) narrow \`test_history\` with \`testName\` or \`modulePath\`.
 </vitest_prompts>
 </EXTREMELY_IMPORTANT>"
 
@@ -209,7 +209,7 @@ $triage_md"
 else
 	context="$preamble
 
-_No orientation signal yet (no failing tests, flaky tests, or open TDD sessions). Run \`run_tests({})\` to populate the database, or call \`help\` to see the full tool list._"
+_No orientation signal yet (no failing tests, flaky tests, or open TDD sessions). To populate the database, run one project first (\`run_tests({ project: \"<name>\" })\`); a full suite needs a \`timeout\` that fits it (default 120 s). Or call \`help\` to see the full tool list._"
 fi
 
 hook_context "$context"

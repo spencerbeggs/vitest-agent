@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-11-22T07:37:33Z
+  at: 2026-11-29T04:20:38Z
 x-okfit-integrity:
   generated:
-    body: fcf45c7e7b1f64cd
+    body: bb23f59778ad9545
 ---
 
 # MCP tool and prompt surface
@@ -152,6 +152,21 @@ The 30 tools group by shape, not by table:
   (cite one in `hypothesis`). `retried` honors `testName` / `modulePath`.
   Both are additive output fields; the `why-flaky` prompt tells the agent
   to read them.
+- **History scope and size.** Every checkout and git worktree of a
+  repository shares one `data.db`, so `test_history` reads one checkout by
+  default. Its `worktree` input takes an absolute worktree root, or `"all"`
+  for every checkout; omitted, the server resolves the git root of the
+  hook-injected `_callerCwd` (an agent never passes it), and with no caller
+  directory, or one git cannot resolve, it reads every checkout rather than
+  guessing. Runs that recorded no worktree (written before the reporter
+  captured git context) are always included, and the narrowing reaches
+  `flaky[]` and `persistent[]` too. `maxTests` (positive integer, default
+  50) caps the tests returned, tests with a failure in the run window
+  first. The result adds `worktree` (the root it read, `null` for every
+  checkout), `totalTests` (the uncapped count) and `truncated`, and each
+  `history.tests[].runs[]` entry carries the `branch` and `worktreeDir` it
+  came from (`null` when unrecorded). Narrow with `testName` or
+  `modulePath` rather than paging through a whole project.
 - **Trace steps.** Since engine migration `0007_trace_steps`, `test_errors`
   rows carry `traceSteps`: the Vitest 5.1 `experimental.traceTimeline`
   steps of the test's failed attempt, oldest first and capped at ten, each
@@ -173,7 +188,16 @@ The 30 tools group by shape, not by table:
   message names the missing path, and the remedy is to restart the MCP
   server (`/mcp` in Claude Code) — retrying cannot fix it. The entry is
   re-resolved on every call, so an install that merely moved vitest heals
-  itself without a restart. The same-repository check on
+  itself without a restart. `timeout` (seconds, default 120) is the run
+  budget; the default suits a scoped run, and a full suite of a large repo
+  needs a larger one. When it runs out the server cancels the run (Vitest
+  ends it `interrupted`, so the plugin reporter saves the tests that
+  finished) and returns `{ kind: "timeout", timeoutSeconds, message }`,
+  where `message` names the `timeout` parameter and says to scope the run
+  or raise the budget. The server's own `NODE_PATH` (set by the
+  package-manager shim that launched it) is removed for the run and
+  restored afterwards, so tests resolve modules from the project rather
+  than from the launching install. The same-repository check on
   `projectRoot` runs `git rev-parse --path-format=absolute
   --git-common-dir`, so passing `projectRoot` needs git 2.31 or newer on
   `PATH`; with an older git the check cannot confirm the repository and
@@ -187,7 +211,8 @@ The 30 tools group by shape, not by table:
   `_callerCwd` means "cannot tell" and never refuses. The hook injects it
   only when SessionStart resolved the project's `@vitest-agent/mcp` at
   5.5.0 or later, because an older server's strict input rejects the
-  unknown key and would fail every `run_tests` call.
+  unknown key and would fail every `run_tests` call. The same hook injects
+  `_callerCwd` (and nothing else) into `test_history` from 6.4.0 on.
   An `ok` result carries `scopedNote` (nullable) beside the report on a
   partial run, so a client never reads scoped coverage as whole-project
   coverage. Its `report` (an `AgentReport`) carries two optional

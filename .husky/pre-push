@@ -7,20 +7,22 @@ ROOT=$(git rev-parse --show-toplevel)
 
 in_ci() { [ -n "$CI" ] || [ -n "$GITHUB_ACTIONS" ]; }
 
-# The pnpm config dependency's catalogs. Build first: the gate reads the BUILT
-# pnpmfile, and a `pnpm:up` + `pnpm:export` without a rebuild leaves it serving the
-# old Vitest ranges. Turbo caches the build, so an unchanged plugin costs nothing.
-# `catalog:check --local` then checks membership (every publishable package is
-# catalogued) and that pnpm-workspace.yaml's vitest catalogs match what the plugin
-# serves. Version drift is deliberately NOT checked here: a branch with a
-# changeset is always "behind" until the release PR's Catalog Sync job runs.
+# The pnpm config dependency's catalogs (rolldown-pnpm-config's pre-push gate,
+# issue #771). Build first: `sync --local` reads the BUILT pnpmfile, and a
+# `pnpm:up` + `pnpm:export` without a rebuild leaves it serving the old Vitest
+# ranges. Turbo caches the build, so an unchanged plugin costs nothing. The gate
+# checks membership (every publishable package is catalogued) and that
+# pnpm-workspace.yaml's vitest catalogs match what the plugin serves. It calls the
+# CLI directly: `catalog:check --local` would be `sync --check --local`, a usage
+# error. Version drift is deliberately NOT checked here: a branch with a changeset
+# is always "behind" until the release PR's Catalog Sync job runs.
 if ! in_ci; then
 	if ! (cd "$ROOT" && pnpm exec turbo run build --filter=@vitest-agent/pnpm-plugin-vitest-agent --output-logs=errors-only >/dev/null 2>&1); then
 		echo "pnpm-plugin-vitest-agent: the build failed - push blocked." >&2
 		echo "  See: pnpm exec turbo run build --filter=@vitest-agent/pnpm-plugin-vitest-agent" >&2
 		exit 1
 	fi
-	if ! (cd "$ROOT" && pnpm --silent catalog:check --local >&2); then
+	if ! (cd "$ROOT/packages/pnpm-plugin-vitest-agent" && pnpm exec rolldown-pnpm-config sync --local lib/configs/pnpm-config.plugin.ts >&2); then
 		echo "pnpm-plugin-vitest-agent: catalogs are out of sync - push blocked." >&2
 		exit 1
 	fi

@@ -575,46 +575,82 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				// query previously returned the whole project's history, up to
 				// 334KB for one real repro).
 				const limit = options?.limit ?? 20;
+				// Issue #769: every worktree of a repository shares one data.db, so
+				// `worktreeDir` keeps the runs recorded from that checkout (plus
+				// older runs that recorded none), and `maxTests` caps the number
+				// of tests: a project-only call returned every test, ~460 KB on a
+				// large repo. The cap keeps tests with a failure in the window
+				// first; the output order stays module path, then name.
+				const worktreeDir = options?.worktreeDir ?? null;
+				const maxTests = options?.maxTests ?? null;
 				const rows = yield* sql<{
 					module_path: string;
 					full_name: string;
 					timestamp: string;
 					state: string;
-				}>`WITH ranked AS (
-						SELECT module_path, full_name, timestamp, state,
-							ROW_NUMBER() OVER (
-								PARTITION BY module_path, full_name
-								ORDER BY timestamp DESC
-							) AS rn
-						FROM test_history
-						WHERE project = ${project}
-							AND (${testName} IS NULL OR full_name = ${testName})
-							AND (${modulePath} IS NULL OR module_path = ${modulePath})
+					branch: string | null;
+					worktree_dir: string | null;
+					total_tests: number;
+				}>`WITH scoped AS (
+						SELECT th.module_path, th.full_name, th.timestamp, th.state,
+							COALESCE(r.git_branch, r.branch) AS branch, r.git_worktree_dir AS worktree_dir
+						FROM test_history th
+						JOIN test_runs r ON r.id = th.run_id
+						WHERE th.project = ${project}
+							AND (${testName} IS NULL OR th.full_name = ${testName})
+							AND (${modulePath} IS NULL OR th.module_path = ${modulePath})
+							AND (${worktreeDir} IS NULL OR r.git_worktree_dir IS NULL OR r.git_worktree_dir = ${worktreeDir})
+					),
+					ranked AS (
+						SELECT *, ROW_NUMBER() OVER (
+							PARTITION BY module_path, full_name
+							ORDER BY timestamp DESC
+						) AS rn
+						FROM scoped
+					),
+					windowed AS (SELECT * FROM ranked WHERE rn <= ${limit}),
+					tests AS (
+						SELECT module_path, full_name, MAX(CASE WHEN state = 'failed' THEN 1 ELSE 0 END) AS has_fail
+						FROM windowed
+						WHERE state IN ('passed', 'failed')
+						GROUP BY module_path, full_name
+					),
+					ordered AS (
+						SELECT module_path, full_name,
+							ROW_NUMBER() OVER (ORDER BY has_fail DESC, module_path, full_name) AS test_rank,
+							COUNT(*) OVER () AS total_tests
+						FROM tests
 					)
-					SELECT module_path, full_name, timestamp, state
-					FROM ranked
-					WHERE rn <= ${limit}
-					ORDER BY module_path, full_name, timestamp DESC`;
+					SELECT w.module_path, w.full_name, w.timestamp, w.state, w.branch, w.worktree_dir, o.total_tests
+					FROM windowed w
+					JOIN ordered o ON o.module_path = w.module_path AND o.full_name = w.full_name
+					WHERE (${maxTests} IS NULL OR o.test_rank <= ${maxTests})
+					ORDER BY w.module_path, w.full_name, w.timestamp DESC`;
 
 				// Group by the composite (module_path, full_name) key so identically
 				// named tests in different files are tracked as distinct series.
-				const testsMap = new Map<
-					string,
-					{ modulePath: string; fullName: string; runs: Array<{ timestamp: string; state: "passed" | "failed" }> }
-				>();
+				interface Run {
+					timestamp: string;
+					state: "passed" | "failed";
+					branch: string | null;
+					worktreeDir: string | null;
+				}
+				const testsMap = new Map<string, { modulePath: string; fullName: string; runs: Array<Run> }>();
 				for (const row of rows) {
 					// Only include passed/failed states per HistoryRecord schema
 					if (row.state !== "passed" && row.state !== "failed") continue;
+					const run: Run = {
+						timestamp: row.timestamp,
+						state: row.state,
+						branch: row.branch,
+						worktreeDir: row.worktree_dir,
+					};
 					const key = historyKey(row.module_path, row.full_name);
 					const existing = testsMap.get(key);
 					if (existing) {
-						existing.runs.push({ timestamp: row.timestamp, state: row.state });
+						existing.runs.push(run);
 					} else {
-						testsMap.set(key, {
-							modulePath: row.module_path,
-							fullName: row.full_name,
-							runs: [{ timestamp: row.timestamp, state: row.state }],
-						});
+						testsMap.set(key, { modulePath: row.module_path, fullName: row.full_name, runs: [run] });
 					}
 				}
 
@@ -635,6 +671,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					project,
 					updatedAt: latestTimestamp || DateTime.formatIso(yield* DateTime.now),
 					tests,
+					totalTests: rows[0]?.total_tests ?? 0,
 				};
 
 				return record;
@@ -773,6 +810,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				// back alongside it (issue #243).
 				const testName = options?.testName ?? null;
 				const modulePath = options?.modulePath ?? null;
+				const worktreeDir = options?.worktreeDir ?? null;
 				const rows = yield* sql<{
 					full_name: string;
 					module_path: string;
@@ -797,6 +835,9 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					WHERE th1.project = ${project}
 						AND (${testName} IS NULL OR th1.full_name = ${testName})
 						AND (${modulePath} IS NULL OR th1.module_path = ${modulePath})
+						AND (${worktreeDir} IS NULL OR th1.run_id IN (
+							SELECT id FROM test_runs WHERE git_worktree_dir IS NULL OR git_worktree_dir = ${worktreeDir}
+						))
 					GROUP BY th1.full_name, th1.module_path, th1.project
 					-- Flaky means oscillation, not a clean recovery. A test with both
 						-- passes and fails is only flaky when at least one failure occurs at
@@ -833,6 +874,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				yield* Effect.logDebug("getPersistentFailures").pipe(Effect.annotateLogs({ project, ...options }));
 				const testName = options?.testName ?? null;
 				const modulePath = options?.modulePath ?? null;
+				const worktreeDir = options?.worktreeDir ?? null;
 				// Single query with window functions to find tests with 2+ consecutive
 				// trailing failures (replaces previous N+1 pattern)
 				const rows = yield* sql<{
@@ -853,6 +895,9 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					WHERE project = ${project}
 						AND (${testName} IS NULL OR full_name = ${testName})
 						AND (${modulePath} IS NULL OR module_path = ${modulePath})
+						AND (${worktreeDir} IS NULL OR run_id IN (
+							SELECT id FROM test_runs WHERE git_worktree_dir IS NULL OR git_worktree_dir = ${worktreeDir}
+						))
 				),
 				streak AS (
 					SELECT full_name, module_path, project, state, timestamp, error_message, rn,
@@ -1229,11 +1274,15 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
-		const latestRunId = (project: string) =>
+		// `worktreeDir` (issue #769) picks the latest run recorded from that
+		// checkout, or one that recorded none; unset is any checkout.
+		const latestRunId = (project: string, worktreeDir: string | null = null) =>
 			Effect.gen(function* () {
 				const runs = yield* sql<{
 					id: number;
-				}>`SELECT id FROM test_runs WHERE project = ${project} ORDER BY timestamp DESC LIMIT 1`;
+				}>`SELECT id FROM test_runs WHERE project = ${project}
+					AND (${worktreeDir} IS NULL OR git_worktree_dir IS NULL OR git_worktree_dir = ${worktreeDir})
+					ORDER BY timestamp DESC LIMIT 1`;
 				return runs.length === 0 ? null : runs[0].id;
 			});
 
@@ -1279,7 +1328,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 		): Effect.Effect<ReadonlyArray<RetriedTest>, DataStoreError> =>
 			Effect.gen(function* () {
 				yield* Effect.logDebug("getRetriedTests").pipe(Effect.annotateLogs({ project, ...options }));
-				const runId = yield* latestRunId(project);
+				const runId = yield* latestRunId(project, options?.worktreeDir ?? null);
 				if (runId === null) return [];
 				const testName = options?.testName ?? null;
 				const modulePath = options?.modulePath ?? null;

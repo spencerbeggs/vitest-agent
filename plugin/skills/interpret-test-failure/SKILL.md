@@ -11,7 +11,7 @@ When a test fails, do the following:
    - The assertion matcher (`toBe`, `toEqual`, `toThrow`, etc.)
    - The expected vs actual values (or value shapes)
    - The top non-framework stack frame (skip `node:internal`, `node_modules/vitest/`)
-2. **Query history.** Call `test_history({ project: ..., subProject: ... })` to see if this test has failed before. Look for the test's `fullName` in the records.
+2. **Query history for this test only.** Call `test_history({ project, testName: "<fullName>" })` (or `modulePath` for the whole file) to see if this test has failed before. A call with `project` alone returns a page of every test in the project, which buries the one you want. There is no `subProject` parameter; an unknown key is rejected.
 3. **Get the failure signature.** Call `failure_signature_get({ hash })` if the error has a recorded signature. Recurring signatures collapse to one row; the `occurrence_count` tells you how often this failure has been seen.
 4. **Classify.** Combine the history and signature data:
    - `new-failure` — first time seeing this test fail

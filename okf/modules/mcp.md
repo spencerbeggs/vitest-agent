@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-11-08T21:12:18Z
+  at: 2026-11-29T04:20:38Z
 x-okfit-integrity:
   generated:
-    body: 22326397d1999563
+    body: 2b7b6c9b235dc025
 ---
 
 # @vitest-agent/mcp
@@ -487,7 +487,17 @@ same values, so `hasData` is a statement about the requested scope, not the
 whole project. `limit` is validated as a positive integer, because a bare
 numeric field previously let `0` / negative / fractional values flow
 straight into the window query and return an empty history
-indistinguishable from "this test has never run." A test's `fullName` is
+indistinguishable from "this test has never run." Because every worktree
+of a repository shares one `data.db`, `test_history` also narrows by
+checkout (issue #769): `resolveWorktree` takes an explicit `worktree`
+input (`"all"` means none), else runs `@effected/git`'s `Git.repoRoot` on
+the hook-injected `_callerCwd`, the physical path the reporter's
+`RunContextLive` records; any git failure, or no caller directory, reads
+every checkout rather than guessing. The root becomes `worktreeDir` on all
+three reads. `maxTests` (default `DEFAULT_MAX_TESTS`, 50) caps
+`getHistory`'s tests, since a project-only call returned about 460 KB on a
+large repository, and the result reports `worktree`, `totalTests` and
+`truncated`. A test's `fullName` is
 not file-qualified, so two modules can declare the same name: `test({
 action: "get" })` refuses to guess an ambiguous `fullName` given without
 `modulePath` and answers `ambiguous: true` with the matching
@@ -646,7 +656,11 @@ collected the main checkout's tests. For the run's duration the body
 therefore enters the validated root with `@effected/kit`'s
 `ProcessScope.chdir`, whose scope restores the previous cwd on every exit
 path (issue 512), and writes the `VITEST_AGENT_*` attribution variables
-with `ProcessScope.env`, restored the same way. When the server's own
+with `ProcessScope.env`, restored the same way. The same scope hides
+`NODE_PATH` for the run (issue #763): a package manager's `.bin` shim
+exports the launching install's `node_modules` into the server, and every
+worker Vitest forks would inherit it, so a bare specifier the project
+cannot resolve resolved through another install. When the server's own
 directory was deleted (a removed worktree, say) `process.cwd()` throws;
 the run does not need the old value, so it proceeds and skips the
 restore rather than turning every call into an internal error.
@@ -663,8 +677,13 @@ of the test timeout plus a 120 s allowance for config loading and
 teardown; an `ExclusiveTimeout` is reported as the run's `timeout`.
 Promise-returning Vitest steps run through `Exclusive.promise`, which on
 an interrupt aborts and waits for the promise to settle; `vitest.start`
-ignores abort signals, so it runs with `{ abandon: true }` and the
-scope's `close()` tears the run down after a timeout. A bare `Effect.promise`
+ignores abort signals, so it runs with `{ abandon: true }`. On a start
+timeout the body first calls `vitest.cancelCurrentRun("keyboard-input")`,
+bounded by a 30 s grace (`CANCEL_GRACE_MS`) and ignoring failure, so
+Vitest ends the run `interrupted` and the plugin reporter persists the
+tests that finished (issue #762); the scope's `close()` then tears the run
+down regardless. Both timeout paths return `timeoutResult`, whose
+`message` names the `timeout` knob. A bare `Effect.promise`
 or `Effect.runPromise` inside the lane would leave the server fiber and its
 `LogToStderr`; `__test__/boundaries.test.ts`'s `promiseInExclusive` rule
 forbids it.

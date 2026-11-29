@@ -121,6 +121,7 @@ targets:
 
 Print a short summary of what changed (config written or rewritten,
 dependencies installed, pre-2.0 options stripped). Suggest running an
-initial test to populate the database — `run_tests({})` via the MCP
-server, or the project's test script. Point the user at `/vitest-agent:configure`
+initial test to populate the database — `run_tests({ project: "<name>" })` via
+the MCP server (a full suite needs a `timeout` sized for it; the default
+is 120 s), or the project's test script. Point the user at `/vitest-agent:configure`
 for the read-only view of the resolved settings.

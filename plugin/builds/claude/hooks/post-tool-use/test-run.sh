@@ -43,7 +43,7 @@ Use MCP tools for analysis instead of re-running vitest via Bash:
 - run_tests to re-run tests (uses Vitest programmatic API, updates the database)
 - test({ action: 'get', fullName, project? }) for single-test drill-down with errors, history, and classification
 - test_errors to search errors by type
-- test_history to check if failures are flaky
+- test_history({ project, testName }) to check if a failure is flaky
 - test({ action: 'for_file', filePath }) to find related tests
 - file_coverage to check coverage for affected files
 - note({ action: 'create', ... }) to record debugging findings

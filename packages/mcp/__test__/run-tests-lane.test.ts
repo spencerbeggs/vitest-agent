@@ -216,6 +216,26 @@ describe("run_tests lane", () => {
 		}
 	});
 
+	it("should hide the launcher's NODE_PATH from the run and restore it when the run ends", async () => {
+		const before = process.env.NODE_PATH;
+		process.env.NODE_PATH = "/launcher/node_modules";
+		let during: string | undefined = "unset";
+		createVitestMock.mockImplementation(async () => {
+			during = process.env.NODE_PATH;
+			return fakeVitest();
+		});
+		const call = callerFor(BaseLayer);
+		try {
+			const result = await call("run_tests", {});
+			expect(result.kind).toBe("ok");
+			expect(during).toBeUndefined();
+			expect(process.env.NODE_PATH).toBe("/launcher/node_modules");
+		} finally {
+			if (before === undefined) delete process.env.NODE_PATH;
+			else process.env.NODE_PATH = before;
+		}
+	});
+
 	it("should report a start past its timeout as kind timeout and still close the instance", async () => {
 		const instance = fakeVitest(() => new Promise<never>(() => undefined));
 		createVitestMock.mockResolvedValue(instance);
@@ -223,8 +243,31 @@ describe("run_tests lane", () => {
 
 		const result = await call("run_tests", { timeout: 0.05 });
 
-		expect(result).toEqual({ kind: "timeout", timeoutSeconds: 0.05 });
+		expect(result).toMatchObject({ kind: "timeout", timeoutSeconds: 0.05 });
 		expect(instance.close).toHaveBeenCalledTimes(1);
+	});
+
+	it("should cancel a timed-out run before closing so finished tests persist, and name the timeout knob", async () => {
+		const order: string[] = [];
+		const instance = {
+			...fakeVitest(() => new Promise<never>(() => undefined)),
+			cancelCurrentRun: vi.fn(async () => {
+				order.push("cancel");
+			}),
+			close: vi.fn(async () => {
+				order.push("close");
+			}),
+		};
+		createVitestMock.mockResolvedValue(instance);
+		const call = callerFor(BaseLayer);
+
+		const result = await call("run_tests", { timeout: 0.05 });
+
+		expect(result.kind).toBe("timeout");
+		if (result.kind !== "timeout") return;
+		expect(result.message).toContain("timeout");
+		expect(result.message).toContain("interrupted");
+		expect(order).toEqual(["cancel", "close"]);
 	});
 
 	it("should divert stdout written during start off the wire while a write outside the run passes through", async () => {

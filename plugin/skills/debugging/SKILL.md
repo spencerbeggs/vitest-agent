@@ -10,7 +10,7 @@ MCP tools.
 
 ## Step 1: Classify the Failure
 
-Use `test_history` to understand the failure pattern:
+Use `test_history({ project, testName })` (or `modulePath`) to understand the failure pattern. Call it with `project` alone only when you need the project-wide flaky/persistent lists:
 
 - **New failure:** First time this test failed. Likely caused by
   a recent change
@@ -60,7 +60,7 @@ sessions.
 
 1. Run the specific failing test:
    `run_tests({ files: ["path/to/failing.test.ts"] })`
-2. Run the full suite to check for regressions: `run_tests({})`
+2. Run the affected project to check for regressions: `run_tests({ project: "<name>" })`. Run the full suite only when the change crosses packages, and pass a `timeout` sized for it (default 120 s)
 3. Check `test_trends` to confirm coverage direction
 
 Always use the `run_tests` MCP tool instead of running vitest via

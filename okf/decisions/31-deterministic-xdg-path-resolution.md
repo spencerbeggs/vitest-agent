@@ -7,7 +7,7 @@ tags:
   - architecture
 generated:
   by: okfit/claude-code
-  at: 2026-10-27T13:30:27Z
+  at: 2026-11-29T04:20:38Z
 sources:
   - id: engine-resolve-data-path
     resource: ../../packages/engine/src/utils/resolve-data-path.ts
@@ -23,6 +23,8 @@ sources:
     resource: ../../packages/engine/src/services/ProjectIdentity.ts
   - id: engine-resolve-workspace-key
     resource: ../../packages/engine/src/utils/resolve-workspace-key.ts
+  - id: sdk-canonicalize-git-url
+    resource: ../../packages/sdk/src/utils/canonicalize-git-url.ts
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -30,7 +32,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 1c396fcf7dd05d79
+    body: 2191d9e23ba74b10
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -114,15 +116,22 @@ XDG's "user data" category is the correct semantic match, and
 `@effected/xdg` honors `XDG_DATA_HOME` cross-platform with a defined
 fallback.
 
-**Why workspace-name keying instead of a path hash:** two checkouts
-(worktrees) of the same repository share history under a name-keyed path,
-where a path hash would diverge them; the database follows project identity
-across a disk move rather than filesystem coordinates; `ls
-~/.local/share/vitest-agent/` shows readable package
+**Why identity keying instead of a path hash:** the key is the
+repository's identity as its `package.json` declares it — the
+canonicalized `repository.url` when present (this repository resolves to
+`github.com__spencerbeggs__vitest-agent`), the normalized `name` only when
+there is no usable `repository` field. Two checkouts (worktrees) of the
+same repository share history under an identity-keyed path, where a path
+hash would diverge them; the database follows project identity across a
+disk move rather than filesystem coordinates; `ls
+~/.local/share/vitest-agent/` shows readable remote paths or package
 names rather than opaque hashes, useful for manual inspection and
-debugging; and a fork that renames its `package.json` `name` gets its own
-database while a fork that keeps the same name shares one — overridable
-either way via `projectKey`.
+debugging; and a fork that points `repository.url` at its own remote gets
+its own database while one that keeps the upstream URL shares one —
+overridable either way via `projectKey`. Because worktrees share one
+database, each `test_runs` row records the checkout it came from
+(`git_worktree_dir`, captured per run by the reporter), and `test_history`
+reads the caller's worktree by default.
 
 **Why TOML for the override file:** TOML's distinction between strings and
 bare identifiers reads more naturally for path-like configuration than
@@ -144,8 +153,9 @@ integrates directly with Effect Schema decoding.
 
 ## Consequences
 
-- A workspace-name collision — two unrelated projects sharing the same root
-  `package.json` `name` with no `projectKey` override — resolves both to
+- A key collision — two unrelated projects sharing the same
+  `repository.url`, or, with no `repository` field on either, the same
+  `package.json` `name`, and no `projectKey` override — resolves both to
   the same `<workspaceKey>` and they share a database. The `projectKey`
   config override and the human-readable XDG layout are the only
   mitigations; nothing detects the collision automatically.

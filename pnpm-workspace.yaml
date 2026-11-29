@@ -50,7 +50,15 @@ peerDependencyRules:
     - "@vitest/coverage-istanbul"
     - "@vitest/coverage-v8"
     - vitest
+permissions:
+  "@rspress/core":
+    skills: false
+  rolldown-pnpm-config:
+    skills: true
 publicHoistPattern:
   - "@vitest/*"
   - vite
   - vitest
+skills:
+  dirs:
+    - .claude/skills

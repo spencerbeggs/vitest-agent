@@ -1,5 +1,0 @@
----
-"a": minor
----
-
-A change.

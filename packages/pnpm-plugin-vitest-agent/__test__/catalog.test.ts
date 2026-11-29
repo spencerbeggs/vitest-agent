@@ -1,19 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assert, describe, it, vi } from "vitest";
-import {
-	PLATFORM_PREFIX,
-	PLUGIN,
-	catalogEntries,
-	missingFromCatalog,
-	publishablePackages,
-	workspaceCatalog as readWorkspaceCatalog,
-} from "../lib/scripts/catalog-sync.js";
 
 const PACKAGE_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const PNPMFILE = join(PACKAGE_ROOT, "dist/prod/npm/pkg/pnpmfile.mjs");
+
+/** The package this catalog ships inside; cataloguing it would make the release loop never terminate. */
+const PLUGIN = "@vitest-agent/pnpm-plugin-vitest-agent";
+
+/** The per-platform sidecar binaries reach consumers only as optionalDependencies of @vitest-agent/sidecar. */
+const PLATFORM_PREFIX = "@vitest-agent/sidecar-";
 
 type Catalogs = Record<string, Record<string, string>>;
 
@@ -25,41 +23,63 @@ async function served(config: { catalogs?: Catalogs } = {}): Promise<Catalogs> {
 	return (await mod.hooks.updateConfig(config)).catalogs ?? {};
 }
 
-function workspaceCatalog(name: string): Record<string, string> {
-	const entries = readWorkspaceCatalog(REPO_ROOT, name);
-	assert.isDefined(entries, `pnpm-workspace.yaml declares no \`${name}\` catalog`);
-	return entries ?? {};
+/** Every `packages/*` workspace package that publishes (`publishConfig.access: "public"`). */
+function publishablePackages(): readonly string[] {
+	const dir = join(REPO_ROOT, "packages");
+	return readdirSync(dir, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory())
+		.flatMap((entry) => {
+			const manifest = join(dir, entry.name, "package.json");
+			if (!existsSync(manifest)) return [];
+			const parsed = JSON.parse(readFileSync(manifest, "utf8")) as {
+				name?: string;
+				publishConfig?: { access?: string };
+			};
+			return parsed.publishConfig?.access === "public" && parsed.name !== undefined ? [parsed.name] : [];
+		})
+		.sort();
 }
 
+/** One named catalog block of the root pnpm-workspace.yaml, which `pnpm:export` writes. */
+function workspaceCatalog(name: string): Record<string, string> {
+	const lines = readFileSync(join(REPO_ROOT, "pnpm-workspace.yaml"), "utf8").split("\n");
+	const start = lines.indexOf(`  ${name}:`);
+	assert.notStrictEqual(start, -1, `pnpm-workspace.yaml declares no \`${name}\` catalog`);
+	const entries: Record<string, string> = {};
+	for (const line of lines.slice(start + 1)) {
+		const match = /^ {4}"?([^":]+)"?: (.+)$/.exec(line);
+		if (match === null) break;
+		const [, pkg, range] = match;
+		if (pkg !== undefined && range !== undefined) entries[pkg] = range;
+	}
+	return entries;
+}
+
+// Membership is also gated by `rolldown-pnpm-config sync --local` (pre-push) and `sync --check`
+// (the Catalog Sync job); these keep the same guarantees on every PR's test run.
 describe("the vitest-agent catalog", () => {
-	it("names every publishable family package a consumer installs directly", () => {
-		assert.deepStrictEqual([...missingFromCatalog(REPO_ROOT)], []);
+	it("names every publishable family package a consumer installs directly, and nothing else", async () => {
+		const names = Object.keys((await served())["vitest-agent"] ?? {}).sort();
+		const expected = publishablePackages().filter((name) => name !== PLUGIN && !name.startsWith(PLATFORM_PREFIX));
+		assert.deepStrictEqual(names, expected);
 	});
 
-	it("never names the plugin itself, or the release loop never terminates", () => {
-		assert.isFalse(catalogEntries(REPO_ROOT).has(PLUGIN));
+	it("never names the plugin itself, or the release loop never terminates", async () => {
+		assert.notProperty((await served())["vitest-agent"] ?? {}, PLUGIN);
 	});
 
-	it("never names a sidecar platform package", () => {
-		for (const name of catalogEntries(REPO_ROOT).keys()) {
+	it("never names a sidecar platform package", async () => {
+		for (const name of Object.keys((await served())["vitest-agent"] ?? {})) {
 			assert.isFalse(name.startsWith(PLATFORM_PREFIX), `${name} reaches consumers through @vitest-agent/sidecar`);
 		}
 	});
 
-	it("names nothing that is not a publishable workspace package", () => {
-		const publishable = new Set(publishablePackages(REPO_ROOT));
-		for (const name of catalogEntries(REPO_ROOT).keys()) {
-			assert.isTrue(publishable.has(name), `${name} is not a publishable workspace package`);
-		}
-	});
-
-	it("declares every entry lock-minor from the workspace, with the peer floored to the minor", () => {
-		for (const [name, spec] of catalogEntries(REPO_ROOT)) {
-			assert.include(spec, 'strategy: "lock-minor"', name);
-			assert.include(spec, 'source: "workspace"', name);
-			const range = /\brange:\s*"\^(\d+)\.(\d+)\.(\d+)"/.exec(spec);
-			assert.isNotNull(range, `${name} range is not a caret on a plain version`);
-			assert.include(spec, `peer: "^${range?.[1]}.${range?.[2]}.0"`, name);
+	it("serves every entry as a caret on a plain version, with the peer floored to the minor", async () => {
+		const catalogs = await served();
+		for (const [name, range] of Object.entries(catalogs["vitest-agent"] ?? {})) {
+			const parts = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(range);
+			assert.isNotNull(parts, `${name} range ${range} is not a caret on a plain version`);
+			assert.strictEqual(catalogs["vitest-agent:peers"]?.[name], `^${parts?.[1]}.${parts?.[2]}.0`, name);
 		}
 	});
 });

@@ -20,7 +20,7 @@ const MCP_TOOL = "mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__";
 const mcpPreToolUse = (withMatcher: boolean): HookEntries =>
 	[
 		{ matcher: `${MCP_TOOL}.*`, script: "hooks/pre-tool-use/mcp.sh", timeout: 5 },
-		{ matcher: `${MCP_TOOL}run_tests`, script: "hooks/pre-tool-use/mcp-run-tests.sh", timeout: 5 },
+		{ matcher: `${MCP_TOOL}(run_tests|test_history)`, script: "hooks/pre-tool-use/mcp-run-tests.sh", timeout: 5 },
 		{
 			matcher: `${MCP_TOOL}(tdd_goal|tdd_behavior|tdd_artifact_record)`,
 			script: "hooks/pre-tool-use/tdd-restricted.sh",

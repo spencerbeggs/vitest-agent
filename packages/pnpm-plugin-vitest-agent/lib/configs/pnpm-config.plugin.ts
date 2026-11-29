@@ -114,6 +114,18 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 	// third-party name (vite, vitest, `@vitest/*`) would switch off every consumer's quarantine for
 	// it, and a hijacked release would resolve through the `catalog:vitest` caret with no delay.
 	minimumReleaseAgeExclude: ["@vitest-agent/*"],
+	// What `rolldown-pnpm-config sync` owns (issue #771): the `vitest-agent` catalog, kept at every
+	// publishable family package's next release version. The plugin package itself is always left
+	// out, which is what lets the release loop terminate; the four sidecar platform packages are
+	// excluded because they reach consumers only as `optionalDependencies` of `@vitest-agent/sidecar`.
+	// No breaking-floor pass: every family package is past 1.0 and pins its siblings with
+	// `workspace:*`. `--local` compares the remaining served catalogs (`vitest`, `vitest:peers`)
+	// with the root pnpm-workspace.yaml.
+	sync: {
+		catalog: "vitest-agent",
+		members: { scope: "@vitest-agent/*", exclude: ["@vitest-agent/sidecar-*"] },
+		commit: { scope: "pnpm-plugin-vitest-agent" },
+	},
 	// Export-only: `pnpm:export` writes this repository's own pnpm-workspace.yaml. Here the config
 	// dependencies install the day they ship, and so does Vitest: this repo's `vitest` catalog
 	// moves only through a deliberate `pnpm:up`, so a quarantine would only block the upgrade it

@@ -10,7 +10,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-10-25T14:50:28Z
+  at: 2026-11-29T04:20:38Z
 sources:
   - id: config-live
     resource: ../../packages/engine/src/layers/ConfigLive.ts
@@ -22,7 +22,7 @@ sources:
     resource: ../../packages/engine/src/utils/resolve-project-key-from-cwd.ts
 x-okfit-integrity:
   generated:
-    body: a5bd998b515b1b89
+    body: fb95d9cb0563541d
 ---
 
 # Interface: `vitest-agent.config.toml`
@@ -117,7 +117,7 @@ these fields take effect, in this order:[^resolve-data-path]
    `cacheDir` was supplied.
 3. The TOML file's `projectKey`, normalized, as the XDG data-directory
    key segment — used only when neither `cacheDir` source applied.
-4. The workspace-name-derived key, computed by
+4. The identity-derived key, computed by
    `resolveProjectKeyFromCwdEffect(projectDir)` (the `FileSystem`-backed
    form of the synchronous `resolveProjectKeyFromCwd`; same rules): it
    walks upward from `projectDir` to the nearest `package.json`, prefers

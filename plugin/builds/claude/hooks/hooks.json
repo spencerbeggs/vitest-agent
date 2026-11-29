@@ -73,7 +73,7 @@
 				]
 			},
 			{
-				"matcher": "mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__run_tests",
+				"matcher": "mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(run_tests|test_history)",
 				"hooks": [
 					{
 						"type": "command",

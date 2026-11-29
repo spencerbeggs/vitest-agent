@@ -1,7 +1,7 @@
 #!/bin/bash
 # PreToolUse hook for the MCP `run_tests` tool: inject the active agent
 # attribution context into the tool input so the in-process Vitest reporter can
-# attribute the run.
+# attribute the run. For `test_history` it injects only `_callerCwd` (#769).
 #
 # Background. The MCP server child does NOT see the session's VITEST_AGENT_*
 # values (verified empirically — `ps eww` shows none of them in the MCP process
@@ -22,10 +22,13 @@ set -euo pipefail
 hook_require_input
 
 op=$(va_mcp_op "$(hook_input tool_name)") || op=""
-if [ "$op" != "run_tests" ]; then
+case "$op" in
+run_tests | test_history) ;;
+*)
 	hook_noop
 	exit 0
-fi
+	;;
+esac
 
 va_chat_id="${VITEST_AGENT_CHAT_ID:-}"
 va_conversation_id="${VITEST_AGENT_CONVERSATION_ID:-}"
@@ -40,13 +43,19 @@ va_main_agent_id="${VITEST_AGENT_MAIN_AGENT_ID:-${VITEST_AGENT_AGENT_ID:-}}"
 # Gated on the server's version: an older server's strict input rejects the
 # unknown key and every run_tests call would fail. VITEST_AGENT_MCP_VERSION
 # comes from SessionStart; unknown means no injection.
+#
+# Issue #769: test_history defaults to the caller's worktree from the same
+# `_callerCwd`, on its own (later) version gate, and takes no
+# `_sessionContext`: its strict input would reject the key.
+va_caller_cwd_min=$VA_MCP_CALLER_CWD_MIN
+[ "$op" = "test_history" ] && va_caller_cwd_min=$VA_MCP_HISTORY_CALLER_CWD_MIN
 va_caller_cwd=""
-if va_version_ge "${VITEST_AGENT_MCP_VERSION:-}" "$VA_MCP_CALLER_CWD_MIN"; then
+if va_version_ge "${VITEST_AGENT_MCP_VERSION:-}" "$va_caller_cwd_min"; then
 	va_caller_cwd=$(hook_input cwd)
 fi
 
 have_session=1
-if [ -z "$va_chat_id" ] || [ -z "$va_conversation_id" ] || [ -z "$va_main_agent_id" ]; then
+if [ "$op" = "test_history" ] || [ -z "$va_chat_id" ] || [ -z "$va_conversation_id" ] || [ -z "$va_main_agent_id" ]; then
 	have_session=0
 fi
 

@@ -172,20 +172,29 @@ The SQLite `data.db` lives at a deterministic XDG-derived path:
 $XDG_DATA_HOME/vitest-agent/<workspaceKey>/data.db
 ```
 
-`<workspaceKey>` is the root `package.json` `name`, normalized for
+`<workspaceKey>` comes from the nearest `package.json` above the project
+directory (normally the root one): its `repository.url` canonicalized to
+`host__path` when present (this repo resolves to
+`github.com__spencerbeggs__vitest-agent`), else its `name` normalized for
 filesystem safety (`@org/pkg` -> `@org__pkg`). The documented fallback when
 `XDG_DATA_HOME` is unset is `~/.local/share/vitest-agent/<workspaceKey>/data.db`.
+Every checkout and git worktree of a repository therefore shares one
+`data.db`; `test_runs.git_worktree_dir` tells their runs apart.
 
 Resolution precedence (highest first):
 
 1. Programmatic `reporterOptions.cacheDir` option.
 2. `cacheDir` field in `vitest-agent.config.toml` at the workspace root.
 3. `projectKey` field in `vitest-agent.config.toml`.
-4. Normalized workspace `name` (default).
+4. Canonicalized `repository.url` of the nearest `package.json` (default).
+5. That `package.json`'s normalized `name`.
+6. The project directory's basename, then the literal `anonymous-project`.
 
 See [Interface: `vitest-agent.config.toml`](okf/interfaces/config-toml.md) for
-the field contract and for what actually happens today when no identity is
-resolvable — it is not a thrown `WorkspaceRootNotFoundError`. A
+the field contract and [Decision
+31](okf/decisions/31-deterministic-xdg-path-resolution.md) for why the key is
+identity rather than a path hash; an unresolvable identity is not a thrown
+`WorkspaceRootNotFoundError`. A
 `~/.vitest-agent/<workspaceKey>/data.db` left by older reporter/MCP versions
 is orphaned, not read: see [Gotcha: legacy reporter data
 root](okf/gotchas/legacy-reporter-data-root.md).

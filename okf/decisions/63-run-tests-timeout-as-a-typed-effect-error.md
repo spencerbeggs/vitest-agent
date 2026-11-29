@@ -6,7 +6,7 @@ description: Why the MCP run_tests tool models its Vitest-start timeout through 
 tags: [architecture, mcp, effect]
 generated:
   by: okfit/claude-code
-  at: 2026-09-29T20:39:41Z
+  at: 2026-11-29T04:20:38Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -14,7 +14,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 76811ff3a5512c2b
+    body: 42f6c9890c40ff58
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -29,7 +29,7 @@ x-okfit-integrity:
 
 ## Decision
 
-The start call is wrapped in `Effect.tryPromise` and piped through `Effect.timeout(timeoutMs)`, `Effect.map` (→ `outcome: "ok"`), `Effect.catchTag("TimeoutError", …)` (→ `outcome: "timeout"`), and `Effect.catchTag("VitestStartFailure", …)` (→ `outcome: "failed", cause`) (`packages/mcp/src/tools/run-tests.ts`). The result is a success-channel discriminated outcome, so classification happens entirely inside Effect combinators rather than the tool's `catch` block inspecting a message: `timeout` returns `{ kind: "timeout", timeoutSeconds }` (`packages/mcp/src/tools/run-tests.ts`), `failed` rethrows the original cause into the existing `{ kind: "error" }` envelope (`packages/mcp/src/tools/run-tests.ts`), and an error whose message is literally `VITEST_TIMEOUT` now yields `{ kind: "error" }` like any other failure.
+The start call is wrapped in `Effect.tryPromise` and piped through `Effect.timeout(timeoutMs)`, `Effect.map` (→ `outcome: "ok"`), `Effect.catchTag("TimeoutError", …)` (→ `outcome: "timeout"`), and `Effect.catchTag("VitestStartFailure", …)` (→ `outcome: "failed", cause`) (`packages/mcp/src/tools/run-tests.ts`). The result is a success-channel discriminated outcome, so classification happens entirely inside Effect combinators rather than the tool's `catch` block inspecting a message: `timeout` cancels the run (`vitest.cancelCurrentRun`, so the tests that finished persist as an `interrupted` run) and returns `{ kind: "timeout", timeoutSeconds, message }`, the `message` naming the `timeout` knob (`packages/mcp/src/tools/run-tests.ts`), `failed` rethrows the original cause into the existing `{ kind: "error" }` envelope (`packages/mcp/src/tools/run-tests.ts`), and an error whose message is literally `VITEST_TIMEOUT` now yields `{ kind: "error" }` like any other failure.
 
 Two Effect v4 facts this relies on: `Effect.timeout` fails with `Cause.TimeoutError`, whose `_tag` is `"TimeoutError"`, so `Effect.catchTag("TimeoutError", …)` recovers from exactly that failure and nothing else; and the rejection is wrapped in a tagged `VitestStartFailure` error rather than left `unknown`, because an `unknown` member would collapse `Effect.catchTag`'s tag parameter to `never` (`packages/mcp/src/tools/run-tests.ts`). Folding both branches into the success channel — rather than leaving them as promise rejections — also sidesteps `Effect.runPromise`'s lack of a guarantee that a rejection value is the bare error.
 

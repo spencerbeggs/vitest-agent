@@ -104,7 +104,7 @@ export const formatTriageEffect = (options: FormatTriageOptions = {}): Effect.Ef
 		lines.push("");
 		lines.push("- `run_tests` — run Vitest programmatically; returns AgentReport + classifications");
 		lines.push("- `test_errors` — failure detail (after a failing run)");
-		lines.push("- `test_history` — failure classification series (after recurring failures)");
+		lines.push("- `test_history` — one test's run series (pass `testName` or `modulePath`; after recurring failures)");
 		lines.push("- `file_coverage` — per-file coverage gaps (after coverage drops)");
 		lines.push("- `triage_brief` — orient on the current test landscape");
 		lines.push("");

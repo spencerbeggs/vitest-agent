@@ -158,6 +158,11 @@ export interface RetriedTestQueryOptions {
 	readonly testName?: string;
 	/** Exact module path match. */
 	readonly modulePath?: string;
+	/**
+	 * Read the latest run recorded from this git worktree root (or one that recorded none) instead of the
+	 * project's latest run from any checkout.
+	 */
+	readonly worktreeDir?: string;
 }
 /** @public */
 export interface NoteRow {
@@ -251,8 +256,18 @@ export interface HistoryQueryOptions {
 	readonly testName?: string;
 	/** Exact `module_path` match — narrows to tests in one file. */
 	readonly modulePath?: string;
-	/** Max runs kept per (module_path, full_name) pair, most-recent-first. Default 20. */
+	/** Max runs kept per (module_path, full_name) pair, most-recent-first. Default 20 (the writer keeps 10). */
 	readonly limit?: number;
+	/**
+	 * Keep only runs recorded from this git worktree root (`test_runs.git_worktree_dir`),
+	 * plus runs that recorded none (older rows). Unset reads every checkout.
+	 */
+	readonly worktreeDir?: string;
+	/**
+	 * Max tests returned. Tests with a failure in the window come first, then by module path and name.
+	 * Unset returns every test; `HistoryRecord.totalTests` carries the uncapped count either way.
+	 */
+	readonly maxTests?: number;
 }
 /**
  * Narrowing options shared by the classification reads
@@ -269,6 +284,8 @@ export interface ClassificationQueryOptions {
 	readonly testName?: string;
 	/** Exact `module_path` match — narrows to tests in one file. */
 	readonly modulePath?: string;
+	/** Same worktree filter as {@link HistoryQueryOptions.worktreeDir}. */
+	readonly worktreeDir?: string;
 }
 /**
  * Narrowing options for `DataReader.getTestByFullName`. A
