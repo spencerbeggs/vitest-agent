@@ -53,10 +53,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T19:07:02Z
+  at: 2026-11-29T04:20:38Z
 x-okfit-integrity:
   generated:
-    body: 560207735a411135
+    body: d9df2aa7d5c6e509
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -201,6 +201,15 @@ Hooks fall into six functional groups:
   prompt ([Decision D13](../decisions/d13-mcp-permits-agent-restricts.md)).[^mcp-hook-sh]
   `va_mcp_op` strips the plugin's MCP prefix on either host. Editing the
   allow list needs a rebuild before it takes effect.[^safe-mcp-ops]
+- **Input injection.** `pre-tool-use/mcp-run-tests.sh` matches `run_tests`
+  and `test_history`. For `run_tests` it adds `_sessionContext` (the
+  session values, so the in-process reporter attributes the run) and
+  `_callerCwd` (the payload `cwd`); for `test_history` it adds only
+  `_callerCwd`, which the server resolves to the caller's worktree root.
+  Each `_callerCwd` is gated on `VITEST_AGENT_MCP_VERSION` against its own
+  floor in `lib/vitest-agent/mcp-version.sh` (`VA_MCP_CALLER_CWD_MIN`
+  5.5.0, `VA_MCP_HISTORY_CALLER_CWD_MIN` 6.4.0), because an older server's
+  strict input rejects the unknown key; an unknown version injects nothing.
 - **TDD orchestrator gates** fire only inside the `tdd-task` subagent,
   matched by `va_is_tdd_agent` against the payload's `agent_type`
   (`vitest-agent:tdd-task`). They deny dangerous Vitest flags (`--update`,

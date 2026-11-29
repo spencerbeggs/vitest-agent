@@ -10,10 +10,10 @@ tags:
   - tdd
 generated:
   by: okfit/claude-code
-  at: 2026-11-22T07:37:33Z
+  at: 2026-11-29T04:20:38Z
 x-okfit-integrity:
   generated:
-    body: c96500795e56c93d
+    body: 1887676b07278711
 ---
 
 # SQLite Schema
@@ -175,6 +175,22 @@ actor. **What breaks if this is wrong:** a row claiming `actor_type =
 the database layer, not in application code — the CHECK is the single point
 of truth, so a caller cannot construct an inconsistent attribution row even
 via a raw `DataStore` call bypassing the schema helpers.
+
+`test_runs` also carries a run's git context — `git_branch`,
+`git_commit_sha`, `git_dirty` (`0` / `1`), `git_upstream`, and
+`git_worktree_dir` (the physical worktree root) — beside the `host_source`
+/ `host_value` / `host_metadata` triple[^migration-0001-test-runs]. The
+reporter fills them once per run from engine's `RunContextService`
+(`captureRunContext(process.cwd())`); under GitHub Actions the CI run's
+SHA and ref name win for `git_commit_sha` / `git_branch`, since a CI
+checkout is a detached HEAD, and any git failure records `NULL`. Rows
+written before that capture existed have `NULL` git columns outside
+GitHub Actions. **What breaks if this is wrong:** every checkout and
+worktree of a repository shares one `data.db`, so `git_worktree_dir` is
+the only thing that tells their runs apart; `DataReader`'s history and
+classification reads filter on it (keeping `NULL` rows), and a run
+recorded with the wrong worktree shows up in another checkout's
+`test_history`.
 
 ### Immutability triggers
 

@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T02:45:16Z
+  at: 2026-11-29T04:20:38Z
 x-okfit-integrity:
   generated:
-    body: a2abe5367d86c060
+    body: 033cad5fbedeec21
 ---
 
 # @vitest-agent/engine
@@ -400,6 +400,19 @@ into domain types via assembler functions in `sql/assemblers.ts`. Used by
 the plugin's classification path, the CLI's read commands, and the MCP
 tools' query paths.
 
+Every checkout and worktree of a repository shares one `data.db` (the key
+is repository identity, not a path), so the history reads can narrow by
+checkout: `getHistory`'s `HistoryQueryOptions` and the
+`ClassificationQueryOptions` of `getFlaky` / `getPersistentFailures` take
+an optional `worktreeDir`, which keeps runs whose
+`test_runs.git_worktree_dir` equals it plus runs that recorded none (rows
+written before the reporter captured git context); unset reads every
+checkout. `getHistory` also takes `maxTests`, which caps the tests returned
+with tests that failed inside the run window ranked first, and its
+`HistoryRecord` carries the uncapped `totalTests` and, per run, the
+`branch` (`git_branch`, else the legacy `branch` column) and `worktreeDir`
+it came from[^data-reader-live].
+
 ## XDG path resolution
 
 The data path is a function of workspace identity, not filesystem layout
@@ -412,10 +425,15 @@ precedence order[^resolve-data-path]:
 2. `cacheDir` from `vitest-agent.config.toml`.
 3. `projectKey` from the same config, normalized as the workspace-key
    segment under the XDG data root.
-4. Workspace name from the root `package.json`, resolved via
-   `WorkspaceDiscovery` and normalized.
-5. Fail with `WorkspaceRootNotFoundError` — no silent fallback to a path
-   hash.
+4. `resolveProjectKeyFromCwdEffect(projectDir)`: the nearest
+   `package.json` walking upward from `projectDir`, keyed by its
+   `repository.url` canonicalized to `host__path` (`gitUrlToProjectKey`
+   from sdk) when present, else its normalized `name`[^resolve-project-key].
+5. The `projectDir` basename, then the literal `"anonymous-project"` — the
+   chain never fails and never falls back to a path hash.
+   `resolveWorkspaceKey` (root `package.json` `name` via
+   `WorkspaceDiscovery`, failing with `WorkspaceRootNotFoundError`) is
+   exported but nothing in this chain calls it.
 
 The XDG data root is `AppDirs.ensureData` from `@effected/xdg` with
 `namespace: "vitest-agent"`, the one place the namespace string is
@@ -648,8 +666,10 @@ against a target that no longer applies.
 [^data-store-live]: `../../packages/engine/src/layers/DataStoreLive.ts:668` (`writeTurn`), `../../packages/engine/src/layers/DataStoreLive.ts:783` (`writeFailureSignature`), `../../packages/engine/src/layers/DataStoreLive.ts:999` (ordinal allocation)
 [^migration-behavior-id]: `../../packages/engine/src/migrations/0001_initial.ts:743`
 [^resolve-data-path]: `../../packages/engine/src/utils/resolve-data-path.ts:38`
+[^resolve-project-key]: `../../packages/engine/src/utils/resolve-project-key-from-cwd.ts`
 [^path-resolution-live]: `../../packages/engine/src/layers/PathResolutionLive.ts:11`
 [^hook-paths]: `../../packages/engine/src/programs/hook-paths.ts:65` (`REGISTRY_STORE_OPTIONS`), `../../packages/engine/src/programs/hook-paths.ts:124` (`hookAppDirs`, module-private), `../../packages/engine/src/programs/hook-paths.ts:195` (`registryDbPath`)
+[^data-reader-live]: `../../packages/engine/src/layers/DataReaderLive.ts`
 [^persist-transaction]: `../../packages/engine/src/utils/persist-transaction.ts:85` (`withPersistTransaction`)
 [^ensure-migrated]: `../../packages/engine/src/utils/ensure-migrated.ts:7`
 [^migrations-index]: `../../packages/engine/src/migrations/index.ts:21`

@@ -1,5 +1,18 @@
 # Log
 
+## 2026-11-29
+
+* Updated @vitest-agent/engine
+* Updated @vitest-agent/mcp
+* Updated @vitest-agent/plugin
+* Updated Deterministic XDG Path Resolution
+* Updated MCP tool and prompt surface
+* Updated Reset the local vitest-agent database
+* Updated SQLite Schema
+* Updated run_tests Timeout as a Typed Effect Error
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
+* Updated vitest-agent.config.toml
+
 ## 2026-11-25
 
 * Updated @vitest-agent/ai-plugins as a Release-Only pnpm Workspace
