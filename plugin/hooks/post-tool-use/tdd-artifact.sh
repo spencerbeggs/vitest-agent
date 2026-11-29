@@ -99,12 +99,13 @@ if [ "$tool_name" = "Bash" ]; then
 	# passed-run artifact for it would be forged phase evidence. A bats run
 	# (issue #360) is told apart from a Vitest run (issue #363) so the CLI
 	# knows which suite recorded the artifact.
-	segments=$(va_test_run_segments "$command")
+	# A command the scanner cannot parse is not a run: a passed-run artifact
+	# for a command nobody could read would be forged evidence.
 	is_bats_match=0
 	if va_is_bats_cmd "$command"; then
 		is_bats_match=1
 	fi
-	if [ -n "$segments" ]; then
+	if va_is_test_run_cmd "$command"; then
 		# Exit code surfacing differs by Claude Code version; check both.
 		exit_code=$(hook_input tool_response.exit_code)
 		[ -n "$exit_code" ] || exit_code=$(hook_input tool_response.code)

@@ -60,9 +60,18 @@ const BASH_IF = {
 	lockfile: ["Bash(*npm*)", "Bash(*yarn*)", "Bash(*bun*)", "Bash(*npx*)", "Bash(*corepack*)", "Bash(*git*)"],
 } as const;
 
-/** One entry per rule where the host has `if`, else the entry once. */
+/**
+ * One entry per rule where the host has `if`, else the entry once.
+ *
+ * A script with several rules gets the rule as a trailing argument too (the
+ * script ignores it). Without it the entries would differ only in `if`, and
+ * a host that drops identical handlers before it evaluates `if` would keep
+ * one rule and never run the script for the others.
+ */
 const onlyIf = (filtered: boolean, rules: readonly string[], entry: HookEntries[number]): HookEntries =>
-	filtered ? rules.map((rule) => ({ ...entry, if: rule })) : [entry];
+	filtered
+		? rules.map((rule) => ({ ...entry, if: rule, ...(rules.length > 1 ? { args: [`--if=${rule}`] } : {}) }))
+		: [entry];
 
 /** `claude` has `if` and plugin MCP matchers; Copilot has neither. */
 const preToolUse = (claude: boolean): HookEntries => [

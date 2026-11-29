@@ -30,6 +30,10 @@
 #   . "$(dirname "$0")/../lib/pluginfinity/hook.sh"
 #   . "$(dirname "$0")/../lib/vitest-agent/common.sh"
 
+# The quote-aware command scanner (va_scan_command, va_command_stages).
+# shellcheck source=/dev/null
+. "${BASH_SOURCE[0]%/*}/shell-scan.sh"
+
 # --- session env: empty means unset ----------------------------------------
 # The declared names (pluginfinity.config.ts `env.vars`). A value nobody has
 # set yet is "", which the CLI's attribution code and the sidecar's
@@ -227,10 +231,9 @@ va_is_install_cmd() {
 # vitest without running it, and recording a passed run for them forges
 # evidence.
 #
-# A command is split into segments at `&`, `|`, `;` and newlines, and each
-# segment is read as words. The split ignores quoting, so text inside a quoted
-# argument that itself starts a segment with a runner (`-m "x; vitest run"`)
-# is read as a run; that is rare and errs toward the old behaviour.
+# A command is split into its simple commands by va_command_stages
+# (shell-scan.sh), which follows the shell's quoting, and each one is read as
+# words. `git commit -m "x; vitest run"` is one command, `git`.
 #
 # A segment is a test run when its command word, after the assignments and
 # wrappers _va_command_words drops (`CI=1`, `env`, `time`, `sudo`, `timeout`,
@@ -248,19 +251,24 @@ va_is_install_cmd() {
 # or return 1 when nothing is left. It drops what stands in front of the
 # command and changes nothing about what runs:
 #   - quotes, parentheses, braces and backticks, so `(vitest run)` and the
-#     string of `sh -c 'vitest run'` read as plain words;
+#     words of a quoted argument read as plain words;
 #   - `VAR=value` assignments and shell keywords (`if`, `then`, `do`, `!`);
 #   - wrappers, with their own flags and arguments: env, time, exec, command,
 #     builtin, nohup, noglob, setsid, corepack, cross-env, caffeinate, stdbuf,
-#     ionice, sudo, doas, nice, timeout, xargs, and `sh -c` / `bash -c`.
+#     ionice, sudo, doas, nice, timeout and xargs.
+# A `sh -c '…'` string is not handled here: va_command_stages (shell-scan.sh)
+# scans it into commands of its own before this is asked.
 # `command -v <name>` looks a command up and runs nothing, so it returns 1.
 # The snapshot guard in pre-tool-use/bash-tdd.sh reads the command word the
 # same way, so a wrapper can hide neither a test run nor a writer.
 _va_command_words() {
-	local seg="$1" word found j
+	local seg="$1" word
 	local -a w=()
 	local i=0 n
-	seg=${seg//[\'\"\`\(\)\{\}]/ }
+	# tr, not ${seg//[…]/ }: bash 3.2 takes seconds to substitute a bracket
+	# pattern through a few kilobytes, and a quoted commit message is one
+	# long segment.
+	seg=$(printf '%s' "$seg" | tr "'\"\`(){}" '       ')
 	read -r -a w <<<"$seg" || true
 	n=${#w[@]}
 	while [ "$i" -lt "$n" ]; do
@@ -340,18 +348,6 @@ _va_command_words() {
 				*) break ;;
 				esac
 			done
-			;;
-		sh | bash | zsh | dash | ksh)
-			# Only `<shell> -c <string>` runs its words as a command;
-			# `bash script.sh` runs a file, and the shell is the command.
-			found=0
-			j=$((i + 1))
-			while [ "$j" -lt "$n" ] && [ "${w[$j]#-}" != "${w[$j]}" ]; do
-				case "${w[$j]}" in --*) ;; *c*) found=1 ;; esac
-				j=$((j + 1))
-			done
-			[ "$found" -eq 1 ] || break
-			i=$j
 			;;
 		*) break ;;
 		esac
@@ -478,9 +474,41 @@ _va_skip_flags() {
 }
 
 # Print one line per test-run segment of <command>, as "<kind><TAB><segment>".
-# Prints nothing when the command runs no tests. A command substitution
-# starts a segment too, so `out=$(vitest run -u)` is a run.
+# Prints nothing when the command runs no tests. The command is split by
+# va_command_stages (shell-scan.sh), which honours quotes: a runner named
+# inside a single-quoted string or a quoted heredoc body is text, and one
+# inside `$(…)` is a run.
+#
+# When the command cannot be parsed (a quote or a substitution never closes)
+# the last line is "unparsed<TAB>". Each consumer picks its own direction:
+#   - evidence (va_is_test_run_cmd, va_is_vitest_cmd, va_is_bats_cmd, used by
+#     post-tool-use/tdd-artifact.sh and test-run.sh): not a run. A recorded
+#     passing run for a command nobody could read would be forged evidence.
+#   - the flag guard (pre-tool-use/bash-tdd.sh): also reads
+#     va_test_run_segments_loose, which splits at every separator whatever
+#     the quoting, so a forbidden flag cannot hide behind a broken quote.
 va_test_run_segments() {
+	local line text kind
+	while IFS= read -r line || [ -n "$line" ]; do
+		case "$line" in
+		ok) continue ;;
+		unparsed)
+			printf 'unparsed\t\n'
+			continue
+			;;
+		esac
+		text=${line#*"	"}
+		if kind=$(_va_segment_kind "$text"); then
+			printf '%s\t%s\n' "$kind" "$text"
+		fi
+	done <<<"$(va_command_stages "$1")"
+}
+
+# The same, split at every `$(`, backtick, `&`, `|`, `;` and newline with no
+# regard for quoting. It reads text as commands, so it is for a guard that
+# must fail closed on a command the scanner could not parse, never for
+# evidence.
+va_test_run_segments_loose() {
 	local cmd="$1" seg kind
 	cmd=${cmd//\$\(/$'\n'}
 	cmd=${cmd//\`/$'\n'}
@@ -500,14 +528,19 @@ _va_has_segment_kind() {
 	case "
 $segments" in
 	*"
+unparsed	"*) return 1 ;;
+	esac
+	case "
+$segments" in
+	*"
 $1	"*) return 0 ;;
 	esac
 	return 1
 }
 
-va_is_test_run_cmd() { [ -n "$(va_test_run_segments "$1")" ]; }
 va_is_vitest_cmd() { _va_has_segment_kind vitest "$1"; }
 va_is_bats_cmd() { _va_has_segment_kind bats "$1"; }
+va_is_test_run_cmd() { va_is_vitest_cmd "$1" || va_is_bats_cmd "$1"; }
 
 # --- once-per-session notes --------------------------------------------------
 # Print the marker file recording that note <name> was sent in session

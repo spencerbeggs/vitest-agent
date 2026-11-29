@@ -23,7 +23,7 @@ HOOKS="$BATS_TEST_DIRNAME/../builds/claude/hooks/hooks.json"
 # _rules <script-suffix> <event>: the script's `if` rules, one per line, as
 # globs (the text inside `Bash(...)`).
 _rules() {
-	jq -r --arg s "$1" --arg e "$2" '.hooks[$e][].hooks[0] | select(.args[-1] | endswith($s)) | .if // empty' "$HOOKS" |
+	jq -r --arg s "$1" --arg e "$2" '.hooks[$e][].hooks[0] | select(any(.args[]; endswith($s))) | .if // empty' "$HOOKS" |
 		sed -e 's/^Bash(//' -e 's/)$//'
 }
 
@@ -163,6 +163,12 @@ _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; 
 		'out=$(vitest run)' \
 		'echo `jest`' \
 		'if vitest run; then echo ok; fi' \
+		'echo "$(pnpm test)"' \
+		'echo "result: `vitest run`"' \
+		'diff <(vitest run) expected.txt' \
+		"eval 'vitest run'" \
+		"sh -c 'cd packages/a; jest'" \
+		"$(printf 'cat <<EOF\nresult: $(pnpm test)\nEOF')" \
 		'cd packages/a && pnpm vitest run' \
 		'git status; vitest run | tail -5' \
 		'vitest run 2>&1 | tee out.log' \

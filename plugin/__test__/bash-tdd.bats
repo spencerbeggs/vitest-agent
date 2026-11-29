@@ -414,3 +414,198 @@ _run() {
 	[ "$(va_decision claude)" = deny ]
 	[[ "$(va_reason claude)" == *'rewrites snapshots'* ]]
 }
+
+# --- quoting ------------------------------------------------------------------
+# The command is split by a quote-aware scan (hooks/lib/vitest-agent/shell-scan.sh).
+
+@test "a forbidden flag named in quoted text or a quoted heredoc is not a run's flag" {
+	local c
+	local cmds=(
+		"git commit -m 'note: \`vitest run -u\` is denied'"
+		"git commit -m 'docs: run \`pnpm test -- -t x\` to filter'"
+		"git commit -m 'see \$(vitest run -u)'"
+		'git commit -m "x; vitest run -u"'
+		'git commit -m "a && vitest run --bail | tail"'
+		"echo 'vitest run -u; vitest run -t x'"
+		"$(printf 'git commit -m "$(cat <<'"'"'EOF'"'"'\nfix: stop `vitest run -u`\n\nvitest run -u; $(vitest run -u)\nEOF\n)"')"
+		"$(printf 'git commit -F - <<"EOF"\nvitest run -u\nEOF')"
+		"$(printf 'cat <<EOF\na; vitest run -u\nEOF')"
+		'echo done # vitest run -u'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = none ] || {
+				echo "$t denied: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "a forbidden flag on a real substitution is denied in every quoting context" {
+	local c
+	local cmds=(
+		'out=$(vitest run -u)'
+		'echo `vitest run -u`'
+		'echo "$(pnpm vitest run -u)"'
+		'echo "result: `vitest run -u`"'
+		'git commit -m "ran $(vitest run -u | tail -1)"'
+		"$(printf 'cat <<EOF\nresult: $(vitest run -u)\nEOF')"
+		'diff <(vitest run -u) expected.txt'
+		'(cd packages/a; vitest run -u)'
+		"sh -c 'cd packages/a; vitest run -u'"
+		'bash -lc "cd packages/a && pnpm vitest run -u"'
+		"eval 'vitest run -u'"
+		'echo "a; b" && vitest run -u'
+		# Unparseable: the guard reads it without regard for quoting.
+		"echo 'unterminated; vitest run -u"
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = deny ] || {
+				echo "$t allowed: $c" >&2
+				return 1
+			}
+			[[ "$(va_reason "$t")" == *'rewrites snapshots'* ]]
+		done
+	done
+}
+
+@test "a snapshot named in quoted text beside a separator is not a write" {
+	local c
+	local cmds=(
+		'echo "a.snap; rm x"'
+		'git commit -m "fix: refresh a.snap; rm the stale one"'
+		"git commit -m 'drop \`rm a.snap\` from the docs'"
+		"$(printf 'git commit -m "$(cat <<'"'"'EOF'"'"'\nfix: stop deleting a.snap\n\nrm a.snap was wrong\nEOF\n)"')"
+		'grep -n "x | rm" a.snap'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = none ] || {
+				echo "$t denied: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "denies a snapshot write hidden in a quoted script or behind a broken quote" {
+	local c
+	local cmds=(
+		"sh -c 'cd a; rm x.snap'"
+		'bash -c "cd a && rm x.snap"'
+		"eval 'rm a.snap'"
+		'echo "$(rm a.snap)"'
+		"xargs -I{} sh -c 'rm {}' < a.snap"
+		"rm 'unterminated a.snap"
+		"$(printf 'cat > a.snap <<'"'"'EOF'"'"'\nnew content\nEOF')"
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = deny ] || {
+				echo "$t allowed: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+# --- the reader allowlist: each reader's own way of writing a file ------------
+
+@test "denies an allowlisted reader used in a mode that writes" {
+	local c
+	local cmds=(
+		# sed: in place, in any spelling, and the script's w command.
+		"sed -Ei 's/old/new/' __snapshots__/a.snap"
+		"sed -ni '1p' a.snap"
+		'sed -i s/a/b/ a.snap'
+		'sed -i.bak s/a/b/ a.snap'
+		"sed -i '' s/a/b/ a.snap"
+		'sed --in-place s/a/b/ a.snap'
+		'sed --in-place=.bak s/a/b/ a.snap'
+		"sed -n 'w a.snap' other.txt"
+		# awk, perl and xxd are not readers at all.
+		"awk -i inplace '{print}' a.snap"
+		"awk '{print > FILENAME}' a.snap"
+		'perl -pe s/a/b/ a.snap'
+		'xxd -r in.hex a.snap'
+		'xxd a.snap b.snap'
+		# An output flag or an output operand.
+		'sort -o a.snap a.snap'
+		'sort -uo a.snap a.snap'
+		'sort --output=a.snap b.txt'
+		'sort --output a.snap b.txt'
+		'uniq in.txt a.snap'
+		'less -o a.snap b.txt'
+		'less -O a.snap b.txt'
+		'less --log-file=a.snap b.txt'
+		'tree -o a.snap .'
+		'file -C -m a.snap'
+		'git diff --output=a.snap'
+		'git diff --output a.snap HEAD'
+		'git log --output=a.snap'
+		"git -c core.pager='rm a.snap' log"
+		'git grep -Orm foo -- a.snap'
+		"find . -name '*.snap' -fprint a.snap"
+		"find . -name '*.snap' -fprintf /tmp/x %p"
+		"find . -name '*.snap' -fls /tmp/x"
+		"find . -name '*.snap' -okdir rm {} +"
+		'fd . a/__snapshots__ -x rm'
+		'fd . a/__snapshots__ --exec-batch rm'
+		'rg --pre rm foo a.snap'
+		'bat --pager "rm a.snap" a.snap'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = deny ] || {
+				echo "$t allowed: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "allows each allowlisted reader in its plain reading form" {
+	local c
+	local cmds=(
+		'sed -n 1,5p a.snap'
+		"sed -E 's/a/b/' a.snap"
+		"sed -n -e '/x/p' a.snap"
+		'sort a.snap'
+		'sort -u a.snap'
+		'sort -rn a.snap | head'
+		'uniq a.snap'
+		'sort a.snap | uniq -c'
+		'less a.snap'
+		'less -N a.snap'
+		'tree a/__snapshots__'
+		'file a.snap'
+		'git diff HEAD -- a.snap'
+		'git log --oneline -- a.snap'
+		'git -C pkg show HEAD:a.snap'
+		'git grep -n foo -- a.snap'
+		"find . -name '*.snap' -type f"
+		"find . -name '*.snap' -print0 | xargs -0 wc -l"
+		'fd . a/__snapshots__'
+		'rg -n foo a.snap'
+		'bat a.snap'
+		'cut -c1-80 a.snap'
+		'jq . a/__snapshots__/x.snap'
+		'hexdump -C a.snap | head'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_run "$t" "$c"
+			[ "$(va_decision "$t")" = none ] || {
+				echo "$t denied: $c" >&2
+				return 1
+			}
+		done
+	done
+}

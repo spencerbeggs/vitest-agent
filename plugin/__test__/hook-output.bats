@@ -83,6 +83,11 @@ _assert_single_response() {
 	# Bash call spawns none of them; hook-if.bats holds the rules to the scripts.
 	[ "$(jq -r '[.hooks.PreToolUse[] | (.hooks[0].if // "")] | join(",")' "$hooks")" = ',,,,,,Bash(*test*)' ]
 	[ "$(jq -r '[.hooks.PostToolUse[] | (.matcher // "") + ":" + (.hooks[0].if // "")] | join(",")' "$hooks")" = 'Bash:Bash(*est*),Bash:Bash(*git *),Bash:Bash(*npm*),Bash:Bash(*yarn*),Bash:Bash(*bun*),Bash:Bash(*npx*),Bash:Bash(*corepack*),Bash:Bash(*git*),:,:,:' ]
+	# No two handlers under one event share command plus args. The entries of a
+	# script with several `if` rules would otherwise differ only in `if`, and a
+	# host that drops identical handlers first would keep one rule.
+	[ "$(jq -r '[.hooks | to_entries[] | .key as $e | .value[].hooks[] | $e + " " + .command + " " + ((.args // []) | join(" "))] | group_by(.) | map(select(length > 1)) | length' "$hooks")" = 0 ]
+	[ "$(jq -r '[.hooks.PostToolUse[].hooks[0] | select(any(.args[]; endswith("lockfile/check.sh"))) | .args[-1]] | join(",")' "$hooks")" = '--if=Bash(*npm*),--if=Bash(*yarn*),--if=Bash(*bun*),--if=Bash(*npx*),--if=Bash(*corepack*),--if=Bash(*git*)' ]
 	# `if` is evaluated on tool events only: on any other event the hook would never run.
 	[ "$(jq -r '[.hooks | to_entries[] | select(.key != "PreToolUse" and .key != "PostToolUse") | .value[].hooks[] | select(has("if"))] | length' "$hooks")" = 0 ]
 	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]

@@ -161,3 +161,80 @@ _bash() {
 		done
 	done
 }
+
+# A runner named inside quoted text is text. The commonest case is a commit
+# message, and a passed-run artifact for it would be forged phase evidence.
+@test "a test runner named in quoted text or a quoted heredoc records no artifact" {
+	local c
+	local cmds=(
+		"git commit -m 'docs: run \`pnpm test\` before pushing'"
+		"git commit -m 'note: \`vitest run -u\` is denied'"
+		"git commit -m 'see \$(pnpm test) for details'"
+		'git commit -m "x; vitest run -u"'
+		'git commit -m "a && pnpm test | tail"'
+		"echo 'vitest run; pnpm test'"
+		"$(printf 'git commit -m "$(cat <<'"'"'EOF'"'"'\ndocs: run `pnpm test` first\n\nthen vitest run -u; and $(vitest run)\nEOF\n)"')"
+		"$(printf 'git commit -F - <<"EOF"\nrun `pnpm test`\nvitest run -u\nEOF')"
+		"$(printf 'git commit -F - <<\\EOF\n$(pnpm test)\nEOF')"
+		"$(printf 'cat <<EOF\na; vitest run | tail\nEOF')"
+		'echo done # then vitest run'
+		"echo \$'it\\'s; vitest run'"
+		# Unparseable: never evidence.
+		"echo 'unterminated; vitest run"
+		'echo "unterminated $(vitest run'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_bash "$t" "$c"
+			[ -z "$(_artifact_argv)" ] || {
+				echo "$t recorded an artifact for: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "a real substitution is a run in every quoting context" {
+	local c
+	local cmds=(
+		'out=$(vitest run)'
+		'echo `vitest run`'
+		'echo "$(pnpm test)"'
+		'echo "result: `pnpm test`"'
+		'git commit -m "ran $(pnpm test | tail -1)"'
+		"$(printf 'cat <<EOF\nresult: $(pnpm test)\nEOF')"
+		'diff <(vitest run) expected.txt'
+		'(cd packages/a; vitest run)'
+		"sh -c 'cd packages/a; vitest run'"
+		'bash -lc "cd packages/a && pnpm test"'
+		"eval 'vitest run'"
+		"$(printf 'cd packages/a\nvitest run')"
+		'echo "a; b" && vitest run'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_bash "$t" "$c" 1
+			[[ "$(_artifact_argv)" == *"--artifact-kind test_failed_run"* ]] || {
+				echo "$t recorded nothing for: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+# bash 3.2 (macOS /bin/bash) trims a long string with a pattern in quadratic
+# time; the scanner reads in windows so a long commit message stays cheap.
+@test "a 40 KB commit message is scanned, in either quoting, and records no artifact" {
+	local body="" i heredoc dq
+	for i in $(seq 1 800); do
+		body="${body}line $i: run pnpm test and vitest run -u, see a.snap"$'\n'
+	done
+	heredoc="git commit -m \"\$(cat <<'EOF'"$'\n'"${body}EOF"$'\n'")\""
+	dq="git commit -m \"${body}\""
+	for t in "${VA_TARGETS[@]}"; do
+		_bash "$t" "$heredoc"
+		[ -z "$(_artifact_argv)" ]
+		_bash "$t" "$dq"
+		[ -z "$(_artifact_argv)" ]
+	done
+}
