@@ -1263,6 +1263,10 @@ describe("MCP tool handlers (direct caller)", () => {
 			const fromRepo = await call("test_history", { project, _callerCwd: here });
 			expect(fromRepo.worktree).toBe(realpathSync(toplevel));
 
+			// An explicit path inside a checkout resolves to the same physical root, so a subdirectory matches.
+			const explicit = await call("test_history", { project, worktree: `${here}/` });
+			expect(explicit.worktree).toBe(realpathSync(toplevel));
+
 			// A caller directory outside any git repository cannot be resolved: every checkout, never a guess.
 			const outside = mkdtempSync(join(tmpdir(), "va-history-nogit-"));
 			try {

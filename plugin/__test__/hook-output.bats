@@ -78,7 +78,7 @@ _assert_single_response() {
 	[ "$(jq -r '.hooks.SessionStart | length' "$hooks")" = 2 ]
 	[ "$(jq -r '.hooks.SessionStart[1].matcher // "none"' "$hooks")" = none ]
 	[ "$(jq -r '.hooks.SessionStart[1].hooks[0].timeout' "$hooks")" = 30 ]
-	[ "$(jq -r '[.hooks.PreToolUse[] | .matcher // ""] | join(",")' "$hooks")" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__run_tests,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior|tdd_artifact_record),,Bash|Edit|Write|MultiEdit,Read|Write|Edit|MultiEdit,Bash' ]
+	[ "$(jq -r '[.hooks.PreToolUse[] | .matcher // ""] | join(",")' "$hooks")" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(run_tests|test_history),mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior|tdd_artifact_record),,Bash|Edit|Write|MultiEdit,Read|Write|Edit|MultiEdit,Bash' ]
 	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]
 	# No entry fails closed: every hook here records or advises, none guards.
 	run grep -c PLUGINFINITY_FAIL_CLOSED "$hooks"

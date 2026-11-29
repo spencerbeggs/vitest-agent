@@ -1274,11 +1274,15 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
-		const latestRunId = (project: string) =>
+		// `worktreeDir` (issue #769) picks the latest run recorded from that
+		// checkout, or one that recorded none; unset is any checkout.
+		const latestRunId = (project: string, worktreeDir: string | null = null) =>
 			Effect.gen(function* () {
 				const runs = yield* sql<{
 					id: number;
-				}>`SELECT id FROM test_runs WHERE project = ${project} ORDER BY timestamp DESC LIMIT 1`;
+				}>`SELECT id FROM test_runs WHERE project = ${project}
+					AND (${worktreeDir} IS NULL OR git_worktree_dir IS NULL OR git_worktree_dir = ${worktreeDir})
+					ORDER BY timestamp DESC LIMIT 1`;
 				return runs.length === 0 ? null : runs[0].id;
 			});
 
@@ -1324,7 +1328,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 		): Effect.Effect<ReadonlyArray<RetriedTest>, DataStoreError> =>
 			Effect.gen(function* () {
 				yield* Effect.logDebug("getRetriedTests").pipe(Effect.annotateLogs({ project, ...options }));
-				const runId = yield* latestRunId(project);
+				const runId = yield* latestRunId(project, options?.worktreeDir ?? null);
 				if (runId === null) return [];
 				const testName = options?.testName ?? null;
 				const modulePath = options?.modulePath ?? null;

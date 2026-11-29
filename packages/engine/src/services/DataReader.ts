@@ -158,6 +158,11 @@ export interface RetriedTestQueryOptions {
 	readonly testName?: string;
 	/** Exact module path match. */
 	readonly modulePath?: string;
+	/**
+	 * Read the latest run recorded from this git worktree root (or one that recorded none) instead of the
+	 * project's latest run from any checkout.
+	 */
+	readonly worktreeDir?: string;
 }
 /** @public */
 export interface NoteRow {

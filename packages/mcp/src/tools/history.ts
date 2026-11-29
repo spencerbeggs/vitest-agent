@@ -181,15 +181,19 @@ const GitPlatform = Git.layer.pipe(
  * `RunContextLive` records it.
  */
 const resolveWorktree = (input: TestHistoryInputType): Effect.Effect<string | null> => {
-	if (input.worktree !== undefined) return Effect.succeed(input.worktree === "all" ? null : input.worktree);
-	const callerCwd = input._callerCwd;
-	if (callerCwd === undefined) return Effect.succeed(null);
+	if (input.worktree === "all") return Effect.succeed(null);
+	// An explicit path goes through the same physical `repoRoot` the reporter
+	// records, so a symlinked spelling (`/tmp` vs `/private/tmp`), a trailing
+	// slash or a subdirectory still matches; git failing keeps it verbatim.
+	const explicit = input.worktree;
+	const start = explicit ?? input._callerCwd;
+	if (start === undefined) return Effect.succeed(null);
 	return Effect.gen(function* () {
 		const git = yield* Git;
-		return yield* git.repoRoot(callerCwd);
+		return yield* git.repoRoot(start);
 	}).pipe(
 		Effect.provide(GitPlatform),
-		Effect.orElseSucceed(() => null),
+		Effect.orElseSucceed(() => explicit ?? null),
 	);
 };
 
@@ -224,7 +228,7 @@ export const TestHistoryInput = Schema.Struct({
 	),
 	worktree: Schema.optionalKey(Schema.String).annotate({
 		description:
-			'Which checkout\'s runs to read. Omit it for the calling worktree (from the hook-injected caller directory; every checkout when that is absent), pass an absolute worktree root for another checkout, or "all" for every checkout.',
+			'Which checkout\'s runs to read. Omit it for the calling worktree (from the hook-injected caller directory; every checkout when that is absent), pass a path inside another checkout (resolved to its worktree root), or "all" for every checkout.',
 	}),
 	// Injected by the plugin's PreToolUse hook from the payload `.cwd`, as for
 	// run_tests (issue #275); resolved to its git worktree root.
