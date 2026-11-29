@@ -6,7 +6,7 @@ status: stable
 tags: [architecture, performance, dx]
 generated:
   by: okfit/claude-code
-  at: 2026-11-08T20:00:07Z
+  at: 2026-11-29T22:13:54Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -16,13 +16,15 @@ verified:
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2026-11-08T20:19:35Z
+  - by: human:spencer
+    at: 2026-11-29T22:13:54Z
 x-okfit-integrity:
   generated:
-    body: 583e43490713c8ce
+    body: cca60a4f9c3e666b
   verified:
     by: human:spencer
-    at: 2026-11-08T20:19:35Z
-    content: 38bc00c516971c7c
+    at: 2026-11-29T22:13:54Z
+    content: 53a69f3e9bc0606d
 ---
 
 # Three-Layer Sidecar Performance Fix
@@ -41,6 +43,14 @@ their auto-sourced session environment. Only Bash calls made by a subagent
 whose active identity differs from the main agent genuinely need the
 rewrite.
 
+That is the state the choice was made in. Since then the Claude Code
+build's hook entry carries a `Bash(*test*)` `if` rule, so the host starts
+the hook only for a Bash command containing `test`; the Copilot build has
+no `if` and still starts it on every Bash call. The rule is a superset of
+Layer 0's regex and the script's own three layers are unchanged. See the
+`if` prefilter block in [the agent plugin
+module](../modules/claude-code-plugin.md#hook-architecture).
+
 ## Decision
 
 Three layers, each cheaper than the one before it, filter down to the
@@ -49,8 +59,9 @@ matched against the raw command with bash's built-in `[[ =~ ]]`
 (`SIDECAR_PREFILTER_RE`, `plugin/hooks/pre-tool-use/bash.sh`)
 — no fork, no subprocess. A non-match emits a no-op and exits immediately.
 Layer 1 compares `VITEST_AGENT_AGENT_ID` against
-`VITEST_AGENT_MAIN_AGENT_ID` after sourcing the session-env file
-(`plugin/hooks/pre-tool-use/bash.sh`) and skips the
+`VITEST_AGENT_MAIN_AGENT_ID`, both pluginfinity session values the hook
+reads as plain variables
+(`plugin/hooks/pre-tool-use/bash.sh`), and skips the
 sidecar entirely when the active actor is the main agent; it falls through
 (does not skip) when either var is unset, since paying the sidecar cost is
 safer than silently dropping attribution. Layers 0 and 1 together eliminate
@@ -119,7 +130,9 @@ consumer gets the binary.
 
 Numeric results for this design live in
 [the sidecar hook latency measurement](../measurements/sidecar-hook-latency.md);
-the benchmark harness is `scripts/bench-sidecar.sh`.
+the benchmark harness is `scripts/bench-sidecar.sh`. Those results predate
+the `if` rule above and time the script itself, not the calls the host no
+longer starts it for.
 
 ## Alternatives rejected
 
@@ -149,6 +162,9 @@ the benchmark harness is `scripts/bench-sidecar.sh`.
   contract has to be mirrored in `bash.sh`, the SessionStart hook, and
   `resolveSidecarBinaryPath`'s platform map, or the fallback chain silently
   degrades to the slower path everywhere.
+- A change to Layer 0's regex must widen the Claude Code `if` rule in the
+  same edit. The rule only saves the spawn; a command the regex accepts
+  and the rule misses is never seen by the hook on Claude Code.
 - A platform without a matching `sidecar-<platform>` package (only
   darwin-x64 today) always falls back to the JS CLI; adding sidecar support
   for a new platform means adding both a `SUPPORTED_PLATFORMS` entry and a

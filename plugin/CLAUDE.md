@@ -2,7 +2,7 @@
 
 This directory is the **vitest-agent agent plugin**, written once and built by [pluginfinity](https://github.com/spencerbeggs/pluginfinity) into a Claude Code plugin and a GitHub Copilot plugin. It is the primary AI integration surface for the whole vitest-agent system: the npm packages collect and store data; the plugin turns that data into agent behavior.
 
-It IS a pnpm workspace member (`pnpm-workspace.yaml` lists `plugin`) but is **not** published to npm. Load the `pluginfinity`, `bash-hooks` (its `references/scripts.md` covers plugin scripts) and `hook-events` skills before touching anything here.
+It IS a pnpm workspace member (`pnpm-workspace.yaml` lists `plugin`) but is **not** published to npm. Load the `pluginfinity` and `hooks` skills before touching anything here (the `hooks` skill's `references/scripts.md` covers plugin scripts), and the `persuasion` skill before wording any text an agent reads.
 
 ## Identity and distribution
 
@@ -17,10 +17,10 @@ plugin/
 ├── package.json               # @vitest-agent/ai-plugins (private, GitHub-release tracking only)
 ├── pluginfinity.config.ts     # name, metadata, session env, every hook entry, the MCP server, per-host overrides
 ├── tsconfig.json / turbo.json # types:check for the config; `build` runs `pluginfinity build`
-├── agents/tdd-task.md         # the TDD orchestrator subagent
-├── skills/<name>/SKILL.md     # 18 skills (setup and configure were slash commands before pluginfinity)
+├── agents/tdd-task.md         # the TDD orchestrator subagent (Claude Code only)
+├── skills/<name>/SKILL.md     # 7 skills, each a router over its references/ (setup and configure were slash commands before pluginfinity)
 ├── hooks/                     # one script per hook, grouped by event; ships whole to both hosts
-│   └── lib/vitest-agent/      # the plugin's own helpers: common.sh, mcp-version.sh (injection version gate), safe-mcp-ops.txt (MCP auto-allow list)
+│   └── lib/vitest-agent/      # the plugin's own helpers: common.sh (CLI resolution, test-run detection), mcp-version.sh (injection version gate), safe-mcp-ops.txt (MCP auto-allow list)
 ├── bin/start-mcp.sh           # MCP launcher (POSIX sh, on pluginfinity's server library)
 ├── __test__/                  # bats suites, run against builds/ on both targets; fixtures/
 └── builds/                    # GENERATED and committed — never edit
@@ -38,6 +38,7 @@ plugin/
 | `pnpm --filter @vitest-agent/ai-plugins build:check` | `pluginfinity build --check` — fail when `builds/` is stale |
 | `pnpm --filter @vitest-agent/ai-plugins validate` | `pluginfinity validate` — each host's own manifest check |
 | `pnpm --filter @vitest-agent/ai-plugins test:bats` | `bats --recursive __test__` (also `pnpm test:bats` at the root) |
+| `pnpm --filter @vitest-agent/ai-plugins lint:prose` | `pluginfinity lint --max <N>` — the sentence rules over skills and agents; fails when the finding count rises above the recorded `N`. Lower `N` when you fix findings. Not part of pre-push |
 | `pnpm claude` / `pnpm copilot` | Run a host with the local build loaded (`--plugin-dir plugin/builds/<host>`) |
 | `pnpm exec pluginfinity logs [--debug]` | Read the hook/server/script logs (`error.log`, `debug.log`) |
 
@@ -72,6 +73,8 @@ Rules that bite here:
 - **Branch on `hook_supports`, never on the host.** Copilot has no PreToolUse context, no UserPromptSubmit output and no system messages; scripts skip work whose result neither host can show.
 - **CLI resolution** is `va_cli` (`common.sh`): `VITEST_AGENT_CLI_CMD` → `<dir>/node_modules/.bin/vitest-agent` (printed RELATIVE; call sites `cd` first and expand it unquoted) → `vitest-agent` on `PATH` → fail, and every call site falls back to `hook_noop`. Hooks never dispatch through a package manager and never `npx`.
 - `common.sh` also anchors `VITEST_AGENT_PROJECT_DIR` to `hook_session_dir` (an explicit value wins; it is deliberately not a session-env name) and unsets every empty session-env name, so the CLI and sidecar see "unset" rather than "". `va_mcp_op` strips this plugin's MCP prefix on either host (`mcp__plugin_vitest-agent_mcp__`, `mcp-`, or the settings.json `mcp__vitest-agent_mcp__`). `va_state_dir` is the plugin data dir.
+- **One definition of a test run.** `va_test_run_segments` (`common.sh`) splits a Bash command into segments and names each one that runs tests (`vitest` or `bats`); `va_is_test_run_cmd`, `va_is_vitest_cmd` and `va_is_bats_cmd` wrap it. `bash-tdd.sh`, `test-run.sh` and `tdd-artifact.sh` all ask it, so a command that only names vitest (`git add vitest.config.ts`) is never a run. Never add a second regex.
+- **A note that repeats is sent once per session**: `va_note_marker <name> <chat_id>` names its marker under `va_state_dir`; `end-record-worker.sh` removes them.
 
 ### Session env
 
@@ -85,35 +88,71 @@ Rules that bite here:
 
 | Script | Event (matcher) | Behavior |
 | --- | --- | --- |
-| `session/start.sh` | `SessionStart` (all sources, 30 s) | Records the lockfile fingerprint (`va_lockfile_hash`, before the CLI check) at `<data>/lockfile/<chat_id>`; triage brief + imperative preamble as context; `record session-start`; `register-agent` (needs a transcript path, which only Claude Code sends); session-env ids and sidecar path; MCP recovery file |
+| `session/start.sh` | `SessionStart` (all sources, 30 s) | Records the lockfile fingerprint (`va_lockfile_hash`, before the CLI check) at `<data>/lockfile/<chat_id>`; on Claude Code a tier-2 `<important>` block (`<vitest_agent_reporter>` + `<vitest_agent_operating_facts>`) and the triage brief as context, on a host whose MCP server cannot see the project (`hook_supports server-project` fails: Copilot) a short note that tests run through the shell; `record session-start`; `register-agent` (needs a transcript path, which only Claude Code sends); session-env ids and sidecar path; MCP recovery file |
 | `user-prompt-submit/record.sh` | `UserPromptSubmit` | Records the prompt turn; on Claude Code adds the failure-related nudge (`wrapup --kind user_prompt_nudge`) |
-| `lockfile/check.sh` | `PostToolUse` (`Bash`) and `UserPromptSubmit` | Lockfile drift (issue #461): on PostToolUse only after an install-like command (`va_is_install_cmd`: pnpm/npm/yarn/bun install/add/update/remove, git checkout/switch/pull/merge/rebase), on every prompt as the fallback; re-hashes the lockfile, and on a mismatch warns once (systemMessage for the user, additionalContext telling the agent the stale MCP server shows as `Worker forks emitted error` with `total: 0` and is not a test failure) then records the new hash; a first sighting is a baseline; no lockfile is a no-op; SessionStart re-records so a restart resets it |
+| `lockfile/check.sh` | `PostToolUse` (`Bash`, `if`-filtered) and `UserPromptSubmit` | Lockfile drift (issue #461): on PostToolUse only after an install-like command (`va_is_install_cmd`: pnpm/npm/yarn/bun install/add/update/remove, git checkout/switch/pull/merge/rebase), on every prompt as the fallback; re-hashes the lockfile, and on a mismatch warns once (systemMessage for the user, additionalContext telling the agent the stale MCP server shows as `Worker forks emitted error` with `total: 0` and is not a test failure) then records the new hash; acts once per tool call (`va_claim_call`); a first sighting is a baseline; no lockfile is a no-op; SessionStart re-records so a restart resets it |
 | `pre-tool-use/mcp.sh` | `PreToolUse` (this plugin's MCP tools) | Auto-allows tools in `lib/vitest-agent/safe-mcp-ops.txt`, except `action: "delete"`, which falls through to the permission prompt (issue #526) |
 | `pre-tool-use/mcp-run-tests.sh` | `PreToolUse` (`run_tests`, `test_history`) | Allows with `_sessionContext` (session env, so the in-process reporter attributes the run) and `_callerCwd` (payload cwd, issue #275) added, each independently; `_callerCwd` only when `VITEST_AGENT_MCP_VERSION` is at least `VA_MCP_CALLER_CWD_MIN` (an older server's strict input rejects the key); no-op only when neither is available. For `test_history` it adds only `_callerCwd`, gated on `VA_MCP_HISTORY_CALLER_CWD_MIN` (issue #769) |
-| `pre-tool-use/tdd-restricted.sh` | `PreToolUse` (`tdd_goal`/`tdd_behavior`/`tdd_artifact_record`) | Inside `vitest-agent:tdd-task`: denies goal/behavior deletes and direct artifact records |
+| `pre-tool-use/tdd-restricted.sh` | `PreToolUse` (`tdd_goal`/`tdd_behavior`) | Inside `vitest-agent:tdd-task`: denies goal/behavior deletes, naming the `status: 'abandoned'` update to use instead |
 | `pre-tool-use/record.sh` | `PreToolUse` (all) | Records the tool_call turn |
-| `pre-tool-use/bash-tdd.sh` | `PreToolUse` (`Bash\|Edit\|Write\|MultiEdit`) | Inside tdd-task: denies `--update`, `-u`, `--reporter=silent`, `--bail`, `-t`, `--testNamePattern`, `.snap` (boundary-anchored, issue #247) and signal-suppressing config edits; nudges toward `run_tests` (context, Claude Code only) |
-| `pre-tool-use/test-location.sh` | `PreToolUse` (`Read\|Write\|Edit\|MultiEdit`) | Lexical prefilter, then `agent check-test-path`; denies creating a test at an invalid location, advises otherwise (Claude Code only); fails open; `VITEST_AGENT_TEST_LOCATION_HOOK=off\|0\|false` disables it |
-| `pre-tool-use/bash.sh` | `PreToolUse` (`Bash`) | `inject-env` pipeline: Layer 0 regex prefilter, Layer 1 main-agent skip, Layer 2 sidecar (`VITEST_AGENT_SIDECAR_BIN`) or JS CLI; on a rewrite, allows with the whole tool input carried over and `command` replaced |
-| `post-tool-use/test-run.sh` | `PostToolUse` (`Bash`) | Records run-trigger and test-case turns for vitest runs; failure guidance as context |
-| `post-tool-use/git-commit.sh` | `PostToolUse` (`Bash`) | Records commit metadata (`record run-workspace-changes`) |
+| `pre-tool-use/bash-tdd.sh` | `PreToolUse` (`Bash\|Edit\|Write\|MultiEdit`) | Inside tdd-task. On a Vitest run segment only (`va_test_run_segments`): denies `--update`, `-u`, `--reporter=silent`, `--bail`, `-t`, `--testNamePattern`, `--last-failed`/`--lastFailed`, `--since-last-run`/`--sinceLastRun`, each with its own reason. Denies a Bash write to a `.snap` file (reads pass; boundary-anchored, issue #247), a `.snap` edit, and a config edit adding `coverage.exclude`/`setupFiles`/`globalSetup` (`content`, `new_string` and MultiEdit's `edits[].new_string`). Nudges toward `run_tests` (context, Claude Code only) |
+| `pre-tool-use/test-location.sh` | `PreToolUse` (`Read\|Write\|Edit\|MultiEdit`) | Lexical prefilter, then `agent check-test-path`; denies creating a test at an invalid location, advises otherwise in a `<test_location_note>` (Claude Code only; where PreToolUse context is not shown the CLI is not called for a non-creating tool); fails open; `VITEST_AGENT_TEST_LOCATION_HOOK=off\|0\|false` disables it |
+| `pre-tool-use/bash.sh` | `PreToolUse` (`Bash`, `if`-filtered) | `inject-env` pipeline: Layer 0 regex prefilter, Layer 1 main-agent skip, Layer 2 sidecar (`VITEST_AGENT_SIDECAR_BIN`) or JS CLI; on a rewrite, allows with the whole tool input carried over and `command` replaced |
+| `post-tool-use/test-run.sh` | `PostToolUse` (`Bash`, `if`-filtered) | Records run-trigger and test-case turns for Vitest runs (`va_is_vitest_cmd`; not bats); failure guidance as context once per session, only where the MCP server can see the project |
+| `post-tool-use/git-commit.sh` | `PostToolUse` (`Bash`, `if`-filtered) | Records commit metadata (`record run-workspace-changes`) |
 | `post-tool-use/record.sh` | `PostToolUse` (all) | Records tool_result and file_edit turns |
-| `post-tool-use/tdd-artifact.sh` | `PostToolUse` (all; tdd-task only) | Records `test_written` / `code_written` / `test_passed_run` / `test_failed_run` (Bash vitest/jest/bats with `--suite bats`, issue #360/#363; `run_tests` by header or `report.reason`); forwards `VITEST_AGENT_TDD_TASK_ID` |
+| `post-tool-use/tdd-artifact.sh` | `PostToolUse` (all; tdd-task only) | Records `test_written` / `code_written` / `test_passed_run` / `test_failed_run` (a Bash test run per `va_test_run_segments`, bats with `--suite bats`, issue #360/#363; `run_tests` by header or `report.reason`); forwards `VITEST_AGENT_TDD_TASK_ID` |
 | `post-tool-use/test-quality.sh` | `PostToolUse` (all; tdd-task only) | Records `test_weakened` on `it.skip`/`.todo`/`.fails`/`.skipIf`/… in test files |
 | `stop/record.sh` | `Stop` | Records the firing; on Claude Code shows the stop wrap-up as a system message |
 | `pre-compact/record.sh` | `PreCompact` | Records the firing (neither host shows PreCompact output) |
-| `subagent/start-tdd.sh` | `SubagentStart` (tdd-task only) | Parent bootstrap + synthetic subagent session row; `register-agent --parent-agent-id`; per-dispatch state file at `<data>/active-subagents/<chat_id>/<ts>-<pid>.json` |
+| `subagent/start-tdd.sh` | `SubagentStart` (tdd-task only) | Parent bootstrap + synthetic subagent session row; `register-agent --parent-agent-id`; per-dispatch state file at `<data>/active-subagents/<chat_id>/<ts>-<pid>.json`; answers with a `<tdd_session>` context block carrying `chatId` (the payload's session id) and `runId` (the dispatch's `<ts>-<pid>`) for the agent's `tdd_task` start, even when the CLI is missing; no session id means no block |
 | `subagent/stop-tdd.sh` | `SubagentStop` (tdd-task only) | Pairs oldest state file by agent type → `end-agent` (no `--host-session-id`); records the `tdd_handoff` wrap-up on the parent session |
-| `session/end-record.sh` | `SessionEnd` | Fast shim over `end-record-worker.sh`: on true exits detaches it (`nohup … &`, every fd redirected) so the host's teardown abort cannot cancel persistence; on `clear`/`resume` runs it synchronously. The worker records the turn and session end, `end-agent` for the main agent, and removes the session's active-subagents state and lockfile fingerprint |
+| `session/end-record.sh` | `SessionEnd` | Fast shim over `end-record-worker.sh`: on true exits detaches it (`nohup … &`, every fd redirected) so the host's teardown abort cannot cancel persistence; on `clear`/`resume` runs it synchronously. The worker records the turn and session end, `end-agent` for the main agent, and removes the session's active-subagents state, lockfile fingerprint and once-only note markers |
 | `elicitation/session-id.sh`, `elicitation/result-record.sh` | `Elicitation`, `ElicitationResult` | Claude Code only (`fallback: "omit"`): answers the server's session-id elicitation |
+
+### `if` rules on the Bash hooks
+
+Four Bash hooks act on few commands, so on Claude Code each carries an `if` permission rule (`BASH_IF` in `pluginfinity.config.ts`): the rule is checked in-process and a Bash call that matches none spawns no process for that script. A plain `ls` runs 5 of this plugin's hooks instead of 9 (`pre-tool-use/record.sh`, `bash-tdd.sh`, `post-tool-use/record.sh`, `tdd-artifact.sh`, `test-quality.sh`).
+
+| Script | `if` | Why it is a superset of the script's own filter |
+| --- | --- | --- |
+| `pre-tool-use/bash.sh` | `Bash(*test*)` | Every alternative of `SIDECAR_PREFILTER_RE` names `vitest` or a `test` script |
+| `post-tool-use/test-run.sh` | `Bash(*est*)` | `va_is_vitest_cmd` wants `vitest`, `jest` or a `test` script; one rule, so one run |
+| `post-tool-use/git-commit.sh` | `Bash(*git *)` | The script wants the substring `git commit` or `git push` |
+| `lockfile/check.sh` (PostToolUse only) | `Bash(*npm*)`, `Bash(*yarn*)`, `Bash(*bun*)`, `Bash(*npx*)`, `Bash(*corepack*)`, `Bash(*git*)` | `va_is_install_cmd` wants one of those names; no single substring covers them |
+
+Rules for changing them:
+
+- **The script's own filter stays.** `if` only saves the spawn: Copilot has no `if` (it gets each script once, unfiltered, through `onlyIf(false, …)`), and an older Claude Code may ignore the field.
+- **A rule set must be a superset** of what the script accepts. Widen the rule in the same change as the script's filter; `__test__/hook-if.bats` runs commands each filter accepts against the built rules.
+- **One rule is one pattern**, so a script with several rules has several entries and may be started once per matching entry for one tool call. A script that records or warns claims the call first (`va_claim_call <name>`, an atomic `mkdir` keyed on `tool_use_id`); `lockfile/check.sh` does. Prefer one substring that covers the script.
+- **Never on a non-tool event** (the `UserPromptSubmit` entry of `lockfile/check.sh` has none), never on `bash-tdd.sh` (a guard whose matcher also covers the edit tools), and never on the record-everything hooks.
+- **Unverified without a live session:** that a leading-wildcard rule matches as a substring, that `*` spans a newline inside one subcommand (a multi-line `git commit -m`), and whether Claude Code deduplicates one script matched by two rules. The minimum Claude Code version for `if` is not documented.
 
 On Copilot the three MCP-scoped PreToolUse entries carry no matcher (how Copilot spells a plugin MCP tool in a hook payload is unmeasured); the scripts filter with `va_mcp_op`. Copilot applies Claude matcher semantics to Claude tool names for its native tools, so the other matchers stay.
 
 ## Agent and skills
 
-`agents/tdd-task.md` (`vitest-agent:tdd-task`) drives red-green-refactor with evidence-bound phase transitions. It preloads the `tdd` skill and nine primitives (`skills:`); Copilot gets them appended as a list. `model: sonnet` is Claude Code only (`targets.copilot.model: inherit`); Copilot drops `color` and the Claude-only tools (`LSP`, `ReportFindings`, `SendMessage`, the Task tools, `TodoWrite`, `ToolSearch`). `context: fork` was dropped in the migration: it is a skill field, not an agent field, and a subagent always starts with a fresh context. Dispatch it as an unnamed background subagent (a named teammate splits the task from its artifacts).
+`agents/tdd-task.md` (`vitest-agent:tdd-task`) drives red-green-refactor with evidence-bound phase transitions. It preloads one skill, `tdd-cycle` (`skills:`), and its body tells it to load that skill with the `Skill` tool when the preload is missing (`claude --agent` preloads nothing). `context: fork` was dropped in the migration: it is a skill field, not an agent field, and a subagent always starts with a fresh context. Dispatch it as an unnamed background subagent (a named teammate splits the task from its artifacts); the SubagentStart hook hands it its `chatId` and `runId`.
 
-Eighteen skills: `tdd` (also the `/vitest-agent:tdd <goal>` entry point that replaced the `/tdd` command), the nine preloaded primitives, `test-discovery` (path-triggered), `configuration`, `debugging`, `coverage-improvement`, `operating-vitest-agent`, `ci-caching` (persisting Vitest's fs module cache in GitHub Actions with a rotating cache key), and the user-invoked `setup` and `configure` (formerly commands; `disable-model-invocation: true`). Name tools, skills and agents in bodies with pluginfinity tokens (`{{skill configure}}`) where the spelling differs per host.
+Seven skills:
+
+| Skill | Reached by | Hosts | Holds |
+| --- | --- | --- | --- |
+| `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half: dispatch `tdd-task`, relay progress, clean up |
+| `tdd-cycle` | preload into `tdd-task` (`user-invocable: false`) | Claude Code | The agent's half: the three MCP gates, the test-run rule, test name and shape, commits; `references/` for decomposition, test quality, failure interpretation, phase transitions, extended red |
+| `operating-vitest-agent` | the model | both | Router for driving the MCP tools; `references/` for running tests, debugging a failure, improving coverage |
+| `test-discovery` | the model (`paths` narrows it) | both | The `__test__/` layout |
+| `ci-caching` | the model | both | Vitest's fs module cache in GitHub Actions |
+| `setup` | the user (`disable-model-invocation: true`) | both | Wire `AgentPlugin` into a project |
+| `configure` | the user (`disable-model-invocation: true`) | both | Show the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
+
+The nine former TDD primitives, `debugging`, `coverage-improvement` and `configuration` are now sections or reference pages of the skills above, not skills. A new `SKILL.md` needs its own moment, invocation or audience; a topic is a reference page. Name tools, skills and agents in bodies with pluginfinity tokens (`{{skill configure}}`) where the spelling differs per host.
+
+### Per host
+
+- **Claude Code** gets everything.
+- **Copilot** gets the hooks, the MCP server and five skills. `tdd-task`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project. The session-start context on Copilot says so and does not mention the TDD agent. The tdd-task-scoped hooks still ship; they match on `agent_type` and stay silent.
 
 ## Hot-reload cost matrix
 
@@ -133,5 +172,5 @@ The plugin is verified by dispatching the tdd-task agent against `playground/` (
 
 ## Design docs
 
-- [`../okf/modules/claude-code-plugin.md`](../okf/modules/claude-code-plugin.md) — the plugin Module concept (still describes the pre-pluginfinity layout until the okf pass lands).
+- [`../okf/modules/claude-code-plugin.md`](../okf/modules/claude-code-plugin.md) — the plugin Module concept.
 - [`../okf/decisions/d16-sidecar-cli-over-mcp-tool-hooks.md`](../okf/decisions/d16-sidecar-cli-over-mcp-tool-hooks.md), [`../okf/decisions/d17-claude-env-file-auto-source-and-hook-self-source-bridge.md`](../okf/decisions/d17-claude-env-file-auto-source-and-hook-self-source-bridge.md), [`../okf/decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md`](../okf/decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md), [`../okf/decisions/30-plugin-mcp-loader-execs-the-consumer-s-node-modules-bin.md`](../okf/decisions/30-plugin-mcp-loader-execs-the-consumer-s-node-modules-bin.md) — the rationale behind hook design, evidence binding and the loader.

@@ -177,29 +177,50 @@ fi
 
 # 4. Build the context.
 #
-# An imperative preamble is ALWAYS injected — both to push the main agent
-# toward the MCP tool surface (rather than re-running raw vitest via Bash) and
-# to advertise the TDD orchestrator subagent as a delegate for any work that
-# fits the red/green/refactor loop. The triage brief (or the empty-state
-# fallback) follows the preamble so the agent reads the directives first.
+# One tier-2 block: the default (run tests with run_tests, delegate testable
+# work to the TDD agent) with its exceptions named, then the operating facts.
+# The triage brief (or the empty-state fallback) follows it.
+#
+# A host whose MCP server cannot learn the project (hook_supports
+# server-project fails: Copilot starts the server in the plugin root) gets a
+# short note instead. Telling the agent to prefer tools that cannot see the
+# project sends it to empty results, and the triage brief is written around
+# those tools, so it is left out there too.
+if ! hook_supports server-project; then
+	hook_context "<vitest_agent_reporter>
+The vitest-agent plugin is installed. On this host its MCP server starts outside the project, so the plugin's MCP tools cannot see this project's tests yet. Run tests through the shell, for example \`pnpm vitest run\`, and read the results from the command's output.
+</vitest_agent_reporter>"
+	exit 0
+fi
+
 mcp_prefix=$(hook_tool_prefix mcp 2>/dev/null) || mcp_prefix="mcp__plugin_vitest-agent_mcp__"
-preamble="<EXTREMELY_IMPORTANT>
+preamble="<important>
 <vitest_agent_reporter>
 
-This project ships with the vitest-agent MCP server. **Always prefer the \`${mcp_prefix}*\` tools over invoking \`vitest\` directly via Bash.** Every reporter run persists test results, errors, coverage, history, and turn data to a SQLite database, so the MCP query surface is the authoritative view of project state. Re-running \`vitest\` via Bash bypasses persistence and the post-tool-use hooks that record TDD artifacts, classifications, and failure signatures. Use \`run_tests\` for execution, \`help\` for the full tool list. The triage brief below lists the most useful tools paired with the situations that call for them.
+This project has the vitest-agent MCP server. Each Vitest run is recorded in a SQLite database: results, errors, coverage and history. The \`${mcp_prefix}*\` tools read that record.
 
-**A specialized TDD task agent is available.** It enforces a strict red → green → refactor loop with evidence-bound phase transitions, per-cycle commits, hypothesis recording before any production-code edit, and anti-pattern detection (skipped tests, snapshot mutation, threshold downgrades, etc.). When the user asks for a feature, bug fix, or behavior change that is testable against this codebase's vitest suite, **delegate to the \`vitest-agent:tdd-task\` agent via the \`/vitest-agent:tdd <goal>\` skill instead of writing tests and code yourself.** Reserve direct work for: pure refactors with no behavioral change, exploratory spikes the user explicitly flags as throwaway, and non-code tasks (docs, configuration, dependency bumps).
+**Run tests with \`run_tests\`.** It returns the structured result, and every query tool then reads the same run. Use the shell only for a \`bats\` suite, or for a Vitest flag that \`run_tests\` does not have, such as \`--coverage\`. \`help\` lists every tool. The triage brief below pairs the most useful tools with the situations that call for them.
 
-If the user's request is ambiguous about whether it warrants TDD, ask once before delegating; do not silently bypass the orchestrator on testable work.
+**A TDD task agent is available.** It runs a red → green → refactor loop with evidence-bound phase transitions, a commit per cycle, a recorded hypothesis before each production edit, and detection of skipped tests and snapshot edits. When the user asks for a feature, a bug fix or a behavior change that this project's Vitest suite can test, delegate with the \`/vitest-agent:tdd <goal>\` skill, which dispatches the \`vitest-agent:tdd-task\` agent. Do the work yourself only for:
 
-**This conversation's session id is \`$chat_id\`.** The MCP server recovers this id (and the canonical agent / conversation UUIDs) from the SessionStart-written environment, so session-aware tools attribute correctly without any explicit \`set_current_session_id\` call.
+- a refactor with no behavior change
+- a spike the user calls throwaway
+- a task with no code to test: docs, configuration, a dependency bump
+
+If you cannot tell whether a request calls for TDD, ask the user once.
+
+This conversation's session id is \`$chat_id\`. The MCP server reads it from the environment SessionStart wrote, so session-aware tools attribute their calls without it being passed.
 
 </vitest_agent_reporter>
 
-<vitest_prompts>
-Six framing prompts are exposed by the MCP server: \`triage\`, \`why-flaky\`, \`regression-since-pass\`, \`explain-failure\`, \`tdd-resume\`, \`wrapup\`. Load the \`operating-vitest-agent\` skill before your first \`run_tests\` call. Three facts cost agents the most: (1) a full suite on a large repo outruns the 120 s default \`timeout\`, so scope the run or pass a larger \`timeout\`; (2) every checkout of the repo shares one database, and in a git worktree \`run_tests\` needs \`projectRoot\`; (3) narrow \`test_history\` with \`testName\` or \`modulePath\`.
-</vitest_prompts>
-</EXTREMELY_IMPORTANT>"
+<vitest_agent_operating_facts>
+The MCP server exposes six framing prompts: \`triage\`, \`why-flaky\`, \`regression-since-pass\`, \`explain-failure\`, \`tdd-resume\`, \`wrapup\`. Load the \`operating-vitest-agent\` skill before your first \`run_tests\` call. Three facts cost agents the most:
+
+1. A full suite on a large repo outruns the 120 s default \`timeout\`. Scope the run or pass a larger \`timeout\`.
+2. Every checkout of the repo shares one database. In a git worktree, pass \`projectRoot\` to \`run_tests\`.
+3. Narrow \`test_history\` with \`testName\` or \`modulePath\`.
+</vitest_agent_operating_facts>
+</important>"
 
 # Prefer triage when non-empty; fall back to the empty-state message.
 if [ -n "$triage_md" ]; then

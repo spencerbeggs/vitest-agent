@@ -1,6 +1,6 @@
 # vitest-agent agent plugin
 
-An agent plugin for Claude Code and GitHub Copilot that integrates `vitest-agent` into your coding sessions. One source in this directory is built by [pluginfinity](https://github.com/spencerbeggs/pluginfinity) into `builds/claude/` and `builds/copilot/`. Provides MCP tools for test data queries, session context injection via hooks, a TDD orchestrator subagent, and sub-skill primitives for every step of the red-green-refactor cycle.
+An agent plugin for Claude Code and GitHub Copilot that integrates `vitest-agent` into your coding sessions. One source in this directory is built by [pluginfinity](https://github.com/spencerbeggs/pluginfinity) into `builds/claude/` and `builds/copilot/`. Provides MCP tools for test data queries, session context injection via hooks, a TDD orchestrator subagent on Claude Code, and the `tdd-cycle` skill that holds its red-green-refactor protocol.
 
 ## Installation
 
@@ -75,10 +75,10 @@ Hook scripts run at lifecycle events on both hosts to record session data, injec
 | `session/end-record.sh` | `SessionEnd` | Records the session-end timestamp, closes the agent row and computes the wrap-up note. On interactive exit it detaches a background worker (`session/end-record-worker.sh`) so Claude Code's exit teardown cannot cancel recording; on `/clear` and resume it runs synchronously |
 | `pre-tool-use/mcp.sh` | `PreToolUse` (MCP tools) | Auto-allows non-destructive MCP tools without per-call prompts |
 | `pre-tool-use/tdd-restricted.sh` | `PreToolUse` (tdd-task subagent) | Reads `tool_input.action` on the consolidated `tdd_goal` and `tdd_behavior` tools and denies the `delete` action inside the orchestrator |
-| `pre-tool-use/bash-tdd.sh` | `PreToolUse` (Bash, tdd-task subagent) | Blocks `--update`, `--bail`, `--testNamePattern`; injects reminder to use `run_tests` MCP |
+| `pre-tool-use/bash-tdd.sh` | `PreToolUse` (Bash and edits, tdd-task subagent) | On a Vitest run, denies `--update`, `--bail`, `--testNamePattern` and the other signal-weakening flags; denies snapshot writes and signal-suppressing config edits; adds a reminder to use `run_tests` |
 | `post-tool-use/tdd-artifact.sh` | `PostToolUse` (Write/Edit/run_tests, tdd-task) | Records `test_written`, `test_failed_run`, `test_passed_run`, `code_written` artifacts |
 | `post-tool-use/test-quality.sh` | `PostToolUse` (Write/Edit, tdd-task) | Detects test-weakening edits; records `test_weakened` artifact |
-| `subagent/start-tdd.sh` | `SubagentStart` | Creates a subagent session row for the dispatched tdd-task |
+| `subagent/start-tdd.sh` | `SubagentStart` | Creates a subagent session row for the dispatched tdd-task and gives the agent its `chatId` and `runId` as context |
 | `subagent/stop-tdd.sh` | `SubagentStop` | Runs `vitest-agent wrapup --kind tdd_handoff` and records the handoff note |
 | `post-tool-use/record.sh` | `PostToolUse` (all) | Records tool-call turns for session analytics |
 | `user-prompt-submit/record.sh` | `UserPromptSubmit` | Records user prompt turns |
@@ -91,31 +91,21 @@ Hooks log through pluginfinity's log library to `${XDG_STATE_HOME:-~/.local/stat
 
 | Agent | Invocation | Description |
 | --- | --- | --- |
-| `tdd-task` | `vitest-agent:tdd-task` | TDD orchestrator. Drives red-green-refactor cycles with evidence-based phase transitions and mandatory MCP gates. Cannot write production code without a preceding failing test. |
+| `tdd-task` | `vitest-agent:tdd-task` | Claude Code only. TDD orchestrator. Drives red-green-refactor cycles with evidence-based phase transitions and mandatory MCP gates. Cannot write production code without a preceding failing test. |
 
 ### Skills
 
-| Skill | Description |
-| --- | --- |
-| `tdd` | Main TDD workflow: session lifecycle, phase transitions, goal/behavior hierarchy, channel events |
-| `debugging` | Systematic failure diagnosis using `test_history`, `test_errors`, `test` (action `for_file`) |
-| `coverage-improvement` | Systematic coverage improvement using `file_coverage`, `test_trends` |
-| `configuration` | `AgentPlugin` setup and option reference |
-| `interpret-test-failure` | Parse failure output, classify failure kind |
-| `derive-test-name-from-behavior` | Name a test from a behavior description |
-| `derive-test-shape-from-name` | Choose `it`, `describe/it`, parametric etc. from test name |
-| `verify-test-quality` | Check written test for escape hatches and weak assertions |
-| `run-and-classify` | Run tests via MCP, classify result, record artifact |
-| `record-hypothesis-before-fix` | Gate 2 — record hypothesis before any non-test file edit |
-| `commit-cycle` | Commit at green and refactor phase exit |
-| `revert-on-extended-red` | Revert if stuck in red for more than 5 turns or 3 failed runs |
-| `decompose-goal-into-behaviors` | Break a goal into atomic red-green-refactor behaviors |
-| `operating-vitest-agent` | Operating the vitest-agent MCP tools: run_tests scoping, coverage-in-subset, console-leaks signal |
-| `test-discovery` | Test-file layout and naming conventions (loads when you read test files) |
-| `setup` | User-invoked: add `AgentPlugin` to the current project's `vitest.config.ts` |
-| `configure` | User-invoked: view the resolved `@vitest-agent/plugin` configuration (read-only) |
+| Skill | Hosts | Description |
+| --- | --- | --- |
+| `tdd` | Claude Code | For the main agent: dispatch the `tdd-task` agent, relay its progress, clean up. Also `/vitest-agent:tdd <goal>` |
+| `tdd-cycle` | Claude Code | Preloaded into `tdd-task`: the three MCP gates, running tests, naming and shaping a test, committing a cycle; reference pages for decomposition, test quality, failure interpretation, phase transitions and extended red |
+| `operating-vitest-agent` | both | Operating the vitest-agent MCP tools; reference pages for running tests, debugging a failure and improving coverage |
+| `test-discovery` | both | Test-file layout and naming conventions |
+| `ci-caching` | both | Persisting Vitest's fs module cache in GitHub Actions |
+| `setup` | both | User-invoked: add `AgentPlugin` to the current project's `vitest.config.ts` |
+| `configure` | both | User-invoked: view the resolved `@vitest-agent/plugin` configuration (read-only); its reference page is the `AgentPlugin` option reference |
 
-Invoke a skill directly as `/vitest-agent:<skill>` on either host: `/vitest-agent:tdd <goal>` launches a TDD session, `/vitest-agent:setup` wires the plugin into your Vitest config. (These were the `/tdd`, `/setup` and `/configure` commands before the pluginfinity migration.)
+Invoke a skill directly as `/vitest-agent:<skill>`: `/vitest-agent:tdd <goal>` launches a TDD session (Claude Code), `/vitest-agent:setup` wires the plugin into your Vitest config. (These were the `/tdd`, `/setup` and `/configure` commands before the pluginfinity migration.)
 
 ## Prerequisites
 

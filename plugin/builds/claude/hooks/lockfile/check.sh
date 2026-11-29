@@ -36,6 +36,13 @@ if [ "$event" = PostToolUse ]; then
 		hook_noop
 		exit 0
 	fi
+	# The entry is registered once per `if` rule on Claude Code, so one call
+	# (`pnpm install && git pull`) can start this script twice at once. Both
+	# would read the old fingerprint and both would warn; only the first acts.
+	va_claim_call lockfile-check || {
+		hook_noop
+		exit 0
+	}
 fi
 
 chat_id=$(hook_input session_id)

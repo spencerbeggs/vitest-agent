@@ -1,11 +1,17 @@
 #!/bin/bash
 # PreToolUse hook for the tdd-task subagent — restricted Bash and edits.
 #
-# Matches on agent_type='vitest-agent:tdd-task'. Blocks the W2 restricted
-# command list (--update, -u, --reporter=silent, --bail, -t, --testNamePattern,
-# --last-failed / --lastFailed, --since-last-run / --sinceLastRun)
-# plus anti-patterns 5-7 from the spec (coverage.exclude / setupFiles /
-# globalSetup / *.snap edits).
+# Matches on agent_type='vitest-agent:tdd-task'. Three rules:
+#   1. A Vitest run (va_test_run_segments, kind vitest) may not carry a flag
+#      that weakens the test signal: --update / -u, --reporter=silent, --bail,
+#      -t / --testNamePattern, --last-failed / --lastFailed,
+#      --since-last-run / --sinceLastRun. The flags are checked only inside
+#      the test-run segment, so `git push -u`, `sort -u`, `ls -t` and a commit
+#      message naming a flag pass. A bats run is not checked: `bats -t` is TAP
+#      output.
+#   2. A Bash command may not write a `.snap` file; reading one is allowed.
+#   3. An edit may not touch a `.snap` file, or add coverage.exclude /
+#      setupFiles / globalSetup to a Vitest config.
 #
 # Matched-but-not-blocked tool calls fall through with no decision. Blocked
 # calls are denied so the host surfaces the rejection to the orchestrator.
@@ -36,69 +42,111 @@ Bash | Edit | Write | MultiEdit) ;;
 	;;
 esac
 
+# The reason for the first forbidden flag among a test-run segment's words, or
+# nothing. Each reason is the instruction the agent reads, so it names the
+# flag, why it is refused and what to do instead.
+_forbidden_flag_reason() {
+	local -a words=()
+	local word prev=""
+	local silent_reason='Do not pass `--reporter=silent` to Vitest: the failure output is what the next step reads. Rerun with run_tests, which returns the full result.'
+	read -r -a words <<<"$1" || true
+	for word in ${words[@]+"${words[@]}"}; do
+		case "$word" in
+		-u | --update | --update=*)
+			printf '%s\n' 'Do not pass `-u` or `--update` to Vitest: it rewrites snapshots so the test passes. Fix the code or the assertion, then rerun with run_tests.'
+			return 0
+			;;
+		--reporter=silent)
+			printf '%s\n' "$silent_reason"
+			return 0
+			;;
+		silent)
+			if [ "$prev" = "--reporter" ]; then
+				printf '%s\n' "$silent_reason"
+				return 0
+			fi
+			;;
+		--bail | --bail=*)
+			printf '%s\n' 'Do not pass `--bail` to Vitest: it stops at the first failure and hides the rest. Rerun the whole file with run_tests.'
+			return 0
+			;;
+		--last-failed | --last-failed=* | --lastFailed | --lastFailed=* | --since-last-run | --since-last-run=* | --sinceLastRun | --sinceLastRun=*)
+			printf '%s\n' 'Do not pass `--last-failed` or `--since-last-run` to Vitest: they skip tests, so a regression elsewhere goes unseen. Rerun with run_tests, scoped with `files`.'
+			return 0
+			;;
+		-t | -t=* | --testNamePattern | --testNamePattern=*)
+			printf '%s\n' 'Do not pass `-t` or `--testNamePattern` to Vitest: it runs part of a file, so a regression in the rest goes unseen. Run the whole file with run_tests, scoped with `files`.'
+			return 0
+			;;
+		esac
+		prev=$word
+	done
+	return 1
+}
+
+# Succeed when one segment of <command> writes a `.snap` file: a command that
+# changes, moves, removes or stages it, or a redirect into it. `.snap` is a
+# whole extension, not a substring: `cells.snapshot.test.ts` is an ordinary
+# source file (issue #247). Reading a snapshot (`cat`, `grep`, `git diff`) is
+# not a write.
+_writes_snapshot() {
+	local cmd="$1" seg snap='\.snap([^A-Za-z0-9]|$)'
+	local -a w=()
+	cmd=${cmd//[&|;]/$'\n'}
+	while IFS= read -r seg || [ -n "$seg" ]; do
+		[[ "$seg" =~ $snap ]] || continue
+		if [[ "$seg" =~ \>\>?[[:space:]]*[^[:space:]]*\.snap([^A-Za-z0-9]|$) ]]; then
+			return 0
+		fi
+		read -r -a w <<<"$seg" || true
+		case "${w[0]:-}" in
+		rm | mv | cp | tee | touch | truncate | ln | dd | install | patch | unlink | rsync) return 0 ;;
+		sed | perl)
+			case " $seg " in *" -i"* | *" --in-place"*) return 0 ;; esac
+			;;
+		git)
+			case "${w[1]:-}" in
+			add | rm | mv | checkout | restore | apply | stash) return 0 ;;
+			esac
+			;;
+		esac
+	done <<<"$cmd"
+	return 1
+}
+
 if [ "$tool_name" = "Bash" ]; then
 	command=$(hook_input tool_input.command)
-	# Anti-pattern set: any flag/path that weakens the test signal.
-	forbidden_patterns=(
-		'--update'
-		' -u( |$)'
-		'--reporter=silent'
-		# A bare trailing `--bail` counts too, not only `--bail=N` / `--bail N`.
-		'--bail([= ]|$)'
-		# Re-running only the last failures, or only tests changed since the
-		# last run, hides regressions elsewhere just as `-t` does.
-		'--last-failed([= ]|$)'
-		'--lastFailed([= ]|$)'
-		'--since-last-run([= ]|$)'
-		'--sinceLastRun([= ]|$)'
-		' -t( |$)'
-		'--testNamePattern'
-		# `.snap` as a whole extension, not a substring: `cells.snapshot.test.ts`
-		# is an ordinary source file and naming it in a grep or a commit message
-		# must not be denied (issue #247).
-		'\.snap([^A-Za-z0-9]|$)'
-	)
-	for pattern in "${forbidden_patterns[@]}"; do
-		if [[ "$command" =~ $pattern ]]; then
-			hook_deny "tdd-task agent may not use $pattern (matched in: $command). Run tests via the run_tests MCP tool instead."
+	segments=$(va_test_run_segments "$command")
+	saw_vitest=0
+	while IFS=$'\t' read -r kind segment; do
+		[ "$kind" = vitest ] || continue
+		saw_vitest=1
+		if reason=$(_forbidden_flag_reason "$segment"); then
+			hook_deny "$reason"
 			exit 0
 		fi
-	done
-	# Soft nudge: detect Vitest invocations across PM variants and remind the
-	# orchestrator that run_tests is the preferred surface. Allows the command
-	# through; the orchestrator reads the context on its next turn. Match any of:
-	#   1. Bare `vitest`/`jest` at the start of a command segment (start of
-	#      string, or after `&&`, `||`, `;`, `|`), so `grep vitest README.md`
-	#      does not match.
-	#   2. `<pm> [exec/run/x ]<vitest|test>` for npx/pnpx/pnpm/npm/yarn/bun/bunx.
-	#   3. Bare bin path `./node_modules/.bin/vitest` (with or without `./`).
-	if printf '%s\n' "$command" | grep -E -q '(^|&&[[:space:]]*|\|\|[[:space:]]*|;[[:space:]]*|\|[[:space:]]*)(vitest|jest)([[:space:]]|$)|(^|[[:space:]])(npx|pnpx|pnpm|npm|yarn|bun|bunx)[[:space:]]+(exec[[:space:]]+|run[[:space:]]+|x[[:space:]]+)?(vitest|test)([[:space:]:]|$)|(^|[[:space:]])(\./)?node_modules/\.bin/(vitest|jest)([[:space:]:]|$)'; then
+	done <<<"$segments"
+	if _writes_snapshot "$command"; then
+		hook_deny 'Do not change a snapshot (`.snap`) file from the shell: a rewritten snapshot makes the test pass without the code being right. Fix the code or the assertion instead. Reading a snapshot is allowed.'
+		exit 0
+	fi
+	# A Vitest run through the shell is allowed, and the reporter records it,
+	# but run_tests is the default surface. Tell the agent once per call, as a
+	# reminder that needs no action (context, so Claude Code only).
+	if [ "$saw_vitest" -eq 1 ]; then
 		nudge=$(
 			cat <<'EOF'
 <run_tests_nudge>
-You are about to run a Vitest invocation via the Bash tool. The
-vitest-agent plugin exposes a run_tests MCP tool that should
-be your default surface for test execution.
+This command runs Vitest through the shell. It will run as written, and
+the run is recorded. No action is needed now.
 
-Why run_tests is preferred:
-- It writes test_runs, test_history, and failure_signatures rows that
-  the evidence-based phase-transition validator depends on.
-- The PostToolUse TDD-artifact hook reads its structured response and
-  records test_failed_run / test_passed_run with the right metadata,
-  so your tdd_artifacts citations are well-formed.
-- It returns a structured AgentReport so you do not have to parse raw
-  Vitest output.
+For the next test run, use run_tests. It returns the structured result,
+and the phase evidence is read from that result. A shell run is judged
+by the exit code of the whole command, which a pipe such as `| tail`
+replaces.
 
-Bash vitest is acceptable only when you specifically need a Vitest
-CLI flag run_tests does not expose. The canonical case is
---coverage for coverage-gap analysis. For ordinary red-green-refactor
-test runs, switch to:
-
-  run_tests({ project: "<name>", files: ["<path>", ...] })
-
-This Bash invocation will run as requested. Treat this nudge as a
-soft prompt: next test run, prefer run_tests unless you genuinely
-need the CLI flag.
+Use the shell only for a bats suite, or for a Vitest flag that run_tests
+does not have, such as --coverage.
 </run_tests_nudge>
 EOF
 		)
@@ -119,17 +167,24 @@ fi
 
 # Snapshot files
 if [[ "$file_path" =~ \.snap$ ]]; then
-	hook_deny "tdd-task agent may not edit snapshot files: $file_path. Snapshot mutations hide test changes."
+	hook_deny "Do not edit the snapshot file $file_path: a rewritten snapshot makes the test pass without the code being right. Fix the code or the assertion instead."
 	exit 0
 fi
 
-# vitest config files: scan content for coverage.exclude / setupFiles / globalSetup
+# Vitest config files: scan what the edit writes for coverage.exclude /
+# setupFiles / globalSetup. Write sends `content`, Edit `new_string`, and
+# MultiEdit a list of edits, each with its own `new_string`.
 case "$file_path" in
 *vitest.config.* | *vitest.workspace.* | *vite.config.*)
 	new_content=$(hook_input tool_input.content)
 	[ -n "$new_content" ] || new_content=$(hook_input tool_input.new_string)
+	edits=$(hook_input tool_input.edits)
+	if [ -n "$edits" ]; then
+		new_content="$new_content
+$(printf '%s' "$edits" | jq -r 'if type == "array" then .[] | (.new_string // .new_str // empty) else empty end' 2>/dev/null || true)"
+	fi
 	if [ -n "$new_content" ] && (printf '%s\n' "$new_content" | grep -E -q 'coverage\.exclude|setupFiles|globalSetup'); then
-		hook_deny "tdd-task agent may not edit coverage.exclude / setupFiles / globalSetup in $file_path. These are signal-suppression vectors."
+		hook_deny "Do not add or change coverage.exclude, setupFiles or globalSetup in $file_path: each can hide a failing test or uncovered code. Make the test pass by changing the code under test."
 		exit 0
 	fi
 	;;

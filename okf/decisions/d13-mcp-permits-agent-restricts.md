@@ -9,7 +9,7 @@ tags:
   - security
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-11-29T22:13:54Z
 sources:
   - id: tdd-restricted-hook
     resource: ../../plugin/hooks/pre-tool-use/tdd-restricted.sh
@@ -30,13 +30,15 @@ verified:
     at: 2026-10-10T03:02:31Z
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
+  - by: human:spencer
+    at: 2026-11-29T22:13:54Z
 x-okfit-integrity:
   generated:
-    body: f1851aaef59a0605
+    body: a1f8e05b88f4b8f0
   verified:
     by: human:spencer
-    at: 2026-10-27T15:50:37Z
-    content: 66cf1430371ab709
+    at: 2026-11-29T22:13:54Z
+    content: cc9f96f12c059764
 ---
 
 # MCP Permits, Agent Restricts (Capability vs Scoping)
@@ -68,9 +70,9 @@ and hook layer, in three parts:
    `tool_input.action` off a
    `tdd_goal` or `tdd_behavior` call and answers `hook_deny` with a
    remediation hint (`status: 'abandoned'` instead of a delete) when the
-   action is `delete`. The same hook also denies
-   `tdd_artifact_record` outright for defense-in-depth, since that tool is
-   reserved for hooks and the CLI, never the agent.[^tdd-restricted-hook]
+   action is `delete`. It denies nothing else: the server has no tool
+   that writes an artifact, so there is no artifact call to
+   deny.[^tdd-restricted-hook]
 3. The main agent's `PreToolUse` auto-allow hook, `pre-tool-use/mcp.sh`,
    never auto-allows a delete. Its allowlist,
    `hooks/lib/vitest-agent/safe-mcp-ops.txt`, is keyed by tool name and

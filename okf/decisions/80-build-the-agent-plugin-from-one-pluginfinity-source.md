@@ -8,7 +8,7 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-11-29T22:13:54Z
 sources:
   - id: pluginfinity-config
     resource: ../../plugin/pluginfinity.config.ts
@@ -25,13 +25,15 @@ verified:
     at: 2026-10-10T02:23:56Z
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
+  - by: human:spencer
+    at: 2026-11-29T22:13:54Z
 x-okfit-integrity:
   generated:
-    body: 2f6315ba8b815f00
+    body: 2c1cb1a7bc0e0fcd
   verified:
     by: human:spencer
-    at: 2026-10-27T15:50:37Z
-    content: ad9ec67dc49d970a
+    at: 2026-11-29T22:13:54Z
+    content: e98ce8ff7673df52
 ---
 
 # Build the Agent Plugin from One pluginfinity Source for Claude Code and Copilot
@@ -59,7 +61,7 @@ beside it.[^pluginfinity-config] `pluginfinity build` writes two plugins:
 - `plugin/builds/claude/` — the Claude Code plugin, with
   `.claude-plugin/plugin.json` and a generated `hooks/hooks.json`.[^claude-build-manifest]
 - `plugin/builds/copilot/` — the GitHub Copilot plugin, with `plugin.json`,
-  `mcp.json`, and `com.github.copilot/{agents,hooks}/`.[^copilot-build-manifest]
+  `mcp.json`, and `com.github.copilot/hooks/`.[^copilot-build-manifest]
 
 Both builds are generated and committed; neither is ever edited by hand,
 and `pluginfinity build --check` fails when a build is stale. The
@@ -87,12 +89,16 @@ former slash commands became the user-invoked skills
 
 - A source edit is not live until `pluginfinity build` runs, and
   `builds/` must be committed with the source change.
-- Copilot gets the hooks and skills but not full parity: its MCP server
-  cannot learn the project ([Limitation: Copilot MCP server cannot locate
-  the project](../limitations/copilot-mcp-server-cannot-locate-the-project.md)),
-  and it registers no agents and may not fire the TDD-scoped hooks
-  ([Limitation: Copilot sessions carry no agent
+- Copilot gets the hooks and five of the seven skills but not full
+  parity: its MCP server cannot learn the project ([Limitation: Copilot MCP
+  server cannot locate the
+  project](../limitations/copilot-mcp-server-cannot-locate-the-project.md)),
+  and it registers no agents ([Limitation: Copilot sessions carry no agent
   attribution](../limitations/copilot-sessions-carry-no-agent-attribution.md)).
+  The `tdd-task` agent and the `tdd` and `tdd-cycle` skills set `targets:
+  { copilot: false }` and do not ship there, because how Copilot's hook
+  payloads name the agent is unmeasured; the TDD-scoped hooks still ship
+  and stay silent.[^plugin-claude-md]
 - Sourcing the library costs about 50 ms per hook, which regressed the
   Bash hook's hot path; see [Measurement: pluginfinity hook latency,
   2026-10-09](../measurements/pluginfinity-hook-latency-2026-10-09.md). The

@@ -66,3 +66,71 @@ _run() {
 		[[ "$(_artifact_argv)" == *"--test-case-id 17"* ]]
 	done
 }
+
+# _bash <target> <command> [exit-code]: a finished Bash call from tdd-task.
+_bash() {
+	va_argv_reset
+	va_hook "$1" "$HOOK" "$(va_fx post-tool-use-bash-vitest.json "$(jq -nc --arg c "$2" --argjson e "${3:-0}" \
+		'{agent_type: "vitest-agent:tdd-task", tool_input: {command: $c}, tool_response: {exit_code: $e}}')")"
+	assert_hook_noop
+}
+
+@test "a command that only names vitest or a test-like script records no artifact" {
+	local c
+	local cmds=(
+		'cd /Users/x/workspaces/vitest-agent && git status'
+		'git add packages/a/vitest.config.ts'
+		'grep -rn foo vitest.config.ts'
+		'pnpm run testdata:gen'
+		'ls node_modules/vitest'
+		'pnpm --filter test build'
+		'git commit -m "test: cover jest interop"'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_bash "$t" "$c"
+			[ -z "$(_artifact_argv)" ] || {
+				echo "$t recorded an artifact for: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "every spelling of a real Vitest run still records its artifact" {
+	local c
+	local cmds=(
+		'vitest run'
+		'npx vitest run src/a.test.ts'
+		'pnpm vitest run'
+		'cd packages/a && pnpm test'
+		'CI=1 ./node_modules/.bin/vitest run'
+		'pnpm --filter ./packages/a test'
+		'npm run test:unit'
+		'yarn jest'
+	)
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_bash "$t" "$c" 1
+			[[ "$(_artifact_argv)" == *"--artifact-kind test_failed_run"* ]] || {
+				echo "$t recorded nothing for: $c" >&2
+				return 1
+			}
+			[[ "$(_artifact_argv)" != *"--suite"* ]]
+		done
+	done
+}
+
+@test "every spelling of a bats run records --suite bats" {
+	local c
+	local cmds=('bats __test__/a.bats' 'cd plugin && bats --recursive __test__' 'pnpm exec bats __test__' 'npx bats __test__' 'yarn test:bats' 'bun run test:bats')
+	for t in "${VA_TARGETS[@]}"; do
+		for c in "${cmds[@]}"; do
+			_bash "$t" "$c"
+			[[ "$(_artifact_argv)" == *"--suite bats"* ]] || {
+				echo "$t did not record a bats run for: $c" >&2
+				return 1
+			}
+		done
+	done
+}

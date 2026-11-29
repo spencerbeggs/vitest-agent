@@ -11,10 +11,10 @@ sources:
     resource: ../../scripts/bench-sidecar.sh
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-11-29T22:29:10Z
 x-okfit-integrity:
   generated:
-    body: 6563527f006605be
+    body: e5556ea61974239a
 ---
 
 # Sidecar hook latency
@@ -23,7 +23,10 @@ These ratios predate the pluginfinity migration. Since then, sourcing the
 pluginfinity hook library adds about 50 ms to every hook, and the skip path
 no longer meets its 20 ms gate. See [pluginfinity hook latency,
 2026-10-09](pluginfinity-hook-latency-2026-10-09.md) for the current
-numbers.
+numbers. The per-call hook count also changed later: on Claude Code an
+`if` prefilter keeps the host from starting this hook for a command with
+no `test` in it (see [the agent plugin
+module](../modules/claude-code-plugin.md#hook-architecture)).
 
 ## Inputs
 

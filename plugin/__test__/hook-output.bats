@@ -78,7 +78,13 @@ _assert_single_response() {
 	[ "$(jq -r '.hooks.SessionStart | length' "$hooks")" = 2 ]
 	[ "$(jq -r '.hooks.SessionStart[1].matcher // "none"' "$hooks")" = none ]
 	[ "$(jq -r '.hooks.SessionStart[1].hooks[0].timeout' "$hooks")" = 30 ]
-	[ "$(jq -r '[.hooks.PreToolUse[] | .matcher // ""] | join(",")' "$hooks")" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(run_tests|test_history),mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior|tdd_artifact_record),,Bash|Edit|Write|MultiEdit,Read|Write|Edit|MultiEdit,Bash' ]
+	[ "$(jq -r '[.hooks.PreToolUse[] | .matcher // ""] | join(",")' "$hooks")" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(run_tests|test_history),mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior),,Bash|Edit|Write|MultiEdit,Read|Write|Edit|MultiEdit,Bash' ]
+	# The Bash hooks that act on few commands carry an `if` rule each, so a plain
+	# Bash call spawns none of them; hook-if.bats holds the rules to the scripts.
+	[ "$(jq -r '[.hooks.PreToolUse[] | (.hooks[0].if // "")] | join(",")' "$hooks")" = ',,,,,,Bash(*test*)' ]
+	[ "$(jq -r '[.hooks.PostToolUse[] | (.matcher // "") + ":" + (.hooks[0].if // "")] | join(",")' "$hooks")" = 'Bash:Bash(*est*),Bash:Bash(*git *),Bash:Bash(*npm*),Bash:Bash(*yarn*),Bash:Bash(*bun*),Bash:Bash(*npx*),Bash:Bash(*corepack*),Bash:Bash(*git*),:,:,:' ]
+	# `if` is evaluated on tool events only: on any other event the hook would never run.
+	[ "$(jq -r '[.hooks | to_entries[] | select(.key != "PreToolUse" and .key != "PostToolUse") | .value[].hooks[] | select(has("if"))] | length' "$hooks")" = 0 ]
 	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]
 	# No entry fails closed: every hook here records or advises, none guards.
 	run grep -c PLUGINFINITY_FAIL_CLOSED "$hooks"
@@ -88,6 +94,14 @@ _assert_single_response() {
 @test "the generated Copilot hooks file omits the elicitation events" {
 	local hooks="$PLUGIN_DIR/builds/copilot/com.github.copilot/hooks/hooks.json"
 	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStop,UserPromptSubmit,subagentStart' ]
+}
+
+@test "the generated Copilot hooks file has no if rule and runs each script once per event" {
+	local hooks="$PLUGIN_DIR/builds/copilot/com.github.copilot/hooks/hooks.json"
+	run grep -c '"if"' "$hooks"
+	[ "$output" = 0 ]
+	# Copilot has no `if`, so an entry repeated per rule would run its script repeatedly.
+	[ "$(jq -r '[.hooks | to_entries[] | .key as $e | .value[] | tojson | capture("(?<s>hooks/[a-z/-]+\\.sh)") | $e + " " + .s] | group_by(.) | map(select(length > 1)) | length' "$hooks")" = 0 ]
 }
 
 @test "the MCP server is declared on both hosts through the one launcher" {

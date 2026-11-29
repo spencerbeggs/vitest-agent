@@ -8,13 +8,14 @@
 	"scripts": {
 		"build": "pluginfinity build",
 		"build:check": "pluginfinity build --check",
+		"lint:prose": "pluginfinity lint --max 90",
 		"test:bats": "bats --recursive __test__",
 		"types:check": "tsc --noEmit",
 		"validate": "pluginfinity validate"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:effected:build",
-		"pluginfinity": "^0.4.1",
+		"pluginfinity": "^0.5.0",
 		"typescript": "catalog:effected:build"
 	}
 }

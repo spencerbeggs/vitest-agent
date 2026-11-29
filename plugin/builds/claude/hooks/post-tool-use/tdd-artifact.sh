@@ -92,23 +92,19 @@ mcp_op=$(va_mcp_op "$tool_name") || mcp_op=""
 
 if [ "$tool_name" = "Bash" ]; then
 	command=$(hook_input tool_input.command)
-	# Match common test-runner invocations. The bats alternation (issue #360)
-	# recognizes a bare `bats <path>` at the start of the command or after
-	# `&&`/`;`/`|`, `pnpm exec bats`, `npx bats`, `bunx bats`, and a PM script
-	# whose name contains `bats` (`pnpm run test:bats`, `npm run test:bats`,
-	# `bun run test:bats`, `yarn test:bats`). The bare-`bats` half requires a
-	# non-flag argument after `bats` so `bats --version` is excluded. The two
-	# alternations are tested separately (issue #363) so a bats match can be
-	# told apart from a vitest/jest match and the CLI told which suite recorded
-	# the artifact — a PM-script name containing `bats` would otherwise also
-	# satisfy the vitest pattern's substring match on `test`.
-	bats_pattern='(^|[;&|]+)[[:space:]]*(pnpm exec |npx |bunx )?bats[[:space:]]+[^-]|(npm|pnpm|yarn|bun)[[:space:]]+(run[[:space:]]+)?[^[:space:]]*bats'
-	vitest_pattern='(vitest|jest)|(npm|pnpm|yarn|bun) (run )?(test|vitest)'
+	# Is this a test run? va_test_run_segments (common.sh) is the one
+	# definition, shared with bash-tdd.sh and test-run.sh: a segment whose
+	# command is vitest, jest, a `test` script or bats. A command that only
+	# names vitest (`git add vitest.config.ts`) records nothing, because a
+	# passed-run artifact for it would be forged phase evidence. A bats run
+	# (issue #360) is told apart from a Vitest run (issue #363) so the CLI
+	# knows which suite recorded the artifact.
+	segments=$(va_test_run_segments "$command")
 	is_bats_match=0
-	if printf '%s\n' "$command" | grep -E -q "$bats_pattern"; then
+	if va_is_bats_cmd "$command"; then
 		is_bats_match=1
 	fi
-	if [ "$is_bats_match" -eq 1 ] || printf '%s\n' "$command" | grep -E -q "$vitest_pattern"; then
+	if [ -n "$segments" ]; then
 		# Exit code surfacing differs by Claude Code version; check both.
 		exit_code=$(hook_input tool_response.exit_code)
 		[ -n "$exit_code" ] || exit_code=$(hook_input tool_response.code)

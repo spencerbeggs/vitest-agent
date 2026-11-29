@@ -13,6 +13,18 @@
 * Updated vitest-agent agent plugin (Claude Code and Copilot)
 * Updated vitest-agent.config.toml
 * Updated @vitest-agent/sdk
+* Updated @vitest-agent/sidecar
+* Updated Agent plugin hook environment contract
+* Updated Build the Agent Plugin from One pluginfinity Source for Claude Code and Copilot
+* Updated Copilot sessions carry no agent attribution
+* Updated MCP Permits, Agent Restricts (Capability vs Scoping)
+* Added One Preloaded TDD Protocol Skill; a Topic Is a Reference Page, Not a Skill
+* Updated Sidecar CLI over mcp_tool Hooks
+* Updated Sidecar hook latency
+* Updated The Copilot MCP server cannot locate the project
+* Updated Three-Layer Sidecar Performance Fix
+* Updated pluginfinity hook latency, 2026-10-09
+* Updated vitest-agent
 
 ## 2026-11-25
 

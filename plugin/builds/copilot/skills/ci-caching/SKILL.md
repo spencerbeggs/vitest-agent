@@ -1,10 +1,8 @@
 ---
 name: ci-caching
 description: >-
-  Use when configuring, reviewing, or speeding up a Vitest test job in GitHub Actions, when persisting Vitest 5's fs
-  module cache between CI runs (VITEST_FS_MODULE_CACHE_PATH, fsModuleCache), or when any cache that grows run over run
-  needs to stay warm in actions/cache. Covers the rotating-key pattern (a per-run key plus a restore prefix), why a
-  cache inside node_modules or under a fixed key freezes, size caps, fork safety, and measuring cold against warm.
+  Use when configuring or speeding up a Vitest job in GitHub Actions, persisting Vitest's fs module cache between CI
+  runs, or keeping any growing cache warm in actions/cache.
 ---
 
 # Caching Vitest in GitHub Actions

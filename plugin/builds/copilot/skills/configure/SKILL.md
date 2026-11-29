@@ -19,9 +19,11 @@ at the project root. If none exists, stop and point the user at
 
 ## 2. Parse the `AgentPlugin({ ... })` call
 
-Read the `AgentPlugin()` call from the `plugins` array. Extract the five
-options fields: `console`, `coverageTargets`, `transport`, `reporter`,
-and `onRunEvent`. Any field not present in the call is at its default.
+Read the `AgentPlugin()` call from the `plugins` array. Extract the eight
+options: `console`, `coverageTargets`, `transport`, `report`, `persist`,
+`reporter`, `onRunEvent` and `discoverStrategy`. Any option not present in
+the call is at its default. The defaults and accepted values are in
+[`AgentPlugin` options](references/configuration.md).
 
 ## 3. Parse `test.coverage`
 
@@ -30,19 +32,22 @@ Read Vitest's native `test.coverage` block. Extract `enabled`,
 
 ## 4. Render the two tables
 
-Render the five-field options table and the Vitest coverage block, for
+Render the eight-option table and the Vitest coverage block, for
 example:
 
 ```text
 ## vitest-agent options (AgentPlugin({ ... }))
 
-| Field           | Value                                                |
-| --------------- | ---------------------------------------------------- |
-| console         | { human: "ink", agent: "agent", ci: "agent" }        |
-| coverageTargets | AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets |
-| transport       | { kind: "local" } (default)                          |
-| reporter        | (default — plugin built-in)                          |
-| onRunEvent      | (default — no tee)                                   |
+| Field            | Value                                                        |
+| ---------------- | ------------------------------------------------------------ |
+| console          | { human: "stream", agent: "agent", ci: "ci-annotations" }    |
+| coverageTargets  | AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets         |
+| transport        | { kind: "local" } (default)                                  |
+| report           | (default: on for agent and ci, off for human)                |
+| persist          | true (default)                                               |
+| reporter         | (default: the built-in reporter)                             |
+| onRunEvent       | (default: none)                                              |
+| discoverStrategy | (default: DefaultDiscoverStrategy)                           |
 
 ## Vitest coverage (test.coverage)
 
@@ -67,6 +72,7 @@ render the preset name. When they do not match a preset, render
 ## 6. Point at the manual edit path
 
 End by telling the user which file and line to edit for the
-`AgentPlugin` options and for the Vitest coverage block, and point them
-at the `configuration` skill for the field reference. Do not modify the
+`AgentPlugin` options and for the Vitest coverage block. For what a field
+accepts, read them the entry from
+[`AgentPlugin` options](references/configuration.md). Do not modify the
 config.

@@ -1,6 +1,6 @@
 ---
 name: test-discovery
-description: "Explains the prescribed __test__/ directory layout, test file naming conventions, and how source coverage is derived from the adjacent src/ folder. Applies to files matching: **/__test__/**/*, **/__fixtures__/**/*, **/__snapshots__/**/*"
+description: "Use when creating, moving or naming a test file, fixture or snapshot, or when a test is not collected. Applies to files matching: **/__test__/**/*, **/__fixtures__/**/*, **/__snapshots__/**/*"
 ---
 
 # Test Layout — `__test__/` Conventions
@@ -72,36 +72,6 @@ The scanner classifies files by suffix; first match wins:
 | `*.int.test.ts` | int | `__test__/integration/` |
 | `*.test.ts` or `*.unit.test.ts` | unit | `__test__/` (top level) |
 
-## Limitation — the PreToolUse Hook Only Knows the Default Layout
+## The location check knows only the default layout
 
-The `test-location.sh` PreToolUse hook and its backing `vitest-agent agent
-check-test-path` CLI subcommand classify a test path against the **default**
-layout described above — `classifyTestPath` is purely lexical and never loads
-a project's actual Vitest config. Most workspaces use the default layout
-`AgentPlugin.discover()` produces, so this is right almost always. It is
-**not** aware of a consumer who changes discovery via:
-
-- a custom `discoverStrategy` passed to `AgentPlugin({ discoverStrategy })`
-  (including `discoverStrategy: false` to disable discovery entirely),
-- `AgentPlugin.discover().addProject({ name, path })` registering a
-  non-package folder as an extra project, or
-- a class extending `DefaultDiscoverStrategy` / implementing
-  `DiscoverStrategy` directly.
-
-For such a workspace, the default-layout rule can be wrong about a path the
-consumer's actual config collects fine. Because a denial is the strongest
-action the hook can take, `check-test-path` **fails open** (exits 1 with no
-stdout — the hook then no-ops) whenever it detects one of those markers in
-the workspace's `vitest.config.*` / `vitest.workspace.*` / `vite.config.*`
-source text, or whenever that config file cannot be found or read at all. A
-missing or unreadable config is treated exactly like a detected marker: no
-verdict is safer than a confidently wrong one. The detector
-(`detectNonDefaultDiscoverStrategy` in `@vitest-agent/sdk`) is a lexical scan
-with a best-effort comment strip, so a marker string that only appears inside
-a comment can still register as a false positive — that direction (failing
-open) is the safe one, so it is accepted rather than built out further.
-
-If you hit a wrong deny anyway — or just want the check off — set
-`VITEST_AGENT_TEST_LOCATION_HOOK=off` (`0` and `false` also work) in your
-environment. The hook checks this before doing anything else and emits a
-silent noop without ever invoking the CLI.
+A hook checks the location of each test file you create against the default layout above, and it stays silent for a project whose Vitest config sets a custom `discoverStrategy` or adds a project with `addProject`. If it denies a path that your project's config does collect, set `VITEST_AGENT_TEST_LOCATION_HOOK=off` in the environment (`0` and `false` also work), which turns the check off.

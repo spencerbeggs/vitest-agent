@@ -74,11 +74,11 @@ export default async () => {
 };
 ```
 
-The 2.0 options surface has five fields — `console`, `coverageTargets`,
-`transport`, `reporter`, and `onRunEvent` — and `coverageTargets` is the
-only one this skill ever emits. Leave `console`, `reporter`, `onRunEvent`,
-and `transport` at their defaults; the plugin wires its built-in default
-reporter and the Ink mount internally. The `coverageTargets` value comes
+`AgentPlugin` takes eight options: `console`, `coverageTargets`,
+`transport`, `report`, `persist`, `reporter`, `onRunEvent` and
+`discoverStrategy`. `coverageTargets` is the only one this skill ever
+emits. Leave the other seven at their defaults; the plugin wires its
+built-in default reporter and the live view internally. The `coverageTargets` value comes
 from the `standard` preset so the user gets a sensible tier without
 picking one; they edit the file to switch presets
 (`none` / `basic` / `standard` / `strict` / `full`).
