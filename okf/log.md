@@ -12,6 +12,7 @@
 * Updated run_tests Timeout as a Typed Effect Error
 * Updated vitest-agent agent plugin (Claude Code and Copilot)
 * Updated vitest-agent.config.toml
+* Updated @vitest-agent/sdk
 
 ## 2026-11-25
 

@@ -20,6 +20,11 @@ const SSH_SHORTHAND_REGEX = /^(?:[\w.-]+@)?([\w.-]+):(.+)$/;
  * 6. Lowercase the entire string.
  * 7. Reject if the result is empty or has no `/` (no path) — a bare
  *    host like `github.com` is not a project identity.
+ *
+ * @deprecated No longer what vitest-agent keys a repository by: the engine
+ * now derives the project key from `@effected/git`'s `GitRemote.identity`,
+ * which drops ports and keeps a self-hosted forge's path case. Use
+ * `GitRemote.identity` instead. Removed at the next major.
  * @public
  */
 export const canonicalizeGitUrl = (raw: string): string | null => {
@@ -59,6 +64,10 @@ export const canonicalizeGitUrl = (raw: string): string | null => {
  * form. The canonical `host/path` is mapped 1:1 to `host__path` so it
  * can serve as a single path segment under
  * `$XDG_DATA_HOME/vitest-agent/`.
+ *
+ * @deprecated Built on {@link canonicalizeGitUrl}, which vitest-agent no
+ * longer keys a repository by; the engine maps `@effected/git`'s
+ * `GitRemote.identity` to the key instead. Removed at the next major.
  * @public
  */
 export const gitUrlToProjectKey = (raw: string): string | null => {

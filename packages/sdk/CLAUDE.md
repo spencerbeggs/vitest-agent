@@ -47,7 +47,8 @@ src/
                          build-report.ts, validate-phase-transition.ts,
                          function-boundary.ts, console-leaks.ts,
                          match-vitest-command.ts,
-                         canonicalize-git-url.ts,
+                         canonicalize-git-url.ts (deprecated; the engine keys
+                         repositories by @effected/git's GitRemote.identity),
                          coerce-error-text.ts, ansi.ts (stripAnsi), ...
 lib/configs/        -- schemastore.config.ts + run-report-schema.ts: the
                          HostedSchema identity and `effected schema` config that

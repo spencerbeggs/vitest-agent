@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-11-29T08:42:03Z
 x-okfit-integrity:
   generated:
-    body: 033cad5fbedeec21
+    body: 04984ad6f2390e22
 ---
 
 # @vitest-agent/engine
@@ -426,9 +426,18 @@ precedence order[^resolve-data-path]:
 3. `projectKey` from the same config, normalized as the workspace-key
    segment under the XDG data root.
 4. `resolveProjectKeyFromCwdEffect(projectDir)`: the nearest
-   `package.json` walking upward from `projectDir`, keyed by its
-   `repository.url` canonicalized to `host__path` (`gitUrlToProjectKey`
-   from sdk) when present, else its normalized `name`[^resolve-project-key].
+   `package.json` walking upward from `projectDir`, keyed by the
+   repository identity its `repository.url` names, as `host__path`, else
+   its normalized `name`[^resolve-project-key]. `utils/repository-identity.ts`
+   owns the git-URL rule for this chain and for `ProjectIdentity`'s
+   git-remote and package-repository sources: `repositoryIdentityOf`
+   (`@effected/git`'s `GitRemote.parse` + `GitRemote.identity`) then
+   `identityProjectKey` (`AppDirs.segment`). Port and userinfo are dropped,
+   the path is lowercased only on github.com, gitlab.com and bitbucket.org,
+   and a local remote names no identity; `utils/package-manifest.ts`'s
+   `repositoryUrlOf` first expands npm shorthand through
+   `@effected/package-json`'s `Repository.gitUrl`. sdk's deprecated
+   `gitUrlToProjectKey` is no longer called.
 5. The `projectDir` basename, then the literal `"anonymous-project"` — the
    chain never fails and never falls back to a path hash.
    `resolveWorkspaceKey` (root `package.json` `name` via

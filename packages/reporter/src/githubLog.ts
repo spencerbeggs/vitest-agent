@@ -87,14 +87,9 @@ const projectCounts = (report: AgentReport): Block => {
 };
 
 export function renderGithubLog(input: ReporterRenderInput, kit: ReporterKit): RenderedOutput {
-	const body: Block[] = input.reports.map(projectCounts);
-
 	const belowTarget = input.reports.flatMap((r) => r.coverage?.belowTarget ?? []);
-	if (belowTarget.length > 0) {
-		const names = belowTarget.slice(0, MAX_NAMED_FILES).map((f) => toDisplayPath(f.file));
-		const suffix = belowTarget.length > MAX_NAMED_FILES ? `, +${belowTarget.length - MAX_NAMED_FILES} more` : "";
-		body.push(Doc.paragraph(`coverage: ${belowTarget.length} file(s) below target (${names.join(", ")}${suffix})`));
-	}
+	const names = belowTarget.slice(0, MAX_NAMED_FILES).map((f) => toDisplayPath(f.file));
+	const suffix = belowTarget.length > MAX_NAMED_FILES ? `, +${belowTarget.length - MAX_NAMED_FILES} more` : "";
 
 	const classificationCounts = new Map<TestClassification, number>();
 	for (const classification of input.classifications.values()) {
@@ -103,22 +98,21 @@ export function renderGithubLog(input: ReporterRenderInput, kit: ReporterKit): R
 	const classificationParts = NON_STABLE_CLASSIFICATIONS.filter(
 		(kind) => (classificationCounts.get(kind) ?? 0) > 0,
 	).map((kind) => `${kind}: ${classificationCounts.get(kind)}`);
-	if (classificationParts.length > 0) {
-		body.push(Doc.paragraph(`classifications: ${classificationParts.join(", ")}`));
-	}
 
 	// Run-level: every project report of a run carries the same value, so the
 	// first one found is the run's. Same wording as the human and agent notes.
 	const stray = strayOutputOf(input.reports);
-	if (stray !== undefined) {
-		const [headline, ...samples] = formatStrayOutputNote(stray);
-		body.push(Doc.paragraph(`${headline} ${Fmt.plural(stray.bytes, "byte")} recorded.`));
-		if (samples.length > 0) body.push(Doc.verbatim(samples.join("\n")));
-	}
+	const [headline, ...samples] = stray === undefined ? [] : formatStrayOutputNote(stray);
 
-	if (kit.config.dbPath !== undefined) {
-		body.push(Doc.paragraph(`db: ${kit.config.dbPath}`));
-	}
+	const body = Doc.concat(
+		input.reports.map(projectCounts),
+		belowTarget.length > 0 &&
+			Doc.paragraph(`coverage: ${belowTarget.length} file(s) below target (${names.join(", ")}${suffix})`),
+		classificationParts.length > 0 && Doc.paragraph(`classifications: ${classificationParts.join(", ")}`),
+		stray !== undefined && Doc.paragraph(`${headline} ${Fmt.plural(stray.bytes, "byte")} recorded.`),
+		stray !== undefined && samples.length > 0 && Doc.verbatim(samples.join("\n")),
+		kit.config.dbPath !== undefined && Doc.paragraph(`db: ${kit.config.dbPath}`),
+	);
 
 	// A `ci` context neutralizes workflow commands by default; `Render.githubLog`
 	// neutralizes regardless, since its output is for the Actions runner.

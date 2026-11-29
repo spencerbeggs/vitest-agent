@@ -7,7 +7,7 @@ tags:
   - architecture
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-11-29T08:42:03Z
 sources:
   - id: engine-resolve-data-path
     resource: ../../packages/engine/src/utils/resolve-data-path.ts
@@ -23,8 +23,10 @@ sources:
     resource: ../../packages/engine/src/services/ProjectIdentity.ts
   - id: engine-resolve-workspace-key
     resource: ../../packages/engine/src/utils/resolve-workspace-key.ts
-  - id: sdk-canonicalize-git-url
-    resource: ../../packages/sdk/src/utils/canonicalize-git-url.ts
+  - id: engine-repository-identity
+    resource: ../../packages/engine/src/utils/repository-identity.ts
+  - id: engine-package-manifest
+    resource: ../../packages/engine/src/utils/package-manifest.ts
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -32,7 +34,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 2191d9e23ba74b10
+    body: c699134bd2cc30c9
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -49,7 +51,11 @@ and fell back to a literal path when no artifact existed yet. That made the
 data path depend on filesystem state — "does this artifact exist right
 now?" — rather than on the identity of the workspace, so the reporter and
 the MCP server could independently compute different paths for the same
-project; that form is retired.
+project; that form is retired. The git-URL rule inside the identity key
+moved from sdk's hand-written `canonicalizeGitUrl` to `@effected/git`'s
+`GitRemote.identity`, which relocated `data.db` for remotes with a port, a
+`www.` host, a mixed-case self-hosted path, or an npm shorthand
+`repository`.
 
 ## Decision
 
@@ -66,9 +72,9 @@ from that same TOML, normalized via `@effected/xdg`'s `AppDirs.segment`
 (`packages/engine/src/utils/resolve-data-path.ts`); (4) failing those,
 `resolveProjectKeyFromCwdEffect` — a `package.json` read through the
 ambient `FileSystem` service, walking upward from the caller's directory to
-the nearest `package.json`, that prefers a canonicalized `repository.url`
-(`host__path`) and falls back to the normalized `name`
-(`packages/engine/src/utils/resolve-project-key-from-cwd.ts`). The
+the nearest `package.json`, that prefers the repository identity its
+`repository.url` names (`host__path`) and falls back to the normalized
+`name` (`packages/engine/src/utils/resolve-project-key-from-cwd.ts`). The
 XDG data root itself comes from `@effected/xdg`'s `AppDirs.layer({
 namespace: APP_NAMESPACE, fallbackDir: DATA_FALLBACK_DIR })`
 (`packages/engine/src/layers/PathResolutionLive.ts`), where
@@ -76,6 +82,23 @@ namespace: APP_NAMESPACE, fallbackDir: DATA_FALLBACK_DIR })`
 (`packages/engine/src/layers/PathResolutionLive.ts`), so with
 `XDG_DATA_HOME` unset the root is `~/.local/share/vitest-agent` — the XDG
 spec default — rather than `AppDirs`' own `~/.vitest-agent` fallback.
+
+**The repository identity.** Both routes key a git URL through one helper,
+`repositoryIdentityOf` then `identityProjectKey`
+(`packages/engine/src/utils/repository-identity.ts`): `@effected/git`'s
+`GitRemote.parse` and `GitRemote.identity` give a `host/path` identity, and
+`AppDirs.segment` turns it into one segment (`github.com/o/n` becomes
+`github.com__o__n`). The HTTPS, ssh and scp forms of one repository share
+an identity; the port, userinfo and trailing `.git` are dropped; `www.` is
+dropped only before github.com, gitlab.com and bitbucket.org; the host is
+lowercased, and the path is lowercased only on those three hosts, so a
+self-hosted forge keeps its path case. A local remote (a path or `file://`
+URL) or schemeless `host/path` text has no identity and falls through to
+the next source. A `package.json` `repository` in npm shorthand
+(`owner/name`, `github:`, `gitlab:`, `bitbucket:`) is first expanded to its
+clone URL by `@effected/package-json`'s `Repository.gitUrl`
+(`packages/engine/src/utils/package-manifest.ts`), so it keys like its git
+remote; a form that model does not recognize is passed on verbatim.
 
 **A separate route exists for the sidecar-family hooks.**
 `resolveHookPaths` (`packages/engine/src/programs/hook-paths.ts`) builds its
@@ -118,7 +141,7 @@ fallback.
 
 **Why identity keying instead of a path hash:** the key is the
 repository's identity as its `package.json` declares it — the
-canonicalized `repository.url` when present (this repository resolves to
+repository identity of `repository.url` when it names one (this repository resolves to
 `github.com__spencerbeggs__vitest-agent`), the normalized `name` only when
 there is no usable `repository` field. Two checkouts (worktrees) of the
 same repository share history under an identity-keyed path, where a path
@@ -159,6 +182,8 @@ integrates directly with Effect Schema decoding.
   the same `<workspaceKey>` and they share a database. The `projectKey`
   config override and the human-readable XDG layout are the only
   mitigations; nothing detects the collision automatically.
+- The key is case-sensitive on a self-hosted forge's path, so two remotes
+  differing only in path case there get two databases.
 - The reporter/MCP route's silent `"anonymous-project"` fallback means a
   project with no discoverable `package.json` name and no `.git` remote
   gets a database at a fixed, shared path rather than a load or startup

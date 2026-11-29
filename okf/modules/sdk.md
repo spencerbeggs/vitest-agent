@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-12T02:39:17Z
+  at: 2026-11-29T08:42:03Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -38,7 +38,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 359f70a2d96c7982
+    body: 8707c8c40e0de23f
 ---
 
 # @vitest-agent/sdk
@@ -205,9 +205,12 @@ by concern:
   `Fmt.ranges`, called by the plugin's `CoverageAnalyzerLive`.
 - **Paths and identity** — `posix-path.ts` (above), `test-location.ts`
   (`classifyTestPath` and its constants), `canonicalize-git-url.ts`
-  (every git URL form folds to one `host/org/repo` shape). Workspace-key
-  normalization is `@effected/xdg`'s `AppDirs.segment`, called in the
-  engine.
+  (`canonicalizeGitUrl` / `gitUrlToProjectKey`, `@deprecated`: nothing
+  calls them, and they go at the next major; the engine keys a repository
+  through `@effected/git`'s `GitRemote.identity` instead, which keeps a
+  self-hosted path's case and drops the port, so the two disagree on those
+  URLs). Workspace-key normalization is `@effected/xdg`'s
+  `AppDirs.segment`, called in the engine.
 - **Command and config detection** — `match-vitest-command.ts` (the
   Vitest invocation patterns `injectEnv` recognizes, including a
   `package.json#scripts` one-hop indirection through an injected reader,

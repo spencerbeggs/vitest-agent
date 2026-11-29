@@ -173,9 +173,11 @@ $XDG_DATA_HOME/vitest-agent/<workspaceKey>/data.db
 ```
 
 `<workspaceKey>` comes from the nearest `package.json` above the project
-directory (normally the root one): its `repository.url` canonicalized to
-`host__path` when present (this repo resolves to
-`github.com__spencerbeggs__vitest-agent`), else its `name` normalized for
+directory (normally the root one): the repository its `repository.url`
+names, as `@effected/git`'s `GitRemote.identity` keys it (`host/path` with the
+port and user dropped, the path lowercased only on github.com, gitlab.com and
+bitbucket.org, npm shorthand expanded first), written as `host__path` (this
+repo resolves to `github.com__spencerbeggs__vitest-agent`), else its `name` normalized for
 filesystem safety (`@org/pkg` -> `@org__pkg`). The documented fallback when
 `XDG_DATA_HOME` is unset is `~/.local/share/vitest-agent/<workspaceKey>/data.db`.
 Every checkout and git worktree of a repository therefore shares one
@@ -186,7 +188,7 @@ Resolution precedence (highest first):
 1. Programmatic `reporterOptions.cacheDir` option.
 2. `cacheDir` field in `vitest-agent.config.toml` at the workspace root.
 3. `projectKey` field in `vitest-agent.config.toml`.
-4. Canonicalized `repository.url` of the nearest `package.json` (default).
+4. The repository identity of the nearest `package.json`'s `repository.url` (default).
 5. That `package.json`'s normalized `name`.
 6. The project directory's basename, then the literal `anonymous-project`.
 
@@ -301,7 +303,7 @@ pnpm vitest run packages/engine/__test__/resolve-data-path.test.ts
 
 ## Code Quality and Hooks
 
-Biome (`biome.json`, extends `@savvy-web/silk/biome`) lints and formats; commitlint (`lib/configs/commitlint.config.ts`, `CommitlintConfig.silk()`) enforces conventional commits with DCO signoff. Husky: `pre-commit` runs lint-staged (Biome on staged files), `commit-msg` runs commitlint, `pre-push` builds the pnpm config dependency, runs `pnpm catalog:check --local` (catalog membership, and `pnpm-workspace.yaml`'s vitest catalogs against the built plugin) and `pluginfinity build --check` on `plugin/builds`, `post-checkout` / `post-merge` do package-manager setup.
+Biome (`biome.json`, extends `@savvy-web/silk/biome`) lints and formats; commitlint (`lib/configs/commitlint.config.ts`, `CommitlintConfig.silk()`) enforces conventional commits with DCO signoff. Husky: `pre-commit` runs lint-staged (Biome on staged files), `commit-msg` runs commitlint, `pre-push` builds the pnpm config dependency, runs `rolldown-pnpm-config sync --local` in that package (catalog membership, and `pnpm-workspace.yaml`'s vitest catalogs against the built plugin; `pnpm catalog:check --local` would pass `--check --local`, a usage error) and `pluginfinity build --check` on `plugin/builds`, `post-checkout` / `post-merge` do package-manager setup.
 
 ## Conventions
 

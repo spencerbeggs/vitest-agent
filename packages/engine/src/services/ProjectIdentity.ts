@@ -1,8 +1,8 @@
 import { AppDirs } from "@effected/xdg";
 import type { ProjectIdentityError } from "@vitest-agent/sdk";
-import { canonicalizeGitUrl, gitUrlToProjectKey } from "@vitest-agent/sdk";
 import type { Effect } from "effect";
 import { Context, Result } from "effect";
+import { identityProjectKey, repositoryIdentityOf } from "../utils/repository-identity.js";
 
 /**
  * Result of a successful identity resolution.
@@ -69,7 +69,7 @@ const keyOf = (name: string): string | null => Result.getOrNull(AppDirs.segment(
  * (un-normalized) input so the discovery registry can display
  * `@spencerbeggs/vitest-agent` rather than the underscored form. For
  * git sources, `canonicalForm` is the slash-preserving `host/path`
- * shape from `canonicalizeGitUrl`.
+ * repository identity from `@effected/git`'s `GitRemote.identity`.
  * @public
  */
 export const resolveProjectIdentityFromCandidates = (
@@ -86,18 +86,18 @@ export const resolveProjectIdentityFromCandidates = (
 	}
 
 	if (isUseful(candidates.gitRemote)) {
-		const canonical = canonicalizeGitUrl(candidates.gitRemote);
-		const key = gitUrlToProjectKey(candidates.gitRemote);
-		if (canonical !== null && key !== null) {
-			return { projectKey: key, canonicalForm: canonical, source: "git-remote" };
+		const identity = repositoryIdentityOf(candidates.gitRemote);
+		const key = identity === null ? null : identityProjectKey(identity);
+		if (identity !== null && key !== null) {
+			return { projectKey: key, canonicalForm: identity, source: "git-remote" };
 		}
 	}
 
 	if (isUseful(candidates.packageJsonRepoUrl)) {
-		const canonical = canonicalizeGitUrl(candidates.packageJsonRepoUrl);
-		const key = gitUrlToProjectKey(candidates.packageJsonRepoUrl);
-		if (canonical !== null && key !== null) {
-			return { projectKey: key, canonicalForm: canonical, source: "package-repository" };
+		const identity = repositoryIdentityOf(candidates.packageJsonRepoUrl);
+		const key = identity === null ? null : identityProjectKey(identity);
+		if (identity !== null && key !== null) {
+			return { projectKey: key, canonicalForm: identity, source: "package-repository" };
 		}
 	}
 

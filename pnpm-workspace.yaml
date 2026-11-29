@@ -29,8 +29,8 @@ catalogs:
     "@vitest-agent/sidecar": ^2.2.0
     "@vitest-agent/ui": ^6.1.0
 configDependencies:
-  "@effected/pnpm-plugin-effected": 0.27.8
-  "@savvy-web/pnpm-plugin-silk": 0.55.0
+  "@effected/pnpm-plugin-effected": 0.27.10
+  "@savvy-web/pnpm-plugin-silk": 0.56.0
 linkWorkspacePackages: deep
 minimumReleaseAgeExclude:
   - "@effected/pnpm-plugin-effected"

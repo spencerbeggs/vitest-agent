@@ -10,7 +10,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-11-29T08:42:03Z
 sources:
   - id: config-live
     resource: ../../packages/engine/src/layers/ConfigLive.ts
@@ -20,9 +20,11 @@ sources:
     resource: ../../packages/engine/src/utils/resolve-data-path.ts
   - id: resolve-project-key-from-cwd
     resource: ../../packages/engine/src/utils/resolve-project-key-from-cwd.ts
+  - id: repository-identity
+    resource: ../../packages/engine/src/utils/repository-identity.ts
 x-okfit-integrity:
   generated:
-    body: fb95d9cb0563541d
+    body: 10612b0a3dffce51
 ---
 
 # Interface: `vitest-agent.config.toml`
@@ -121,9 +123,17 @@ these fields take effect, in this order:[^resolve-data-path]
    `resolveProjectKeyFromCwdEffect(projectDir)` (the `FileSystem`-backed
    form of the synchronous `resolveProjectKeyFromCwd`; same rules): it
    walks upward from `projectDir` to the nearest `package.json`, prefers
-   a canonicalized
-   `repository` URL (`host__path` form) when present, and otherwise
+   the repository identity its `repository` URL names (`@effected/git`'s
+   `GitRemote.identity`, as one `host__path` segment), and otherwise
    falls back to the normalized `name` field.[^resolve-project-key-from-cwd]
+   npm shorthand (`owner/name`, `github:`, `gitlab:`, `bitbucket:`) keys
+   like its clone URL; the port and userinfo are dropped; the path is
+   lowercased only on github.com, gitlab.com and bitbucket.org; a local
+   path or `file://` URL names no identity and falls through to
+   `name`.[^repository-identity] That rule replaced sdk's
+   `canonicalizeGitUrl`, which moved `data.db` for a remote with a port,
+   a `www.` host, or a mixed-case self-hosted path, and for a shorthand
+   `repository`; set `projectKey` to pin a key across such a change.
 
 ## Fail-loud vs. fallback: a live discrepancy
 
@@ -158,3 +168,4 @@ file until such a document is added.
 [^config-schema]: `../../packages/sdk/src/schemas/Config.ts`
 [^resolve-data-path]: `../../packages/engine/src/utils/resolve-data-path.ts`
 [^resolve-project-key-from-cwd]: `../../packages/engine/src/utils/resolve-project-key-from-cwd.ts`
+[^repository-identity]: `../../packages/engine/src/utils/repository-identity.ts`
