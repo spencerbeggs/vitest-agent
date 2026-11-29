@@ -1,5 +1,32 @@
 # @vitest-agent/mcp
 
+## 6.4.0
+
+### Features
+
+- A `run_tests` timeout now cancels the run instead of abandoning it, so Vitest ends it as `interrupted` and the tests that finished are saved for the query tools. Before, a timed-out run saved nothing.
+- The `{ kind: "timeout" }` result carries a `message` that names the `timeout` parameter and says to scope the run or raise the budget. The `timeout` parameter, the tool description and the `help` text now say the 120 s default suits a scoped run and should be raised for a full suite of a large repo.
+- The `help` row for `run_tests` now lists `lastFailed` and says when to pass `projectRoot`.
+
+* `test_history` defaults to the calling agent's git worktree. Every checkout of a repository shares one database, so a worktree used to see the primary checkout's runs as its own. Pass `worktree` with an absolute worktree root for another checkout, or `"all"` for every checkout. The result echoes the `worktree` it read, and older runs that recorded no worktree are always included.
+* `test_history` returns at most `maxTests` tests (default 50), with tests that failed recently first. `totalTests` and `truncated` say what was left out. A call with only `project` returned every test with all its runs, about 460 KB on a large repository.
+* Each history run carries the `branch` and `worktreeDir` it came from. The SDK's `TestRun` schema gains both as optional fields, and `HistoryRecord` gains an optional `totalTests`.
+* `DataReader.getHistory` accepts `worktreeDir` and `maxTests`, and `getFlaky` and `getPersistentFailures` accept `worktreeDir`.
+
+### Bug Fixes
+
+- The reporter now records each run's git worktree root, branch, commit, dirty state and upstream in `test_runs`. Those columns existed but were always empty outside GitHub Actions.
+- The plugin's PreToolUse hook passes the caller's working directory to `test_history` as well as `run_tests`, for MCP servers from 6.4.0 on.
+
+* `run_tests` no longer passes the MCP server's own `NODE_PATH` to the tests it runs. The package-manager shim that launched the server sets `NODE_PATH` to that install's `node_modules`, so a test asserting that a bare specifier does not resolve passed under `vitest run` but failed under `run_tests`. The variable is removed for the run and restored afterwards.
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/engine | dependency | updated | 3.4.3 | 3.5.0 |
+| @vitest-agent/sdk | dependency | updated | 9.2.2 | 9.3.0 |
+
 ## 6.3.3
 
 ### Dependencies

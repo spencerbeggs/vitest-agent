@@ -1,5 +1,15 @@
 # @vitest-agent/cli
 
+## 4.1.24
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/engine | dependency | updated | 3.4.3 | 3.5.0 |
+| @vitest-agent/sdk | dependency | updated | 9.2.2 | 9.3.0 |
+| @vitest-agent/sidecar | dependency | updated | 2.2.25 | 2.2.26 |
+
 ## 4.1.23
 
 ### Dependencies
