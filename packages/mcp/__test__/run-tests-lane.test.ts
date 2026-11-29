@@ -243,8 +243,31 @@ describe("run_tests lane", () => {
 
 		const result = await call("run_tests", { timeout: 0.05 });
 
-		expect(result).toEqual({ kind: "timeout", timeoutSeconds: 0.05 });
+		expect(result).toMatchObject({ kind: "timeout", timeoutSeconds: 0.05 });
 		expect(instance.close).toHaveBeenCalledTimes(1);
+	});
+
+	it("should cancel a timed-out run before closing so finished tests persist, and name the timeout knob", async () => {
+		const order: string[] = [];
+		const instance = {
+			...fakeVitest(() => new Promise<never>(() => undefined)),
+			cancelCurrentRun: vi.fn(async () => {
+				order.push("cancel");
+			}),
+			close: vi.fn(async () => {
+				order.push("close");
+			}),
+		};
+		createVitestMock.mockResolvedValue(instance);
+		const call = callerFor(BaseLayer);
+
+		const result = await call("run_tests", { timeout: 0.05 });
+
+		expect(result.kind).toBe("timeout");
+		if (result.kind !== "timeout") return;
+		expect(result.message).toContain("timeout");
+		expect(result.message).toContain("interrupted");
+		expect(order).toEqual(["cancel", "close"]);
 	});
 
 	it("should divert stdout written during start off the wire while a write outside the run passes through", async () => {

@@ -172,7 +172,11 @@ describe("RunTestsResult schema with no-match", () => {
 			classifications: {},
 		});
 		expect(okEnc.kind).toBe("ok");
-		const timeoutEnc = Schema.decodeUnknownSync(RunTestsResult)({ kind: "timeout", timeoutSeconds: 120 });
+		const timeoutEnc = Schema.decodeUnknownSync(RunTestsResult)({
+			kind: "timeout",
+			timeoutSeconds: 120,
+			message: "budget ran out",
+		});
 		expect(timeoutEnc.kind).toBe("timeout");
 		const errorEnc = Schema.decodeUnknownSync(RunTestsResult)({ kind: "error", message: "boom" });
 		expect(errorEnc.kind).toBe("error");
