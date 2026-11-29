@@ -342,6 +342,95 @@ describe("DataReaderLive", () => {
 			expect(result.tests).toHaveLength(1);
 			expect(result.tests[0]?.runs).toHaveLength(2);
 		});
+
+		it("keeps only the given worktree's runs plus runs that recorded none, and labels each run", async () => {
+			const result = await run(
+				Effect.gen(function* () {
+					const store = yield* DataStore;
+					const reader = yield* DataReader;
+					yield* store.writeSettings("hist-wt-hash", settingsInput, {});
+					const mine = yield* store.writeRun({
+						...runInput,
+						project: "hist-wt-proj",
+						settingsHash: "hist-wt-hash",
+						timestamp: "2026-03-22T01:00:00.000Z",
+						gitWorktreeDir: "/repo-wt",
+						gitBranch: "fix/wt",
+					});
+					const theirs = yield* store.writeRun({
+						...runInput,
+						project: "hist-wt-proj",
+						settingsHash: "hist-wt-hash",
+						timestamp: "2026-03-22T02:00:00.000Z",
+						gitWorktreeDir: "/repo",
+						gitBranch: "main",
+					});
+					const legacy = yield* store.writeRun({
+						...runInput,
+						project: "hist-wt-proj",
+						settingsHash: "hist-wt-hash",
+						timestamp: "2026-03-22T03:00:00.000Z",
+					});
+					const cases: Array<[number, string]> = [
+						[mine, "2026-03-22T01:00:00.000Z"],
+						[theirs, "2026-03-22T02:00:00.000Z"],
+						[legacy, "2026-03-22T03:00:00.000Z"],
+					];
+					for (const [runId, ts] of cases) {
+						yield* store.writeHistory(
+							"hist-wt-proj",
+							"suite > wt",
+							"src/wt.test.ts",
+							runId,
+							ts,
+							"passed",
+							1,
+							false,
+							0,
+							null,
+						);
+					}
+					const scoped = yield* reader.getHistory("hist-wt-proj", { worktreeDir: "/repo-wt" });
+					const all = yield* reader.getHistory("hist-wt-proj");
+					return { scoped, all };
+				}),
+			);
+			expect(result.scoped.tests[0]?.runs.map((r) => r.worktreeDir ?? null)).toEqual([null, "/repo-wt"]);
+			expect(result.scoped.tests[0]?.runs[1]?.branch).toBe("fix/wt");
+			expect(result.all.tests[0]?.runs).toHaveLength(3);
+		});
+
+		it("caps the number of tests at maxTests, failing tests first, and reports the uncapped total", async () => {
+			const result = await run(
+				Effect.gen(function* () {
+					const store = yield* DataStore;
+					const reader = yield* DataReader;
+					yield* store.writeSettings("hist-max-hash", settingsInput, {});
+					const runId = yield* store.writeRun({ ...runInput, project: "hist-max-proj", settingsHash: "hist-max-hash" });
+					for (const [name, state] of [
+						["a", "passed"],
+						["b", "passed"],
+						["c", "failed"],
+					] as const) {
+						yield* store.writeHistory(
+							"hist-max-proj",
+							`suite > ${name}`,
+							"src/max.test.ts",
+							runId,
+							"2026-03-22T01:00:00.000Z",
+							state,
+							1,
+							false,
+							0,
+							null,
+						);
+					}
+					return yield* reader.getHistory("hist-max-proj", { maxTests: 2 });
+				}),
+			);
+			expect(result.totalTests).toBe(3);
+			expect(result.tests.map((t) => t.fullName)).toEqual(["suite > a", "suite > c"]);
+		});
 	});
 
 	describe("getBaselines", () => {

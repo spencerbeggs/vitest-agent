@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DataStore, ProjectDiscoveryTest } from "@vitest-agent/engine";
@@ -1184,6 +1185,92 @@ describe("MCP tool handlers (direct caller)", () => {
 		it("still accepts a valid positive integer limit", async () => {
 			const result = await call("test_history", { project: "history-testname-proj", limit: 5 });
 			expect(result.project).toBe("history-testname-proj");
+		});
+
+		it("caps tests at maxTests and says it truncated (issue #769)", async () => {
+			const result = await call("test_history", { project: "history-testname-proj", maxTests: 1 });
+			expect(result.history.tests).toHaveLength(1);
+			expect(result.totalTests).toBe(2);
+			expect(result.truncated).toBe(true);
+		});
+
+		it("narrows to the worktree it is given, keeps unrecorded runs, and reads every checkout for 'all'", async () => {
+			const store = await testRuntime.runPromise(Effect.map(DataStore, (s) => s));
+			const project = "history-worktree-proj";
+			await testRuntime.runPromise(
+				Effect.gen(function* () {
+					yield* store.writeSettings("history-wt-hash", { vitestVersion: "3.2.0" }, {});
+					const base = {
+						invocationId: "inv-history-wt",
+						project,
+						settingsHash: "history-wt-hash",
+						commitSha: null,
+						branch: null,
+						reason: "passed" as const,
+						duration: 1,
+						total: 1,
+						passed: 1,
+						failed: 0,
+						skipped: 0,
+						scoped: false,
+					};
+					const mine = yield* store.writeRun({
+						...base,
+						timestamp: "2026-04-01T01:00:00.000Z",
+						gitWorktreeDir: "/repo-wt",
+					});
+					const theirs = yield* store.writeRun({
+						...base,
+						timestamp: "2026-04-01T02:00:00.000Z",
+						gitWorktreeDir: "/repo",
+					});
+					for (const [runId, timestamp] of [
+						[mine, "2026-04-01T01:00:00.000Z"],
+						[theirs, "2026-04-01T02:00:00.000Z"],
+					] as const) {
+						yield* store.writeHistory(
+							project,
+							"Suite > wt",
+							"src/wt.test.ts",
+							runId,
+							timestamp,
+							"passed",
+							1,
+							false,
+							0,
+							null,
+						);
+					}
+				}),
+			);
+
+			const scoped = await call("test_history", { project, worktree: "/repo-wt" });
+			expect(scoped.worktree).toBe("/repo-wt");
+			expect(scoped.history.tests[0]?.runs.map((r) => r.worktreeDir)).toEqual(["/repo-wt"]);
+
+			const all = await call("test_history", { project, worktree: "all" });
+			expect(all.worktree).toBeNull();
+			expect(all.history.tests[0]?.runs).toHaveLength(2);
+
+			// No caller directory and no explicit worktree: every checkout.
+			const unattributed = await call("test_history", { project });
+			expect(unattributed.worktree).toBeNull();
+			expect(unattributed.history.tests[0]?.runs).toHaveLength(2);
+
+			// A caller directory inside a repository defaults to that worktree's root.
+			const here = join(process.cwd(), "packages");
+			const toplevel = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+			const fromRepo = await call("test_history", { project, _callerCwd: here });
+			expect(fromRepo.worktree).toBe(realpathSync(toplevel));
+
+			// A caller directory outside any git repository cannot be resolved: every checkout, never a guess.
+			const outside = mkdtempSync(join(tmpdir(), "va-history-nogit-"));
+			try {
+				const fromNonGit = await call("test_history", { project, _callerCwd: outside });
+				expect(fromNonGit.worktree).toBeNull();
+			} finally {
+				rmSync(outside, { recursive: true, force: true });
+			}
 		});
 	});
 

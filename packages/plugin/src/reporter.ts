@@ -21,6 +21,8 @@ import {
 	HistoryTracker,
 	OutputPipelineLive,
 	PathResolutionLive,
+	RunContextLive,
+	RunContextService,
 	VitestAgentConfigFile,
 	ensureMigrated,
 	formatFatalError,
@@ -2570,6 +2572,17 @@ export class AgentReporter {
 			const ciCommitSha = ciRun === undefined ? null : Option.getOrNull(ciRun.sha);
 			const ciRefName = ciRun === undefined ? null : Option.getOrNull(ciRun.refName);
 
+			// Issue #769: the checkout this run came from. Every worktree of a
+			// repository shares one data.db, so the git context (worktree root,
+			// branch, sha, dirty, upstream) is what lets `test_history` answer
+			// for the caller's own worktree. Captured once per run, before the
+			// persist transaction (it spawns git); a git failure is all-null.
+			// The CI coordinates win where set: a CI checkout is a detached HEAD.
+			const gitContext = yield* Effect.gen(function* () {
+				const runContext = yield* RunContextService;
+				return yield* runContext.captureRunContext(process.cwd());
+			}).pipe(Effect.provide(RunContextLive(process.env)));
+
 			// Group modules by project name
 			const projectGroups = new Map<string, VitestTestModule[]>();
 			for (const mod of filteredModules) {
@@ -2692,8 +2705,11 @@ export class AgentReporter {
 							actorType: attribution.actorType,
 							agentId: attribution.agentId,
 							conversationId: attribution.conversationId,
-							gitBranch: ciRefName,
-							gitCommitSha: ciCommitSha,
+							gitBranch: ciRefName ?? gitContext.gitBranch,
+							gitCommitSha: ciCommitSha ?? gitContext.gitCommitSha,
+							gitDirty: gitContext.gitDirty,
+							gitUpstream: gitContext.gitUpstream,
+							gitWorktreeDir: gitContext.gitWorktreeDir,
 							hostSource: hostProbe.source,
 							hostValue: hostProbe.value,
 							hostMetadata: hostProbe.metadata,

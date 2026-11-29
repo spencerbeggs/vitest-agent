@@ -31,8 +31,8 @@ coverage-in-subset, the `consoleLeaks` signal), see
    `run_tests({ timeout: 900 })`. After a timeout, retry once with a narrower
    scope or a larger `timeout`; do not report it as a bug.
 4. **Every checkout of a repo shares one database; in a worktree, pass
-   `projectRoot`.** The database path comes from the root `package.json`
-   `name`, so the primary checkout and all its git worktrees write the same
+   `projectRoot`.** The database is keyed to the repository, not the
+   checkout, so the primary checkout and all its git worktrees write the same
    `data.db` by design. Each run records the worktree and branch it came from,
    and `test_history` defaults to your own worktree; the other query tools
    (`test_status`, `triage_brief`, `test_overview`, ...) still show every

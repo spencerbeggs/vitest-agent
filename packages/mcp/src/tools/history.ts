@@ -4,9 +4,13 @@
 // the lighter `flaky` / `persistent` projections the UI uses, so an
 // agent doesn't need to recompute them from runs[].
 
+import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
+import * as NodePath from "@effect/platform-node/NodePath";
+import { Git } from "@effected/git";
 import { DataReader } from "@vitest-agent/engine";
 import { HistoryRecord, ModuleCacheStat, StrayOutput } from "@vitest-agent/sdk";
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { Tool } from "effect/ai";
 
 const FlakyTestRow = Schema.Struct({
@@ -120,6 +124,19 @@ const RetriedTestRow = Schema.Struct({
  */
 export const TestHistoryResult = Schema.Struct({
 	project: Schema.String.annotate({ description: "Workspace project key the history was computed for." }),
+	worktree: Schema.NullOr(Schema.String).annotate({
+		description:
+			"The git worktree root the history was narrowed to (issue #769): runs recorded from that checkout plus older runs " +
+			"that recorded none. `null` means every checkout of the repository, which all share one database.",
+	}),
+	totalTests: Schema.Finite.annotate({
+		description:
+			"Tests that matched before the `maxTests` cap. More than `history.tests.length` means the list was truncated.",
+	}),
+	truncated: Schema.Boolean.annotate({
+		description:
+			"`true` when `maxTests` dropped tests. Narrow with testName or modulePath, or raise maxTests, to see the rest.",
+	}),
 	hasData: Schema.Boolean.annotate({
 		description: "`false` when no history rows exist for the project — agent should suggest running tests first.",
 	}),
@@ -147,6 +164,35 @@ export const TestHistoryResult = Schema.Struct({
  */
 export type TestHistoryResultType = Schema.Schema.Type<typeof TestHistoryResult>;
 
+/** The default `maxTests` cap (issue #769: a project-only call returned ~460 KB). */
+const DEFAULT_MAX_TESTS = 50;
+
+/** The Node platform the caller-worktree lookup runs git on; bound once so it memoizes. */
+const GitPlatform = Git.layer.pipe(
+	Layer.provide(NodeChildProcessSpawner.layer),
+	Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)),
+);
+
+/**
+ * The worktree root to narrow to: an explicit `worktree` wins ("all" means
+ * none), else the git root of the hook-injected caller directory. Any git
+ * failure (not a repository, no git) reads every checkout rather than
+ * guessing. `Git.repoRoot` answers the physical path, as the reporter's
+ * `RunContextLive` records it.
+ */
+const resolveWorktree = (input: TestHistoryInputType): Effect.Effect<string | null> => {
+	if (input.worktree !== undefined) return Effect.succeed(input.worktree === "all" ? null : input.worktree);
+	const callerCwd = input._callerCwd;
+	if (callerCwd === undefined) return Effect.succeed(null);
+	return Effect.gen(function* () {
+		const git = yield* Git;
+		return yield* git.repoRoot(callerCwd);
+	}).pipe(
+		Effect.provide(GitPlatform),
+		Effect.orElseSucceed(() => null),
+	);
+};
+
 /**
  * The `test_history` tool's parameters.
  *
@@ -167,9 +213,24 @@ export const TestHistoryInput = Schema.Struct({
 	// instead (issue #243).
 	limit: Schema.optionalKey(
 		Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-			description: "Max runs kept per test, most-recent-first. Must be a positive integer. Default 20.",
+			description:
+				"Max runs kept per test, most-recent-first. Must be a positive integer. Default 20; at most 10 are stored per test.",
 		}),
 	),
+	maxTests: Schema.optionalKey(
+		Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+			description: `Max tests returned (default ${DEFAULT_MAX_TESTS}). Tests with a recent failure come first; \`truncated\` says whether any were dropped.`,
+		}),
+	),
+	worktree: Schema.optionalKey(Schema.String).annotate({
+		description:
+			'Which checkout\'s runs to read. Omit it for the calling worktree (from the hook-injected caller directory; every checkout when that is absent), pass an absolute worktree root for another checkout, or "all" for every checkout.',
+	}),
+	// Injected by the plugin's PreToolUse hook from the payload `.cwd`, as for
+	// run_tests (issue #275); resolved to its git worktree root.
+	_callerCwd: Schema.optionalKey(Schema.String).annotate({
+		description: "Hook-injected caller working directory; do not pass manually.",
+	}),
 });
 /**
  * The decoded {@link TestHistoryInput}.
@@ -193,13 +254,16 @@ export const handleTestHistory = (
 		// project's flaky/persistent classifications (and a
 		// `hasData: true` derived from them) told the agent the
 		// requested test had history when it had none (issue #243).
+		const worktree = yield* resolveWorktree(input);
 		const scopeOptions = {
 			...(input.testName !== undefined && { testName: input.testName }),
 			...(input.modulePath !== undefined && { modulePath: input.modulePath }),
+			...(worktree !== null && { worktreeDir: worktree }),
 		};
 		const historyOptions = {
 			...scopeOptions,
 			...(input.limit !== undefined && { limit: input.limit }),
+			maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
 		};
 		// Effect.all defaults to sequential execution. Keep concurrency
 		// explicit so the three independent reads schedule together.
@@ -241,8 +305,12 @@ export const handleTestHistory = (
 			}));
 
 		const hasData = history.tests.length > 0 || flaky.length > 0 || persistent.length > 0;
+		const totalTests = history.totalTests ?? history.tests.length;
 		return {
 			project: input.project,
+			worktree,
+			totalTests,
+			truncated: totalTests > history.tests.length,
 			hasData,
 			history,
 			flaky,
@@ -261,7 +329,7 @@ export const handleTestHistory = (
  */
 export const testHistoryTool = Tool.make("test_history", {
 	description:
-		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) — omit all three only when you actually need the whole project's history.",
+		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) ; maxTests caps the number of tests (default 50, failing tests first; truncated says whether any were dropped). History defaults to the calling worktree (every checkout of a repository shares one database); worktree: 'all' reads every checkout, and each run carries the branch and worktree it came from.",
 	parameters: TestHistoryInput,
 	success: TestHistoryResult,
 	dependencies: [DataReader],
