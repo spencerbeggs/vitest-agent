@@ -26,19 +26,18 @@
 	},
 	"scripts": {
 		"build": "effected package build",
+		"catalog:check": "rolldown-pnpm-config sync lib/configs/pnpm-config.plugin.ts --check",
+		"catalog:sync": "rolldown-pnpm-config sync lib/configs/pnpm-config.plugin.ts",
 		"pnpm:export": "cd lib/configs && rolldown-pnpm-config export",
 		"pnpm:preview": "cd lib/configs && rolldown-pnpm-config preview",
 		"pnpm:up": "rolldown-pnpm-config upgrade lib/configs/pnpm-config.plugin.ts",
 		"types:check": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@effect/platform-node": "catalog:effected",
-		"@effected/changesets": "catalog:effected",
 		"@effected/plugin": "catalog:effected",
-		"@effected/workspaces": "catalog:effected",
 		"@types/node": "catalog:effected:build",
 		"effect": "catalog:effected",
-		"rolldown-pnpm-config": "^3.0.7",
+		"rolldown-pnpm-config": "^3.1.0",
 		"typescript": "catalog:effected:build"
 	},
 	"engines": {

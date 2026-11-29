@@ -1,5 +1,0 @@
----
-"ghost": patch
----
-
-A change.
