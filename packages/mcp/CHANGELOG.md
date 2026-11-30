@@ -1,5 +1,14 @@
 # @vitest-agent/mcp
 
+## 6.4.2
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/git | dependency | updated | 0.35.0 | 0.36.0 |
+| @vitest-agent/engine | dependency | updated | 3.6.0 | 4.0.0 |
+
 ## 6.4.1
 
 ### Dependencies
