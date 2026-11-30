@@ -7,11 +7,11 @@ import {
 } from "@effected/workspaces";
 import { ProjectIdentityNotResolvableError, ProjectIdentitySourceError } from "@vitest-agent/sdk";
 import { Effect, Layer, Path, PlatformError } from "effect";
-import { ChildProcessSpawner } from "effect/process";
 import { describe, expect, it } from "vitest";
 import { ConfigLive } from "../src/layers/ConfigLive.js";
 import { ProjectIdentityLive, ProjectIdentityTest } from "../src/layers/ProjectIdentityLive.js";
 import { ProjectIdentity } from "../src/services/ProjectIdentity.js";
+import { noGitSpawner } from "./utils/no-git-spawner.js";
 
 describe("ProjectIdentityTest layer", () => {
 	it("returns the configured ResolvedIdentity from resolve()", async () => {
@@ -77,34 +77,6 @@ describe("ProjectIdentityTest layer", () => {
 	});
 });
 
-/**
- * A spawner double standing in for a machine with no `git` on `PATH`: every
- * spawn fails with `NotFound`, which `ProjectIdentityLive` reads as "no git
- * remote". Every other method throws rather than answering: the layer's
- * `Git` only ever calls `spawn`, and a silent default would hide it if
- * anything else were reached.
- */
-const unstubbed = (method: string) => (): never => {
-	throw new Error(`ChildProcessSpawner double: ${method}() is not stubbed`);
-};
-
-const noGitRemoteSpawner = Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, {
-	spawn: () =>
-		Effect.fail(
-			PlatformError.systemError({
-				_tag: "NotFound",
-				module: "ChildProcess",
-				method: "spawn",
-				pathOrDescriptor: "git",
-			}),
-		),
-	exitCode: unstubbed("exitCode"),
-	streamString: unstubbed("streamString"),
-	streamLines: unstubbed("streamLines"),
-	lines: unstubbed("lines"),
-	string: unstubbed("string"),
-});
-
 const rootOf = (name: string, workspaceRoot: string) =>
 	new WorkspacePackage({
 		name,
@@ -154,7 +126,12 @@ const discovery = WorkspaceDiscovery.layerTest({
  */
 const live = ProjectIdentityLive.pipe(
 	Layer.provide(
-		Layer.mergeAll(platform, discovery, noGitRemoteSpawner, ConfigLive(APP_A).pipe(Layer.provide(platform))),
+		Layer.mergeAll(
+			platform,
+			discovery,
+			noGitSpawner,
+			ConfigLive(APP_A).pipe(Layer.provide(Layer.merge(platform, noGitSpawner))),
+		),
 	),
 );
 
@@ -203,7 +180,9 @@ const scenario = (
 					: Effect.fail(new WorkspaceRootNotFoundError({ searchPath: directory, markers: [] })),
 		});
 	const layer = ProjectIdentityLive.pipe(
-		Layer.provide(Layer.mergeAll(fs, disco, noGitRemoteSpawner, ConfigLive(APP).pipe(Layer.provide(fs)))),
+		Layer.provide(
+			Layer.mergeAll(fs, disco, noGitSpawner, ConfigLive(APP).pipe(Layer.provide(Layer.merge(fs, noGitSpawner)))),
+		),
 	);
 	return Effect.gen(function* () {
 		const id = yield* ProjectIdentity;

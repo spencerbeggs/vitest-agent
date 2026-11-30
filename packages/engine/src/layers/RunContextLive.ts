@@ -1,5 +1,6 @@
 import { Git } from "@effected/git";
-import { Effect, Layer, Option } from "effect";
+import type { FileSystem, Path } from "effect";
+import { Effect, Layer } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { AgentContext, RunContext, RunContextService } from "../services/RunContext.js";
 import { probeHostMetadataFromEnv } from "../utils/host-metadata.js";
@@ -10,30 +11,40 @@ type GitService = (typeof Git)["Service"];
 const orNull = <A, E>(effect: Effect.Effect<A, E>): Effect.Effect<A | null> =>
 	effect.pipe(Effect.orElseSucceed(() => null));
 
-// `Git.currentBranch` answers `Option.none` on a detached HEAD (the kit's
-// documented contract); 2.x persisted the literal "HEAD" in `git_branch` /
-// `start_git_branch`, so that literal is kept for existing rows to compare.
+// A detached HEAD has no `WorkTreeState.branch`; 2.x persisted the literal
+// "HEAD" in `git_branch` / `start_git_branch`, so that literal is kept for
+// existing rows to compare.
 const DETACHED_HEAD = "HEAD";
 
-const branchOf = (git: GitService, cwd: string): Effect.Effect<string | null> =>
-	orNull(git.currentBranch(cwd).pipe(Effect.map(Option.getOrElse(() => DETACHED_HEAD))));
+interface GitReading {
+	readonly branch: string | null;
+	readonly sha: string | null;
+	readonly dirty: boolean | null;
+	readonly upstream: string | null;
+}
 
-const shaOf = (git: GitService, cwd: string): Effect.Effect<string | null> => orNull(git.revParse(cwd, "HEAD"));
+const NO_READING: GitReading = { branch: null, sha: null, dirty: null, upstream: null };
+
+// One `git status --porcelain=v2 --branch` (`Git.workTreeState`) answers the
+// branch, `HEAD`, the upstream and whether anything changed. Untracked files
+// are read in `normal` mode, as the former bare `git status --porcelain`
+// was. A deleted upstream reads `gone: true` and still records its name. An
+// unborn branch has no `head`, so it records no sha and, as the former
+// `git rev-parse --abbrev-ref HEAD` failure did, no branch either.
+const readingOf = (git: GitService, cwd: string): Effect.Effect<GitReading> =>
+	git.workTreeState(cwd).pipe(
+		Effect.map(
+			(state): GitReading => ({
+				branch: state.head === undefined ? null : (state.branch ?? DETACHED_HEAD),
+				sha: state.head ?? null,
+				dirty: state.staged || state.unstaged || state.conflicted || state.untracked,
+				upstream: state.upstream?.name ?? null,
+			}),
+		),
+		Effect.orElseSucceed(() => NO_READING),
+	);
 
 const toplevelOf = (git: GitService, cwd: string): Effect.Effect<string | null> => orNull(git.repoRoot(cwd));
-
-// `normal` matches the former bare `git status --porcelain` on the one axis
-// this reads (any entry at all), and is cheaper than `all` on a large
-// untracked tree.
-const dirtyOf = (git: GitService, cwd: string): Effect.Effect<boolean | null> =>
-	orNull(git.status(cwd, { untrackedFiles: "normal" }).pipe(Effect.map((entries) => entries.length > 0)));
-
-// `git rev-parse --abbrev-ref @{upstream}`'s name, byte for byte. `None`
-// (detached HEAD, unborn branch, no upstream) is `null`. A deleted upstream
-// is `Some({ gone: true })` and records its name, where the former spawn
-// failed and recorded `null`.
-const upstreamOf = (git: GitService, cwd: string): Effect.Effect<string | null> =>
-	orNull(git.upstream(cwd).pipe(Effect.map((upstream) => Option.getOrNull(Option.map(upstream, (u) => u.name)))));
 
 const captureRunContextEffect = (
 	cwd: string,
@@ -41,19 +52,16 @@ const captureRunContextEffect = (
 	env: Record<string, string | undefined>,
 ): Effect.Effect<RunContext> =>
 	Effect.gen(function* () {
-		const gitBranch = yield* branchOf(git, cwd);
-		const gitCommitSha = yield* shaOf(git, cwd);
-		const gitDirty = yield* dirtyOf(git, cwd);
-		const gitUpstream = yield* upstreamOf(git, cwd);
+		const reading = yield* readingOf(git, cwd);
 		const gitWorktreeDir = yield* toplevelOf(git, cwd);
 
 		const host = probeHostMetadataFromEnv(env);
 
 		return new RunContext({
-			gitBranch,
-			gitCommitSha,
-			gitDirty,
-			gitUpstream,
+			gitBranch: reading.branch,
+			gitCommitSha: reading.sha,
+			gitDirty: reading.dirty,
+			gitUpstream: reading.upstream,
 			gitWorktreeDir,
 			hostSource: host.source,
 			hostValue: host.value,
@@ -63,9 +71,10 @@ const captureRunContextEffect = (
 
 const captureAgentContextEffect = (cwd: string, git: GitService): Effect.Effect<AgentContext> =>
 	Effect.gen(function* () {
+		const reading = yield* readingOf(git, cwd);
 		return new AgentContext({
-			startGitBranch: yield* branchOf(git, cwd),
-			startGitCommitSha: yield* shaOf(git, cwd),
+			startGitBranch: reading.branch,
+			startGitCommitSha: reading.sha,
 			startWorktreeDir: yield* toplevelOf(git, cwd),
 		});
 	});
@@ -82,7 +91,7 @@ const captureAgentContextEffect = (cwd: string, git: GitService): Effect.Effect<
  */
 export const RunContextLive = (
 	env: Record<string, string | undefined>,
-): Layer.Layer<RunContextService, never, ChildProcessSpawner.ChildProcessSpawner> =>
+): Layer.Layer<RunContextService, never, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path> =>
 	Layer.effect(
 		RunContextService,
 		Effect.gen(function* () {

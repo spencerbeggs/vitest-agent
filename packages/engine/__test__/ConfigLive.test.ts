@@ -3,8 +3,9 @@ import { MemoryFileSystem } from "@effected/memfs";
 import { VitestAgentConfig } from "@vitest-agent/sdk";
 import { Effect, Layer, Path } from "effect";
 import { describe, expect, it } from "vitest";
-import { ConfigLive } from "../src/layers/ConfigLive.js";
+import { ConfigFileLive, ConfigLive } from "../src/layers/ConfigLive.js";
 import { VitestAgentConfigFile } from "../src/services/Config.js";
+import { noGitSpawner } from "./utils/no-git-spawner.js";
 
 const WORKSPACE_DIR = "/workspace";
 
@@ -32,7 +33,9 @@ const loadConfig = (seed: Record<string, string>) =>
 		}).pipe(
 			Effect.provide(
 				ConfigLive(WORKSPACE_DIR).pipe(
-					Layer.provide(Layer.mergeAll(MemoryFileSystem.layerWith({ ...WORKSPACE_MARKER, ...seed }), Path.layer)),
+					Layer.provide(
+						Layer.mergeAll(MemoryFileSystem.layerWith({ ...WORKSPACE_MARKER, ...seed }), Path.layer, noGitSpawner),
+					),
 				),
 			),
 		),
@@ -68,14 +71,14 @@ describe("ConfigLive", () => {
 		// find a file; the config sits ABOVE the repository root git answers.
 		const PROJECT = "/outer/repo/pkg";
 		const ABOVE_REPO = { "/outer/vitest-agent.config.toml": 'projectKey = "leaked"\n' };
-		const loadFrom = (seed: Record<string, string>, git: Layer.Layer<never> | Layer.Layer<Git>) =>
+		const loadFrom = (seed: Record<string, string>, git: Layer.Layer<Git>) =>
 			Effect.runPromise(
 				Effect.gen(function* () {
 					const config = yield* VitestAgentConfigFile;
 					return yield* config.loadOrDefault(new VitestAgentConfig({}));
 				}).pipe(
 					Effect.provide(
-						ConfigLive(PROJECT).pipe(
+						ConfigFileLive(PROJECT).pipe(
 							Layer.provide(Layer.mergeAll(MemoryFileSystem.layerWith(seed), Path.layer)),
 							Layer.provide(git),
 						),
@@ -102,8 +105,28 @@ describe("ConfigLive", () => {
 			const notARepo = Git.layerTest({ repoRoot: (cwd) => Effect.fail(NotARepositoryError.make({ cwd })) });
 			const seed = { ...ABOVE_REPO, "/outer/repo/pkg/index.ts": "" };
 			expect((await loadFrom(seed, notARepo)).projectKey).toBe("leaked");
-			// No Git and no spawner in context: no ceiling, as before.
-			expect((await loadFrom(seed, Layer.empty)).projectKey).toBe("leaked");
 		});
+	});
+
+	it("walks to the filesystem root when git is not on PATH", async () => {
+		const result = await Effect.runPromise(
+			Effect.gen(function* () {
+				const config = yield* VitestAgentConfigFile;
+				return yield* config.loadOrDefault(new VitestAgentConfig({}));
+			}).pipe(
+				Effect.provide(
+					ConfigLive("/outer/repo/pkg").pipe(
+						Layer.provide(
+							Layer.mergeAll(
+								MemoryFileSystem.layerWith({ "/outer/vitest-agent.config.toml": 'projectKey = "leaked"\n' }),
+								Path.layer,
+								noGitSpawner,
+							),
+						),
+					),
+				),
+			),
+		);
+		expect(result.projectKey).toBe("leaked");
 	});
 });
