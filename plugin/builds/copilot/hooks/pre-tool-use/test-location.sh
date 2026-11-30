@@ -60,6 +60,18 @@ case "$(basename "$file_path")" in
 	;;
 esac
 
+# Only the creation of a new test file can be denied; every other call gets
+# advice as context. On a host that shows no PreToolUse context the advice
+# cannot be delivered, so skip the CLI call there.
+creates_file=0
+if [ "$tool_name" = "Write" ] && [ ! -e "$file_path" ]; then
+	creates_file=1
+fi
+if [ "$creates_file" -eq 0 ] && ! hook_supports context; then
+	hook_noop
+	exit 0
+fi
+
 # Resolve the CLI through the shared helper: VITEST_AGENT_CLI_CMD overrides
 # (tests, or anyone with the bin on PATH directly), then the project's own
 # node_modules/.bin/vitest-agent, then `vitest-agent` on PATH.
@@ -88,9 +100,9 @@ fi
 
 suggested=$(printf '%s' "$verdict_json" | jq -r '.suggestedPath // ""' 2>/dev/null || echo "")
 
-if [ "$tool_name" = "Write" ] && [ ! -e "$file_path" ]; then
+if [ "$creates_file" -eq 1 ]; then
 	hook_deny "$(printf '%s is not a valid test location — Vitest will never collect it.\n\nUnder the default discovery layout, tests are collected only under a workspace src/ or __test__/ directory. Write it to %s instead.\n\nIf your project uses a custom DiscoverStrategy this check does not understand, set VITEST_AGENT_TEST_LOCATION_HOOK=off to disable this check.' "$file_path" "$suggested")"
 	exit 0
 fi
 
-hook_context "$(printf 'Note: %s sits outside the discoverable test layout, so Vitest does not collect it and it never runs.\n\nUnder the default discovery layout, tests are collected only under a workspace src/ or __test__/ directory. The corresponding valid location is %s.' "$file_path" "$suggested")"
+hook_context "$(printf '<test_location_note>\n%s sits outside the discoverable test layout, so Vitest does not collect it and it never runs.\n\nUnder the default discovery layout, tests are collected only under a workspace src/ or __test__/ directory. The corresponding valid location is %s.\n</test_location_note>' "$file_path" "$suggested")"

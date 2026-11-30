@@ -88,7 +88,7 @@
 				]
 			},
 			{
-				"matcher": "mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior|tdd_artifact_record)",
+				"matcher": "mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior)",
 				"hooks": [
 					{
 						"type": "command",
@@ -157,6 +157,7 @@
 							"bash",
 							"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use/bash.sh"
 						],
+						"if": "Bash(*test*)",
 						"timeout": 5
 					}
 				]
@@ -174,6 +175,7 @@
 							"bash",
 							"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/test-run.sh"
 						],
+						"if": "Bash(*est*)",
 						"timeout": 10
 					}
 				]
@@ -189,6 +191,7 @@
 							"bash",
 							"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/git-commit.sh"
 						],
+						"if": "Bash(*git *)",
 						"timeout": 10
 					}
 				]
@@ -202,8 +205,95 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh"
+							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"--if=Bash(*npm*)"
 						],
+						"if": "Bash(*npm*)",
+						"timeout": 5
+					}
+				]
+			},
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "env",
+						"args": [
+							"PLUGINFINITY_EVENT=PostToolUse",
+							"bash",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"--if=Bash(*yarn*)"
+						],
+						"if": "Bash(*yarn*)",
+						"timeout": 5
+					}
+				]
+			},
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "env",
+						"args": [
+							"PLUGINFINITY_EVENT=PostToolUse",
+							"bash",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"--if=Bash(*bun*)"
+						],
+						"if": "Bash(*bun*)",
+						"timeout": 5
+					}
+				]
+			},
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "env",
+						"args": [
+							"PLUGINFINITY_EVENT=PostToolUse",
+							"bash",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"--if=Bash(*npx*)"
+						],
+						"if": "Bash(*npx*)",
+						"timeout": 5
+					}
+				]
+			},
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "env",
+						"args": [
+							"PLUGINFINITY_EVENT=PostToolUse",
+							"bash",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"--if=Bash(*corepack*)"
+						],
+						"if": "Bash(*corepack*)",
+						"timeout": 5
+					}
+				]
+			},
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "env",
+						"args": [
+							"PLUGINFINITY_EVENT=PostToolUse",
+							"bash",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"--if=Bash(*git*)"
+						],
+						"if": "Bash(*git*)",
 						"timeout": 5
 					}
 				]

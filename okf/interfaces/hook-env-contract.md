@@ -32,10 +32,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T19:07:02Z
+  at: 2026-11-29T22:29:10Z
 x-okfit-integrity:
   generated:
-    body: 61697f70c56d2df8
+    body: 8facd3574318f5a3
 ---
 
 # Agent plugin hook environment contract
@@ -174,6 +174,29 @@ at `SubagentStart`. The bridge is a per-dispatch state file:
   `active-subagents/<chat_id>/` directory, so a file orphaned by a crashed
   stop hook does not accumulate[^end-record-worker-sh].
 
+## Other per-session state in the plugin data directory
+
+`va_state_dir` is the host's plugin data directory (`CLAUDE_PLUGIN_DATA`,
+else `COPILOT_PLUGIN_DATA`), else
+`${XDG_STATE_HOME:-~/.local/state}/vitest-agent`; it is never the plugin
+root.[^common-sh] Besides `active-subagents/`, hooks keep three kinds of
+per-session state there, each keyed by `chat_id`:
+
+| Path | Written by | Meaning |
+| --- | --- | --- |
+| `lockfile/<chat_id>` | `va_lockfile_state`, from `session/start.sh` and `lockfile/check.sh` | The lockfile fingerprint the session's MCP server started with |
+| `notes/<chat_id>/<name>` | `va_note_marker` | A note that repeats was already sent this session. `post-tool-use/test-run.sh` uses the name `test-failure-guidance` |
+| `calls/<chat_id>/<name>-<tool_use_id>/` | `va_claim_call` | One tool call was claimed by the script `<name>`. `lockfile/check.sh` claims as `lockfile-check`, because its `PostToolUse` entry is registered once per `if` rule on Claude Code |
+
+A claim is an atomic `mkdir`: the first run of a script for one tool call
+succeeds and a second run finds the directory and stands down. Each
+helper refuses a `chat_id` that cannot name a file (empty, containing `/`
+or `..`, `.`, or a control character), and `va_claim_call` treats the
+`tool_use_id` the same way. A refusal or an unwritable directory fails
+toward acting: the note is sent again and every run proceeds.
+`session/end-record-worker.sh` removes all three for the closing
+session.[^end-record-worker-sh]
+
 ## Operator overrides a hook does not export
 
 These `VITEST_*` variables are read by the family's binaries but never
@@ -218,6 +241,8 @@ written by a hook; a human (or a hook author debugging) sets them:
   except `delete`, which `mcp.sh` always leaves to the prompt.
 - A `SubagentStart` state file exists for the life of its dispatch and is
   removed by session end at the latest.
+- A note marker or a tool-call claim lasts until session end, and its
+  absence never blocks a hook from acting.
 
 See [Decision 82](../decisions/82-session-values-through-pluginfinity-session-env.md)
 and [Decision D18](../decisions/d18-per-instance-identity-from-claude-plugin-data-and-session-id.md)

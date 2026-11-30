@@ -1,7 +1,7 @@
 ---
 type: Limitation
 title: Copilot sessions carry no agent attribution
-description: Under GitHub Copilot the SessionStart hook registers no agent, because Copilot sends no transcript_path and HostKind has no copilot value, so the session ids stay unset; the TDD-scoped hooks key on agent_type, which is unmeasured on Copilot and may never fire.
+description: Under GitHub Copilot the SessionStart hook registers no agent, because Copilot sends no transcript_path and HostKind has no copilot value, so the session ids stay unset; the TDD-scoped hooks key on agent_type, which is unmeasured on Copilot, so the tdd-task agent does not ship there.
 x-okfit-bounds: ../interfaces/hook-env-contract.md
 status: draft
 tags:
@@ -9,7 +9,7 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-11-29T22:29:10Z
 sources:
   - id: session-start-sh
     resource: ../../plugin/hooks/session/start.sh
@@ -21,7 +21,7 @@ sources:
     resource: https://github.com/spencerbeggs/vitest-agent/pull/585
 x-okfit-integrity:
   generated:
-    body: 9e54f485c84e8307
+    body: 4fbf9a1c088a3b7b
 ---
 
 # Copilot sessions carry no agent attribution
@@ -32,10 +32,12 @@ The trigger is any GitHub Copilot session with the `plugin/builds/copilot`
 plugin loaded. The recording hooks still write session and turn rows, but
 no `agents` row is created for the main agent. `VITEST_AGENT_CHAT_ID`,
 `_CONVERSATION_ID`, `_MAIN_AGENT_ID`, and `_AGENT_ID` stay unset for the
-whole session, so runs, artifacts, and TDD rows carry no agent id. Inside
-a `tdd-task` dispatch, the evidence-recording and restriction hooks may
-not fire at all. The TDD phase gates then deny transitions for missing
-evidence.
+whole session, so runs and turns carry no agent id. The `tdd-task` agent
+and the `tdd` and `tdd-cycle` skills do not ship to Copilot (`targets: {
+copilot: false }`), because the evidence-recording and restriction hooks
+could not be relied on to fire inside a dispatch there, and the TDD phase
+gates would then deny transitions for missing evidence. The TDD-scoped
+hooks still ship and stay silent.
 
 ## Cause
 

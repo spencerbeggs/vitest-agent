@@ -9,7 +9,7 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-09-29T20:39:41Z
+  at: 2026-11-29T22:13:54Z
 sources:
   - id: cli-agent-register-agent
     resource: ../../packages/cli/src/commands/agent.ts
@@ -20,13 +20,15 @@ verified:
     at: 2026-09-29T00:00:00Z
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
+  - by: human:spencer
+    at: 2026-11-29T22:13:54Z
 x-okfit-integrity:
   generated:
-    body: a1c9d4bcdff139f6
+    body: 864a6b0ae174c5b8
   verified:
     by: human:spencer
-    at: 2026-10-27T15:50:37Z
-    content: feb1a03196d472cd
+    at: 2026-11-29T22:13:54Z
+    content: 32b99b8c13ba233a
 ---
 
 # Sidecar CLI over mcp_tool Hooks
@@ -81,7 +83,12 @@ Node cold-start is an acceptable cost for `SessionStart` and
 unacceptable for `PreToolUse` Bash interception, which fires on every
 Bash tool call — that hot path is deliberately routed around the CLI
 sidecar entirely by the three-layer bash prefilter and native SEA binary
-from Decision 42, rather than by making the sidecar itself faster. The
-sidecar pattern generalizes: any future hook that needs a computed value
+from Decision 42, rather than by making the sidecar itself faster. That
+was the state when this choice was made. On Claude Code the hook entry now
+carries a `Bash(*test*)` `if` rule, so the host starts the hook only for a
+command containing `test`; Copilot still starts it on every Bash call, and
+the script's own filter is unchanged (see the `if` prefilter block in [the
+agent plugin module](../modules/claude-code-plugin.md#hook-architecture)).
+The sidecar pattern generalizes: any future hook that needs a computed value
 an `mcp_tool` substitution cannot express reaches for the same `agent`
 namespace rather than a new communication mechanism.

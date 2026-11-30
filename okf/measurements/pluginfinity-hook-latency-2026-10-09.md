@@ -15,10 +15,10 @@ sources:
     resource: https://github.com/spencerbeggs/vitest-agent/pull/585
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-11-29T22:29:10Z
 x-okfit-integrity:
   generated:
-    body: df95e00913635034
+    body: 02e9d58929e2d0be
 ---
 
 # pluginfinity hook latency, 2026-10-09
@@ -57,6 +57,12 @@ harness table. The earlier [sidecar hook latency
 measurement](sidecar-hook-latency.md) recorded only ratios. Both gates
 fail. About 50 ms of every hook's cost is library load, paid before the
 hook body runs. A Bash call fires three hooks.
+
+The per-call hook count changed after this date: on Claude Code an `if`
+prefilter now keeps the host from starting this hook for a command with
+no `test` in it. See the `if` prefilter block in [the agent plugin
+module](../modules/claude-code-plugin.md#hook-architecture). The numbers
+above are not re-measured.
 
 ## What this ruled in and out
 

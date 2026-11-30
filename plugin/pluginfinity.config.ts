@@ -22,18 +22,73 @@ const mcpPreToolUse = (withMatcher: boolean): HookEntries =>
 		{ matcher: `${MCP_TOOL}.*`, script: "hooks/pre-tool-use/mcp.sh", timeout: 5 },
 		{ matcher: `${MCP_TOOL}(run_tests|test_history)`, script: "hooks/pre-tool-use/mcp-run-tests.sh", timeout: 5 },
 		{
-			matcher: `${MCP_TOOL}(tdd_goal|tdd_behavior|tdd_artifact_record)`,
+			matcher: `${MCP_TOOL}(tdd_goal|tdd_behavior)`,
 			script: "hooks/pre-tool-use/tdd-restricted.sh",
 			timeout: 5,
 		},
 	].map(({ matcher, ...entry }) => (withMatcher ? { matcher, ...entry } : entry));
 
-const preToolUse = (withMcpMatchers: boolean): HookEntries => [
-	...mcpPreToolUse(withMcpMatchers),
+/**
+ * Claude Code `if` rules for the Bash hooks that act on few commands. A rule
+ * is checked in-process, so a Bash call that matches none of a script's rules
+ * spawns no process for it. Each list is a SUPERSET of what the script itself
+ * accepts: the script keeps its own filter, and `if` only saves the spawn.
+ * `__test__/hook-if.bats` holds each list against its script's filter.
+ *
+ * A rule is one pattern, with no alternation, so the lists are substrings
+ * every accepted command must contain:
+ *
+ * - `bash.sh` (SIDECAR_PREFILTER_RE): every alternative names `vitest` or a
+ *   `test` script, and both contain "test".
+ * - `test-run.sh` (va_is_vitest_cmd): `vitest`, `jest`, or a `test` script.
+ *   All three contain "est", which one rule covers where "test" and "jest"
+ *   would take two entries and could run the script twice for one call.
+ * - `git-commit.sh`: the script wants the substring "git commit" or
+ *   "git push", so "git " followed by anything.
+ * - `lockfile/check.sh` (va_is_install_cmd): a package manager or git. No one
+ *   substring covers them, so it takes one entry per name ("npm" covers pnpm,
+ *   "bun" covers bunx). A call such as `pnpm install && git pull` matches two
+ *   entries; the script claims the tool call (va_claim_call) so only one of
+ *   the runs acts.
+ *
+ * Copilot has no `if`: it gets each script once, unfiltered.
+ */
+const BASH_IF = {
+	sidecar: ["Bash(*test*)"],
+	testRun: ["Bash(*est*)"],
+	gitCommit: ["Bash(*git *)"],
+	lockfile: ["Bash(*npm*)", "Bash(*yarn*)", "Bash(*bun*)", "Bash(*npx*)", "Bash(*corepack*)", "Bash(*git*)"],
+} as const;
+
+/**
+ * One entry per rule where the host has `if`, else the entry once.
+ *
+ * A script with several rules gets the rule as a trailing argument too (the
+ * script ignores it). Without it the entries would differ only in `if`, and
+ * a host that drops identical handlers before it evaluates `if` would keep
+ * one rule and never run the script for the others.
+ */
+const onlyIf = (filtered: boolean, rules: readonly string[], entry: HookEntries[number]): HookEntries =>
+	filtered
+		? rules.map((rule) => ({ ...entry, if: rule, ...(rules.length > 1 ? { args: [`--if=${rule}`] } : {}) }))
+		: [entry];
+
+/** `claude` has `if` and plugin MCP matchers; Copilot has neither. */
+const preToolUse = (claude: boolean): HookEntries => [
+	...mcpPreToolUse(claude),
 	{ script: "hooks/pre-tool-use/record.sh", timeout: 5 },
 	{ matcher: "Bash|Edit|Write|MultiEdit", script: "hooks/pre-tool-use/bash-tdd.sh", timeout: 5 },
 	{ matcher: "Read|Write|Edit|MultiEdit", script: "hooks/pre-tool-use/test-location.sh", timeout: 10 },
-	{ matcher: "Bash", script: "hooks/pre-tool-use/bash.sh", timeout: 5 },
+	...onlyIf(claude, BASH_IF.sidecar, { matcher: "Bash", script: "hooks/pre-tool-use/bash.sh", timeout: 5 }),
+];
+
+const postToolUse = (claude: boolean): HookEntries => [
+	...onlyIf(claude, BASH_IF.testRun, { matcher: "Bash", script: "hooks/post-tool-use/test-run.sh", timeout: 10 }),
+	...onlyIf(claude, BASH_IF.gitCommit, { matcher: "Bash", script: "hooks/post-tool-use/git-commit.sh", timeout: 10 }),
+	...onlyIf(claude, BASH_IF.lockfile, { matcher: "Bash", script: "hooks/lockfile/check.sh", timeout: 5 }),
+	{ script: "hooks/post-tool-use/record.sh", timeout: 10 },
+	{ script: "hooks/post-tool-use/tdd-artifact.sh", timeout: 10 },
+	{ script: "hooks/post-tool-use/test-quality.sh", timeout: 10 },
 ];
 
 export default defineConfig({
@@ -83,14 +138,7 @@ export default defineConfig({
 			{ script: "hooks/lockfile/check.sh", timeout: 5 },
 		],
 		PreToolUse: preToolUse(true),
-		PostToolUse: [
-			{ matcher: "Bash", script: "hooks/post-tool-use/test-run.sh", timeout: 10 },
-			{ matcher: "Bash", script: "hooks/post-tool-use/git-commit.sh", timeout: 10 },
-			{ matcher: "Bash", script: "hooks/lockfile/check.sh", timeout: 5 },
-			{ script: "hooks/post-tool-use/record.sh", timeout: 10 },
-			{ script: "hooks/post-tool-use/tdd-artifact.sh", timeout: 10 },
-			{ script: "hooks/post-tool-use/test-quality.sh", timeout: 10 },
-		],
+		PostToolUse: postToolUse(true),
 		SessionEnd: [{ script: "hooks/session/end-record.sh", timeout: 10 }],
 		Stop: [{ script: "hooks/stop/record.sh", timeout: 10 }],
 		PreCompact: [{ script: "hooks/pre-compact/record.sh", timeout: 5 }],
@@ -106,6 +154,6 @@ export default defineConfig({
 	},
 	claude: true,
 	copilot: {
-		hooks: { PreToolUse: preToolUse(false) },
+		hooks: { PreToolUse: preToolUse(false), PostToolUse: postToolUse(false) },
 	},
 });
