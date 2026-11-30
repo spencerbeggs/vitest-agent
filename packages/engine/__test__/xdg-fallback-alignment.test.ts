@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import { PathResolutionLive } from "../src/layers/PathResolutionLive.js";
 import { resolveHookPaths } from "../src/programs/hook-paths.js";
 import { resolveDataPath } from "../src/utils/resolve-data-path.js";
+import { noGitSpawner } from "./utils/no-git-spawner.js";
 
 const home = "/home/user";
 const cwd = "/work/project";
@@ -32,7 +33,7 @@ describe("XDG fallback alignment", () => {
 		});
 		// The volume virtualizes the filesystem, not the platform: pin linux so
 		// `AppDirs` takes the XDG branch on every host.
-		const Platform = Layer.merge(layer, Layer.succeed(CurrentPlatform, "linux"));
+		const Platform = Layer.mergeAll(layer, Layer.succeed(CurrentPlatform, "linux"), noGitSpawner);
 		const EnvLive = ConfigProvider.layer(ConfigProvider.fromEnvRecord(env));
 		const Deps = PathResolutionLive(cwd).pipe(Layer.provide(EnvLive), Layer.provideMerge(Platform));
 

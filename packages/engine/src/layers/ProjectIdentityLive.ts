@@ -5,6 +5,7 @@ import { WorkspaceDiscovery } from "@effected/workspaces";
 import { AppDirs } from "@effected/xdg";
 import type { ProjectIdentityCandidate, ProjectIdentityError } from "@vitest-agent/sdk";
 import { ProjectIdentityNotResolvableError, ProjectIdentitySourceError, VitestAgentConfig } from "@vitest-agent/sdk";
+import type { Path } from "effect";
 import { Effect, FileSystem, Layer, Option, Result } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { VitestAgentConfigFile } from "../services/Config.js";
@@ -94,6 +95,7 @@ const readPackageRepoUrl = (
  */
 export type CandidateContext =
 	| FileSystem.FileSystem
+	| Path.Path
 	| WorkspaceDiscovery
 	| VitestAgentConfigFile
 	| ChildProcessSpawner.ChildProcessSpawner;
