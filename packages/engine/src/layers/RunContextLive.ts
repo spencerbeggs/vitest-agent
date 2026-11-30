@@ -1,6 +1,6 @@
 import { Git } from "@effected/git";
 import type { FileSystem, Path } from "effect";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { AgentContext, RunContext, RunContextService } from "../services/RunContext.js";
 import { probeHostMetadataFromEnv } from "../utils/host-metadata.js";
@@ -69,12 +69,15 @@ const captureRunContextEffect = (
 		});
 	});
 
+// Agent context records only the branch, sha and toplevel, and runs on the
+// SessionStart / SubagentStart hook path, so it keeps the cheap `rev-parse`
+// reads rather than paying for `workTreeState`'s full status walk.
+// `currentBranch` fails on an unborn branch, which records `null` as before.
 const captureAgentContextEffect = (cwd: string, git: GitService): Effect.Effect<AgentContext> =>
 	Effect.gen(function* () {
-		const reading = yield* readingOf(git, cwd);
 		return new AgentContext({
-			startGitBranch: reading.branch,
-			startGitCommitSha: reading.sha,
+			startGitBranch: yield* orNull(git.currentBranch(cwd).pipe(Effect.map(Option.getOrElse(() => DETACHED_HEAD)))),
+			startGitCommitSha: yield* orNull(git.revParse(cwd, "HEAD")),
 			startWorktreeDir: yield* toplevelOf(git, cwd),
 		});
 	});

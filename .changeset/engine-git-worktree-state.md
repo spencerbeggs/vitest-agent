@@ -12,4 +12,4 @@ Ported the engine to `@effected/git` 0.36, whose `Git.layer` resolves `FileSyste
 
 ## Performance
 
-`RunContextLive` now reads the branch, `HEAD`, the upstream and whether the work tree is dirty from one `Git.workTreeState` call (`git status --porcelain=v2 --branch`), where it used to make four separate git reads. The recorded values are unchanged: a detached `HEAD` still records `HEAD`, an unborn branch records no branch and no sha, and a deleted upstream still records its name.
+`RunContextLive`'s `captureRunContext` now reads the branch, `HEAD`, the upstream and whether the work tree is dirty from one `Git.workTreeState` call (`git status --porcelain=v2 --branch`), where it used to make four separate git reads. `captureAgentContext`, which records no dirty flag or upstream, keeps its cheap `rev-parse` reads. The recorded values are unchanged: a detached `HEAD` still records `HEAD`, an unborn branch records no branch and no sha, and a deleted upstream still records its name.
