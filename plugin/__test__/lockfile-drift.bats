@@ -256,7 +256,10 @@ _assert_warned() { # <target> <event>
 @test "the generated hooks files register the check on PostToolUse Bash and UserPromptSubmit on both hosts" {
 	local claude="$PLUGIN_DIR/builds/claude/hooks/hooks.json"
 	local copilot="$PLUGIN_DIR/builds/copilot/com.github.copilot/hooks/hooks.json"
-	[ "$(jq -r '[.hooks.PostToolUse[] | select(.hooks[0] | tostring | contains("lockfile/check.sh")) | .matcher] | join(",")' "$claude")" = Bash ]
+	[ "$(jq -r '[.hooks.PostToolUse[] | select(.hooks[0] | tostring | contains("lockfile/check.sh")) | .matcher] | unique | join(",")' "$claude")" = Bash ]
+	# One Claude Code entry per `if` rule (hook-if.bats holds the rules to the script).
+	[ "$(jq -r '[.hooks.PostToolUse[] | select(.hooks[0] | tostring | contains("lockfile/check.sh")) | .hooks[0].if] | length' "$claude")" = 6 ]
+	[ "$(jq -r '[.hooks.UserPromptSubmit[] | .hooks[0] | select(has("if"))] | length' "$claude")" = 0 ]
 	[ "$(jq -r '[.hooks.UserPromptSubmit[] | select(.hooks[0] | tostring | contains("lockfile/check.sh"))] | length' "$claude")" = 1 ]
 	[ "$(jq -r '[.hooks.PostToolUse[] | select(.bash | contains("lockfile/check.sh")) | .matcher] | join(",")' "$copilot")" = Bash ]
 	[ "$(jq -r '[.hooks.UserPromptSubmit[] | select(.bash | contains("lockfile/check.sh"))] | length' "$copilot")" = 1 ]

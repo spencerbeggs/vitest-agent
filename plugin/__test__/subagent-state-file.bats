@@ -60,7 +60,7 @@ _write_pair() {
 	for t in "${VA_TARGETS[@]}"; do
 		rm -rf "$STATE_DIR"
 		_start "$t"
-		assert_hook_noop
+		assert_hook_exit 0
 		f=$(_state_file)
 		[ -f "$f" ]
 		run jq empty "$f"
@@ -78,7 +78,7 @@ _write_pair() {
 	for t in "${VA_TARGETS[@]}"; do
 		rm -rf "$STATE_DIR"
 		va_hook "$t" hooks/subagent/start-tdd.sh "$(va_fx subagent-start-tdd.json "{\"session_id\":\"$CHAT_ID\"}")"
-		assert_hook_noop
+		assert_hook_exit 0
 		[ -z "$(_state_file)" ]
 	done
 }
@@ -167,5 +167,56 @@ _write_pair() {
 		touch "$(va_project)/keep-me.json"
 		_stop "$t"
 		[ -f "$(va_project)/keep-me.json" ]
+	done
+}
+
+# --- 5. start delivers the session ids to the agent ---------------------------
+
+@test "start-tdd.sh answers with a <tdd_session> block carrying chatId and a runId" {
+	local ctx run_id
+	for t in "${VA_TARGETS[@]}"; do
+		rm -rf "$STATE_DIR"
+		_start "$t"
+		assert_hook_exit 0
+		ctx=$(va_context "$t")
+		[[ "$ctx" == "<tdd_session>"*"</tdd_session>" ]]
+		[[ "$ctx" == *"chatId: $CHAT_ID"* ]]
+		run_id=$(printf '%s\n' "$ctx" | sed -n 's/^runId: //p')
+		[[ "$run_id" =~ ^[0-9]+-[0-9]+$ ]]
+		# The runId is the dispatch's own id: the state file is named for it.
+		[ -f "$STATE_DIR/$run_id.json" ]
+		[ "$(jq -r .syntheticKey "$STATE_DIR/$run_id.json")" = "$CHAT_ID-subagent-$run_id" ]
+	done
+}
+
+@test "start-tdd.sh still delivers the block when the CLI cannot be resolved" {
+	local bare="$BATS_TEST_TMPDIR/bare-bin" tool
+	mkdir -p "$bare"
+	for tool in bash jq cat mktemp rm date mkdir basename dirname grep sed env head sort tr wc; do
+		ln -sf "$(command -v "$tool")" "$bare/$tool"
+	done
+	for t in "${VA_TARGETS[@]}"; do
+		run_hook "$t" hooks/subagent/start-tdd.sh "$(va_fx subagent-start-tdd.json "{\"session_id\":\"$CHAT_ID\"}")" PATH="$bare"
+		assert_hook_exit 0
+		[[ "$(va_context "$t")" == *"chatId: $CHAT_ID"* ]]
+	done
+}
+
+@test "start-tdd.sh fails open with no block when the session id is empty" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" hooks/subagent/start-tdd.sh "$(va_fx subagent-start-tdd.json '{"session_id":""}')" --session-env "$SEED"
+		assert_hook_noop
+		[ "$(va_argv_count)" -eq 0 ]
+	done
+}
+
+@test "start-tdd.sh sends no block to an agent that is not tdd-task" {
+	# Built with jq: bash 3.2 brace-expands a {...,...} literal inside "$(...)".
+	local o
+	o=$(jq -nc --arg s "$CHAT_ID" '{session_id: $s, agent_type: "general-purpose"}')
+	for t in "${VA_TARGETS[@]}"; do
+		va_hook "$t" hooks/subagent/start-tdd.sh "$(va_fx subagent-start-tdd.json "$o")" --session-env "$SEED"
+		assert_hook_noop
 	done
 }

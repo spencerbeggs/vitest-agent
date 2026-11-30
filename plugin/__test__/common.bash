@@ -17,13 +17,17 @@ va_project() { _pf_project_dir; }
 
 # va_fx <fixture> [overrides-json]: render __test__/fixtures/<fixture> with its
 # __PROJECT__ placeholder set to the test project, merge the overrides, and
-# print the path of the rendered copy.
+# print the path of the rendered copy. A fixture's tool_use_id gets a unique
+# suffix per rendering, as every real tool call has its own id (a hook that
+# claims a call with va_claim_call acts once per id); an override sets it
+# exactly.
 va_fx() {
 	local name=$1 overrides=${2:-} out
 	[ -n "$overrides" ] || overrides='{}'
 	out="$BATS_TEST_TMPDIR/fx-${name%.json}-$RANDOM.json"
 	sed "s|__PROJECT__|$(va_project)|g" "$BATS_TEST_DIRNAME/fixtures/$name" |
-		jq --argjson o "$overrides" '. + $o' >"$out"
+		jq --argjson o "$overrides" --arg n "$RANDOM$RANDOM" \
+			'(if has("tool_use_id") then .tool_use_id += "-" + $n else . end) + $o' >"$out"
 	printf '%s\n' "$out"
 }
 

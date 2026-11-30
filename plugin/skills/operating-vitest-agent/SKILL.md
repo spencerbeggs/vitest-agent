@@ -1,25 +1,31 @@
 ---
 name: operating-vitest-agent
-description: How to drive the vitest-agent MCP tools correctly — the non-obvious operational facts (run_tests scoping and timeout, worktrees and the shared database, narrowing test_history, why subset runs "fail" coverage, the consoleLeaks signal, the VITEST_AGENT_CONSOLE escape hatch, auto-recovered attribution) that otherwise cost trial-and-error.
-when_to_use: |
-  Load when operating a project through the vitest-agent MCP tools. Trigger phrases: "run the tests via run_tests", "run_tests filter", "how do I scope a run", "why does my single-file run fail coverage", "coverage threshold on a subset run", "consoleLeaks", "stray console output in tests", "VITEST_AGENT_CONSOLE", "how do I run one test file with vitest-agent", "run_tests return shape", "no-match result", "which tests classified as flaky", "run_tests timeout", "full suite times out", "worktree", "projectRoot", "test_history too large". Also load at the start of an agent session driving a vitest-agent project, before the first run_tests call.
-model: sonnet
-effort: medium
+description: >-
+  Use when driving a project through the vitest-agent MCP tools: scoping `run_tests`, a run that times out, a git
+  worktree, a subset run and coverage thresholds, `consoleLeaks`, narrowing `test_history`, diagnosing a failing or
+  flaky test, or raising coverage.
 ---
 
 # Operating vitest-agent as an Agent
 
-Read this first when you are an agent driving a project that uses
-`@vitest-agent/*`. It front-loads the handful of facts that otherwise cost
-trial-and-error. For the full `run_tests` reference (scoping, return shape,
-coverage-in-subset, the `consoleLeaks` signal), see
-[references/running-tests.md](references/running-tests.md).
+Read this first when you drive a project that uses `@vitest-agent/*`. The body holds the facts that otherwise cost trial and error. Read a page from the table when its moment arrives.
+
+## Which page to read
+
+| When you are | Read |
+| :-- | :-- |
+| Scoping a run, reading the return shape, or asking why a subset run skipped coverage thresholds or what `consoleLeaks` means | [Running tests](references/running-tests.md) |
+| Diagnosing a failing, flaky or persistent test | [Debugging a failure](references/debugging.md) |
+| Raising coverage, targeting uncovered lines, or closing the gap to a threshold | [Improving coverage](references/coverage-improvement.md) |
+| Reading the console-mode matrix as prose | <https://vitest-agent.dev/guide/console-modes> |
 
 ## The facts that save the most time
 
-1. **Run tests with `run_tests`, not Bash `vitest`.** `run_tests` persists
-   results, classifications, coverage, and history and fires the post-tool-use
-   hooks. Shelling out to `vitest` bypasses all of that.
+1. **Run tests with `run_tests`.** It returns the structured result, and every
+   query tool then reads the same run. Use Bash only for a `bats` suite, or
+   for a Vitest flag that `run_tests` does not have, such as `--coverage`. A
+   Bash `vitest` run is still recorded when the project's config loads
+   `AgentPlugin`.
 2. **`run_tests` has no `filter` parameter.** Scope with `project` (the Vitest
    project name), `files` (globs), or `tags`. An unknown key like `filter` is
    rejected with an error naming the offending key and the accepted params —
@@ -50,35 +56,31 @@ coverage-in-subset, the `consoleLeaks` signal), see
    stored runs, which buries the one test you care about. Pass
    `testName: "<fullName>"` for one test or `modulePath` for one file. `limit`
    trims runs per test (at most 10 are stored), not the number of tests.
-6. **Subset runs no longer "fail" coverage thresholds (issue #160).** A
-   scoped call (`files`, `project`, or `tags` supplied) is detected as
-   partial and the plugin's reporter neutralizes Vitest's native
-   `coverage.thresholds` check for that run before it can flip the exit
-   code — thresholds compared against the whole-project denominator are
-   meaningless against a subset of files. The `ok` result carries
-   `scopedNote` (also folded into the text summary) explaining that
-   thresholds were skipped and how many of the project's test files
-   actually ran; the persisted `test_runs.scoped` flag and
-   `report.coverage.scoped` reflect the same signal. Full (unfiltered)
-   runs are unaffected — thresholds still enforce and baselines still
-   ratchet. The `--coverage.enabled=false` workaround is no longer
-   needed for this purpose.
-7. **Concurrent Vitest runs no longer clobber each other's coverage
-   temp files (issue #194).** Two runs sharing `coverage.reportsDirectory`
-   used to `rm -rf` each other's `coverage/.tmp` mid-run — the v8
-   provider's `clean: true` default — producing an unhandled rejection or
-   a silent exit-0 with no summary. `run_tests` was always isolated (each
-   call gets its own `mkdtemp` directory); `AgentPlugin`'s plain-CLI path
-   (`vitest run` from the terminal or a script) now isolates too, for the
-   `agent` executor only — a human's `./coverage` output and CI's
-   configured directory are never relocated. Two env vars tune it:
-   `VITEST_AGENT_COVERAGE_DIR_ISOLATION=off|0|false` opts out entirely
-   (back to the shared, collision-prone directory); `VITEST_AGENT_COVERAGE_DIR=<path>`
-   pins an explicit directory verbatim (no mkdtemp, no cleanup) so an
-   orchestrator running several agents can point each one at a directory
-   it collects afterward. Persistence (`file_coverage`, coverage
-   thresholds/trends) is unaffected either way — it reads the in-memory
-   istanbul `CoverageMap`, never the on-disk report.
+6. **A subset run skips coverage thresholds.** A call scoped with `files`,
+   `project`, `tags` or `lastFailed` is a partial run. Thresholds measured
+   against the whole project mean nothing for a subset, so the reporter turns
+   off Vitest's `coverage.thresholds` check for that run.
+   - The `ok` result's `scopedNote` says thresholds were skipped and how many
+     of the project's test files ran.
+   - `report.coverage.scoped` and the stored `test_runs.scoped` flag carry the
+     same signal.
+   - A full, unfiltered run still enforces thresholds and still ratchets
+     baselines.
+   - Do not pass `--coverage.enabled=false` to avoid a threshold failure on a
+     subset run.
+7. **Concurrent runs each get their own coverage directory.** Every
+   `run_tests` call writes coverage to its own temporary directory. A plain
+   `vitest run` does the same for the `agent` executor only: a human's
+   `./coverage` output and CI's configured directory are never moved.
+   - `VITEST_AGENT_COVERAGE_DIR_ISOLATION=off|0|false` turns isolation off.
+     Two runs then share `coverage.reportsDirectory` and can delete each
+     other's `coverage/.tmp` mid-run.
+   - `VITEST_AGENT_COVERAGE_DIR=<path>` pins one directory as given, with no
+     temporary directory and no cleanup. An orchestrator running several
+     agents can point each at a directory it collects afterwards.
+   - Stored coverage (`file_coverage`, thresholds, trends) is the same either
+     way. It is read from the in-memory coverage map, never from the report
+     on disk.
 8. **Stray `console.*` is surfaced by `run_tests` as a signal, not raw logs.**
    The `ok` result's `report.consoleLeaks` field lists writes by file with
    counts, optional per-test attribution, and a truncated sample. `total` /
@@ -92,10 +94,17 @@ coverage-in-subset, the `consoleLeaks` signal), see
    `VITEST_AGENT_CONSOLE=passthrough pnpm test`. Details in
    [references/running-tests.md](references/running-tests.md).
 9. **Session attribution is recovered for you.** The SessionStart hook writes
-   the `VITEST_AGENT_*` identity into the environment and the engine recovers it —
-   you never set those vars by hand. Beyond identity, the behavioral knobs are
-   `VITEST_REPORTER_LOG_LEVEL`, `VITEST_REPORTER_LOG_FILE`, `NO_COLOR`, and
-   the `VITEST_AGENT_CONSOLE` output override documented below.
+   the `VITEST_AGENT_*` identity variables and the server reads them. Never
+   set them by hand. The variables you might set are:
+   - `VITEST_REPORTER_LOG_LEVEL` and `VITEST_REPORTER_LOG_FILE`, for the
+     diagnostic logger, which is separate from the console reporter.
+   - `NO_COLOR`, which turns off ANSI color in rendered output.
+   - `VITEST_AGENT_CONSOLE=<mode>`, which overrides the console mode on a CLI
+     `vitest` run. [Running tests](references/running-tests.md) lists the
+     modes each executor accepts.
+   - `console.log` inside a test is swallowed in every mode but
+     `passthrough`. **To read a value out of a probe test, use an assertion
+     (`expect(...)`), not `console.log`.**
 10. **Stale counts mean tests were not re-run**, not a warm cache. Discovery
    re-walks per Vitest run; the MCP serves counts from the database.
 11. **Some "leaks" are guardrail tests** that assert on their own output. Do not
@@ -118,16 +127,13 @@ coverage-in-subset, the `consoleLeaks` signal), see
   says so explicitly: *"0 tests collected. A zero-test run usually means
   a wrong working directory, a filter that matched nothing, or a
   load-time error — verify before trusting it."*
-- Suite/hook errors (an `afterAll` throw) and load-time collection
-  failures now fail the `AgentReport`: `failedFiles` is non-empty and
-  `reason` coerces to `"failed"` even when every individual `it` block
-  passed. A green summary with a non-empty `failedFiles` means the
-  report predates this fix — rerun on a current build.
-- Each project's `test_runs.reason` is now derived from that project's
-  own report, not the whole-process outcome — one failing project no
-  longer marks every project in a `triage_brief` as failed.
-  `"interrupted"` still passes straight through as a global outcome (a
-  killed run is killed for everyone).
+- A suite or hook error, such as an `afterAll` throw, fails the report, and
+  so does a file that fails to load. `failedFiles` is then non-empty and
+  `reason` is `"failed"`, even when every `it` block passed.
+- Each project's `test_runs.reason` comes from that project's own report.
+  One failing project does not mark the others failed in a `triage_brief`.
+  `"interrupted"` is the exception: a killed run is interrupted for every
+  project.
 - If stderr shows `vitest-agent: persistence failed — results above
   were rendered but NOT recorded: <error>`, the rendered output you're
   looking at is real but nothing reached SQLite for that run —
@@ -140,40 +146,3 @@ coverage-in-subset, the `consoleLeaks` signal), see
   (`vitest run … | tail` reports tail's exit code, always 0). Use
   `run_tests`' structured return, or the JSON reporter's `outputFile`,
   for machine-readable results.
-
-## Environment, briefly
-
-You do not configure vitest-agent through environment variables. The
-`VITEST_AGENT_*` vars (chat id, conversation id, agent ids, project dir,
-sidecar bin) are attribution plumbing written by the Claude Code plugin's
-SessionStart hook and recovered automatically. The vars you might set:
-
-- `VITEST_REPORTER_LOG_LEVEL` / `VITEST_REPORTER_LOG_FILE` — diagnostic
-  logger (separate from the console reporter).
-- `NO_COLOR` — disables ANSI color in rendered output.
-- `VITEST_AGENT_CONSOLE=<value>` — overrides the resolved console mode for
-  the active executor on a CLI `vitest` run. Console output inside tests
-  is swallowed by design; this is the escape hatch to see it raw when
-  investigating a file flagged by `report.consoleLeaks`. The accepted
-  values are per-executor-slot literal unions (verbatim from
-  `packages/sdk/src/schemas/Common.ts`):
-  - `human` executor: `passthrough` | `silent` | `stream` | `agent`
-  - `agent` executor: `passthrough` | `silent` | `agent`
-  - `ci` executor: `passthrough` | `silent` | `ci-annotations`
-
-  A value invalid for the active executor's slot warns to stderr
-  (`[vitest-agent:plugin] ignoring invalid VITEST_AGENT_CONSOLE="…" for
-  <executor> executor` — `packages/plugin/src/plugin.ts`) and is ignored;
-  the plugin falls back to that slot's normal default. This only changes
-  what gets *printed* — `console.log` inside a test is still swallowed by
-  design in every mode except `passthrough`, so **assertions
-  (`expect(...)`), not `console.log`, are the reliable way to read a
-  value out of a probe test.**
-
-## Where to go next
-
-| You want to… | Read |
-| --- | --- |
-| Scope a run, read the return shape, understand coverage-in-subset | [references/running-tests.md](references/running-tests.md) |
-| Read the full console-mode matrix (human prose) | <https://vitest-agent.dev/guide/console-modes> |
-| The human-facing version of this page | <https://vitest-agent.dev/guide/operating-as-an-agent> |

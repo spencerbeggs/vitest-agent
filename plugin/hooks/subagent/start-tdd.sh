@@ -7,6 +7,15 @@
 # parent sessions row exists with agent_kind='subagent' and the parent's
 # session id linked, registers the subagent in the agent taxonomy, and writes a
 # per-dispatch state file SubagentStop pairs against.
+#
+# It answers with a <tdd_session> block as context, which the host puts in the
+# subagent's context: the chatId and runId the agent passes to
+# tdd_task({ action: "start" }). The chatId is this payload's session_id, the
+# same id the PostToolUse hooks record the subagent's artifacts under, so the
+# task and its evidence cannot land in different sessions. The runId is this
+# dispatch's own id (the synthetic session key's suffix); the server keys a
+# task on (session, runId), so a retried start in one dispatch is one task.
+# No chat_id means no block: the agent then falls back to its launch prompt.
 
 set -euo pipefail
 
@@ -34,10 +43,19 @@ fi
 # synthetic per-dispatch key by appending a timestamp+PID suffix. Artifacts
 # still resolve via the real chat_id (written by PostToolUse hooks), but this
 # row lets session_list(agentKind:'subagent') confirm the dispatch fired.
-subagent_session_key="${chat_id}-subagent-$(date +%s)-$$"
+run_id="$(date +%s)-$$"
+subagent_session_key="${chat_id}-subagent-${run_id}"
+
+# The block the agent reads. It is built from the payload alone, so it goes
+# out even when the CLI is missing and nothing below can be recorded.
+tdd_session="<tdd_session>
+chatId: ${chat_id}
+runId: ${run_id}
+Pass both to tdd_task (action: start) exactly as written. They bind this run to the session whose hooks record its test runs and edits.
+</tdd_session>"
 
 cli=$(va_cli "$cwd") || {
-	hook_noop
+	hook_context "$tdd_session"
 	exit 0
 }
 
@@ -144,4 +162,4 @@ if [ -n "$subagent_agent_id" ]; then
 	esac
 fi
 
-hook_noop
+hook_context "$tdd_session"

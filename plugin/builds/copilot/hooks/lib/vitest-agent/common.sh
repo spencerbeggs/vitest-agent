@@ -14,6 +14,12 @@
 #   va_lockfile_state <id>  the per-session file that fingerprint is kept in
 #   va_lockfile_mtime <dir> when the fingerprinted lockfile last changed
 #   va_is_install_cmd <cmd> does a shell command (re)write a lockfile?
+#   va_test_run_segments <cmd>  the test-run segments of a shell command
+#   va_is_test_run_cmd <cmd>    does a shell command run tests (Vitest or bats)?
+#   va_is_vitest_cmd <cmd>      ... through Vitest, Jest or a `test` script?
+#   va_is_bats_cmd <cmd>        ... through bats?
+#   va_note_marker <name> <id>  the per-session marker of a once-only note
+#   va_claim_call <name>        is this the first run of <name> for this tool call?
 #
 # Sourcing it also anchors VITEST_AGENT_PROJECT_DIR (see below) and unsets
 # every empty session-env name, so a CLI the hook spawns sees "unset" rather
@@ -23,6 +29,10 @@
 # Usage, from hooks/<event>/<name>.sh:
 #   . "$(dirname "$0")/../lib/pluginfinity/hook.sh"
 #   . "$(dirname "$0")/../lib/vitest-agent/common.sh"
+
+# The quote-aware command scanner (va_scan_command, va_command_stages).
+# shellcheck source=/dev/null
+. "${BASH_SOURCE[0]%/*}/shell-scan.sh"
 
 # --- session env: empty means unset ----------------------------------------
 # The declared names (pluginfinity.config.ts `env.vars`). A value nobody has
@@ -210,6 +220,379 @@ va_is_install_cmd() {
 	pm="(^|[^[:alnum:]_./-])(pnpm|npm|yarn|bun|bunx|npx|corepack)${flags}[[:space:]]+(install|i|ci|add|update|up|upgrade|remove|rm|uninstall|un|dedupe|link|unlink|import|prune|patch-commit)([[:space:]]|\$)"
 	git="(^|[^[:alnum:]_./-])git${flags}[[:space:]]+(checkout|switch|pull|merge|rebase|reset|stash|cherry-pick|revert|worktree)([[:space:]]|\$)"
 	[[ "$cmd" =~ $pm ]] || [[ "$cmd" =~ $git ]]
+}
+
+# --- test-run detection ------------------------------------------------------
+# The one definition of "this shell command runs tests". Three hooks ask it:
+# pre-tool-use/bash-tdd.sh (which flags to refuse), post-tool-use/test-run.sh
+# (which run to attribute) and post-tool-use/tdd-artifact.sh (which exit code
+# is phase evidence). A substring match is wrong for all three: `git add
+# packages/a/vitest.config.ts` and `cd ~/vitest-agent && git status` name
+# vitest without running it, and recording a passed run for them forges
+# evidence.
+#
+# A command is split into its simple commands by va_command_stages
+# (shell-scan.sh), which follows the shell's quoting, and each one is read as
+# words. `git commit -m "x; vitest run"` is one command, `git`.
+#
+# A segment is a test run when its command word, after the assignments and
+# wrappers _va_command_words drops (`CI=1`, `env`, `time`, `sudo`, `timeout`,
+# `sh -c '…'` and the rest), is:
+#   - `vitest` or `jest`, bare or by path (`./node_modules/.bin/vitest`);
+#   - `bats` with a non-flag argument after it (so `bats --version` is not one);
+#   - a package manager (npx, pnpx, pnpm, npm, yarn, bun, bunx), then optional
+#     flags (_va_skip_flags knows which take a value under which manager), an
+#     optional `exec` / `run` / `x` / `dlx` / `run-script`, more
+#     optional flags, and then one of the above or a script named `test`,
+#     `test:<anything>`, or (npm, pnpm, yarn, bun only) anything containing
+#     `bats` (issue #360). `pnpm run testdata:gen` is not a test run.
+
+# Print the words of one segment from its real command word on, on one line,
+# or return 1 when nothing is left. It drops what stands in front of the
+# command and changes nothing about what runs:
+#   - quotes, parentheses, braces and backticks, so `(vitest run)` and the
+#     words of a quoted argument read as plain words;
+#   - `VAR=value` assignments and shell keywords (`if`, `then`, `do`, `!`);
+#   - wrappers, with their own flags and arguments: env, time, exec, command,
+#     builtin, nohup, noglob, setsid, corepack, cross-env, caffeinate, stdbuf,
+#     ionice, sudo, doas, nice, timeout and xargs.
+# A `sh -c '…'` string is not handled here: va_command_stages (shell-scan.sh)
+# scans it into commands of its own before this is asked.
+# `command -v <name>` looks a command up and runs nothing, so it returns 1.
+# The snapshot guard in pre-tool-use/bash-tdd.sh reads the command word the
+# same way, so a wrapper can hide neither a test run nor a writer.
+_va_command_words() {
+	local seg="$1" word
+	local -a w=()
+	local i=0 n
+	# tr, not ${seg//[…]/ }: bash 3.2 takes seconds to substitute a bracket
+	# pattern through a few kilobytes, and a quoted commit message is one
+	# long segment.
+	# A quoted assignment value is one word to the shell
+	# (`NODE_OPTIONS='--a --b' vitest run`), so collapse it before the quotes
+	# go: split on its spaces, the value's second half reads as the command.
+	local quoted="(^|[[:space:]])([A-Za-z_][A-Za-z0-9_]*=)('[^']*'|\"[^\"]*\")" guard=0
+	case "$seg" in
+	*=\'* | *=\"*)
+		while [ "$guard" -lt 32 ] && [[ "$seg" =~ $quoted ]]; do
+			seg=${seg/"${BASH_REMATCH[0]}"/"${BASH_REMATCH[1]}${BASH_REMATCH[2]}_"}
+			guard=$((guard + 1))
+		done
+		;;
+	esac
+	seg=$(printf '%s' "$seg" | tr "'\"\`(){}" '       ')
+	read -r -a w <<<"$seg" || true
+	n=${#w[@]}
+	while [ "$i" -lt "$n" ]; do
+		word=${w[$i]}
+		case "$word" in
+		[A-Za-z_]*=*)
+			case "${word%%=*}" in
+			*[!A-Za-z0-9_]*) ;;
+			*)
+				i=$((i + 1))
+				continue
+				;;
+			esac
+			;;
+		esac
+		case "${word##*/}" in
+		if | then | else | elif | do | while | until | '!')
+			i=$((i + 1))
+			;;
+		command)
+			case "${w[$((i + 1))]:-}" in -v | -V) return 1 ;; esac
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ] && [ "${w[$i]#-}" != "${w[$i]}" ]; do i=$((i + 1)); done
+			;;
+		time | exec | builtin | nohup | noglob | setsid | corepack | cross-env | caffeinate | stdbuf | ionice)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ] && [ "${w[$i]#-}" != "${w[$i]}" ]; do i=$((i + 1)); done
+			;;
+		env)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-u | --unset | -C | --chdir | -S | --split-string) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		sudo | doas)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-u | -g | -h | -p | -C | -D | -r | -t | -U | -T) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		nice)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-n | --adjustment) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		timeout | gtimeout)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-s | --signal | -k | --kill-after) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			# The duration.
+			i=$((i + 1))
+			;;
+		xargs | gxargs)
+			i=$((i + 1))
+			while [ "$i" -lt "$n" ]; do
+				case "${w[$i]}" in
+				-n | -I | -P | -L | -d | -E | -s | -a | -J | -R | -S) i=$((i + 2)) ;;
+				-*) i=$((i + 1)) ;;
+				*) break ;;
+				esac
+			done
+			;;
+		*) break ;;
+		esac
+	done
+	[ "$i" -lt "$n" ] || return 1
+	printf '%s\n' "${w[*]:$i}"
+}
+
+# Print "<kind>" (vitest or bats) for one segment, or return 1.
+_va_segment_kind() {
+	local -a w=()
+	local i=0 n words base pm target
+	words=$(_va_command_words "$1") || return 1
+	read -r -a w <<<"$words" || true
+	n=${#w[@]}
+	[ "$n" -gt 0 ] || return 1
+	base=${w[0]##*/}
+	case "$base" in
+	vitest | jest)
+		printf 'vitest\n'
+		return 0
+		;;
+	bats)
+		_va_has_operand 1 || return 1
+		printf 'bats\n'
+		return 0
+		;;
+	npx | pnpx | pnpm | npm | yarn | bun | bunx) pm=$base ;;
+	*) return 1 ;;
+	esac
+	i=1
+	_va_skip_flags
+	# Yarn names a workspace with a verb, not a flag: `yarn workspace <name>
+	# test`, `yarn workspaces foreach [flags] run test`.
+	if [ "$pm" = yarn ]; then
+		case "${w[$i]:-}" in
+		workspace)
+			i=$((i + 2))
+			_va_skip_flags
+			;;
+		workspaces)
+			if [ "${w[$((i + 1))]:-}" = foreach ]; then
+				i=$((i + 2))
+				pm=yarn-foreach
+				_va_skip_flags
+				pm=yarn
+			fi
+			;;
+		esac
+	fi
+	case "${w[$i]:-}" in
+	exec | run | x | dlx | run-script)
+		i=$((i + 1))
+		_va_skip_flags
+		;;
+	esac
+	target=${w[$i]:-}
+	case "${target##*/}" in
+	vitest | jest) printf 'vitest\n' ;;
+	bats)
+		_va_has_operand "$((i + 1))" || return 1
+		printf 'bats\n'
+		;;
+	*bats*)
+		case "$pm" in npm | pnpm | yarn | bun) printf 'bats\n' ;; *) return 1 ;; esac
+		;;
+	test | test:*) printf 'vitest\n' ;;
+	*) return 1 ;;
+	esac
+}
+
+# Succeed when a word at or after index $1 of the caller's word list $w is not
+# a flag: `bats --recursive __test__` names a path to run, `bats --version`
+# names none.
+_va_has_operand() {
+	local j=$1
+	while [ "$j" -lt "$n" ]; do
+		case "${w[$j]}" in -*) ;; *) return 0 ;; esac
+		j=$((j + 1))
+	done
+	return 1
+}
+
+# Advance $i (the caller's, with its word list $w, count $n and package
+# manager $pm) past package-manager flags. A flag that takes a separate value
+# is skipped with its value, so `pnpm --filter test build` is not read as
+# `pnpm test`. Which flags take one depends on the manager: `-w` names a
+# workspace under npm (`npm -w <name> test`) and is the bare
+# `--workspace-root` under pnpm (`pnpm -w test`), so one shared list would
+# either hide `pnpm -w vitest run -u` or read npm's workspace name as the
+# script. A flag written `--name=value` is one word under every manager.
+#
+#   pnpm, pnpx  --filter --filter-prod -F -C --dir --prefix --package
+#               --reporter --loglevel --workspace-concurrency
+#   npm, npx    -w --workspace --prefix -p --package --loglevel --cache
+#               --userconfig
+#   yarn        --cwd
+#   yarn workspaces foreach  --include --exclude --from -j --jobs
+#   bun, bunx   --cwd --filter -F --env-file -c --config -p --package
+_va_skip_flags() {
+	local two=" "
+	case "$pm" in
+	pnpm | pnpx) two=" --filter --filter-prod -F -C --dir --prefix --package --reporter --loglevel --workspace-concurrency " ;;
+	npm | npx) two=" -w --workspace --prefix -p --package --loglevel --cache --userconfig " ;;
+	yarn) two=" --cwd " ;;
+	yarn-foreach) two=" --include --exclude --from -j --jobs " ;;
+	bun | bunx) two=" --cwd --filter -F --env-file -c --config -p --package " ;;
+	esac
+	while [ "$i" -lt "$n" ]; do
+		case "${w[$i]}" in
+		--)
+			i=$((i + 1))
+			return 0
+			;;
+		-*)
+			case "$two" in
+			*" ${w[$i]} "*) i=$((i + 2)) ;;
+			*) i=$((i + 1)) ;;
+			esac
+			;;
+		*) return 0 ;;
+		esac
+	done
+}
+
+# Print one line per test-run segment of <command>, as "<kind><TAB><segment>".
+# Prints nothing when the command runs no tests. The command is split by
+# va_command_stages (shell-scan.sh), which honours quotes: a runner named
+# inside a single-quoted string or a quoted heredoc body is text, and one
+# inside `$(…)` is a run.
+#
+# When the command cannot be parsed (a quote or a substitution never closes)
+# the last line is "unparsed<TAB>". Each consumer picks its own direction:
+#   - evidence (va_is_test_run_cmd, va_is_vitest_cmd, va_is_bats_cmd, used by
+#     post-tool-use/tdd-artifact.sh and test-run.sh): not a run. A recorded
+#     passing run for a command nobody could read would be forged evidence.
+#   - the flag guard (pre-tool-use/bash-tdd.sh): also reads
+#     va_test_run_segments_loose, which splits at every separator whatever
+#     the quoting, so a forbidden flag cannot hide behind a broken quote.
+va_test_run_segments() {
+	local line text kind
+	while IFS= read -r line || [ -n "$line" ]; do
+		case "$line" in
+		ok) continue ;;
+		unparsed)
+			printf 'unparsed\t\n'
+			continue
+			;;
+		esac
+		text=${line#*"	"}
+		if kind=$(_va_segment_kind "$text"); then
+			printf '%s\t%s\n' "$kind" "$text"
+		fi
+	done <<<"$(va_command_stages "$1")"
+}
+
+# The same, split at every `$(`, backtick, `&`, `|`, `;` and newline with no
+# regard for quoting. It reads text as commands, so it is for a guard that
+# must fail closed on a command the scanner could not parse, never for
+# evidence.
+va_test_run_segments_loose() {
+	local cmd="$1" seg kind
+	cmd=${cmd//\$\(/$'\n'}
+	cmd=${cmd//\`/$'\n'}
+	cmd=${cmd//[&|;]/$'\n'}
+	while IFS= read -r seg || [ -n "$seg" ]; do
+		if kind=$(_va_segment_kind "$seg"); then
+			printf '%s\t%s\n' "$kind" "$seg"
+		fi
+	done <<<"$cmd"
+}
+
+# No pipe into grep here: under `set -o pipefail` a reader that exits early can
+# fail the pipeline and turn a match into a miss.
+_va_has_segment_kind() {
+	local segments
+	segments=$(va_test_run_segments "$2")
+	case "
+$segments" in
+	*"
+unparsed	"*) return 1 ;;
+	esac
+	case "
+$segments" in
+	*"
+$1	"*) return 0 ;;
+	esac
+	return 1
+}
+
+va_is_vitest_cmd() { _va_has_segment_kind vitest "$1"; }
+va_is_bats_cmd() { _va_has_segment_kind bats "$1"; }
+va_is_test_run_cmd() { va_is_vitest_cmd "$1" || va_is_bats_cmd "$1"; }
+
+# --- once-per-session notes --------------------------------------------------
+# Print the marker file recording that note <name> was sent in session
+# <chat_id>, or return 1 for an id that cannot name a file. A hook that
+# repeats one note sends it once and then stays silent: an agent discounts a
+# line it has seen five times. session/end-record-worker.sh removes the
+# markers.
+va_note_marker() {
+	local name="$1" chat_id="$2"
+	case "$chat_id" in
+	"" | */* | *..* | . | *[[:cntrl:]]*) return 1 ;;
+	esac
+	printf '%s/notes/%s/%s\n' "$(va_state_dir)" "$chat_id" "$name"
+}
+
+# --- one run per tool call ---------------------------------------------------
+# A script registered under several `if` rules (pluginfinity.config.ts) may be
+# started once per matching rule for ONE tool call, in parallel. A script that
+# records or warns must act once, so it claims the call first:
+#
+#   va_claim_call lockfile-check || { hook_noop; exit 0; }
+#
+# The claim is an atomic mkdir keyed on the payload's tool_use_id, under the
+# plugin's data directory. It succeeds for the first run and fails for the
+# rest. With no tool_use_id, no session id or no writable directory there is
+# nothing to claim, and every run proceeds: acting twice is better than never.
+# session/end-record-worker.sh removes the session's claims.
+va_claim_call() {
+	local name="$1" chat_id call_id dir
+	call_id=$(hook_input tool_use_id)
+	chat_id=$(hook_input session_id)
+	case "$chat_id" in "" | */* | *..* | . | *[[:cntrl:]]*) return 0 ;; esac
+	case "$call_id" in "" | */* | *..* | . | *[[:cntrl:]]*) return 0 ;; esac
+	dir="$(va_state_dir)/calls/$chat_id"
+	mkdir -p "$dir" 2>/dev/null || return 0
+	if mkdir "$dir/$name-$call_id" 2>/dev/null; then
+		return 0
+	fi
+	[ -d "$dir/$name-$call_id" ] && return 1
+	return 0
 }
 
 # --- small helpers -----------------------------------------------------------

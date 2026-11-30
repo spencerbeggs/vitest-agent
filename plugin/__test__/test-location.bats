@@ -73,8 +73,12 @@ _run() {
 		_run claude "$tool" "$(jq -nc --arg p "$existing" '{file_path: $p}')"
 		[ "$(va_decision claude)" = none ]
 		[[ "$(va_context claude)" == *"default discovery layout"* ]]
+		[[ "$(va_context claude)" == "<test_location_note>"*"</test_location_note>" ]]
+		va_argv_reset
 		_run copilot "$tool" "$(jq -nc --arg p "$existing" '{file_path: $p}')"
 		assert_hook_noop
+		# The advice cannot be shown there, so the CLI is not asked.
+		[ "$(va_argv_count)" -eq 0 ]
 	done
 }
 

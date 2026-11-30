@@ -152,13 +152,53 @@ _assert_agent_namespace() {
 	done
 }
 
-@test "post-tool-use/test-run.sh adds failure guidance after a failed run" {
+@test "post-tool-use/test-run.sh adds failure guidance once per session where the MCP server sees the project" {
+	local fx other
+	fx=$(va_fx post-tool-use-bash-vitest.json '{"tool_response":{"exit_code":1}}')
+	va_hook claude hooks/post-tool-use/test-run.sh "$fx" --matcher Bash
+	[[ "$(va_context claude)" == *"<test_failure_guidance>"* ]]
+	[[ "$(va_context claude)" == *"once per session"* ]]
+	# The second failing run of the session is silent.
+	va_hook claude hooks/post-tool-use/test-run.sh "$fx" --matcher Bash
+	assert_hook_noop
+	# Another session gets its own note.
+	other=$(va_fx post-tool-use-bash-vitest.json '{"session_id":"another-session","tool_response":{"exit_code":1}}')
+	va_hook claude hooks/post-tool-use/test-run.sh "$other" --matcher Bash
+	[[ "$(va_context claude)" == *"<test_failure_guidance>"* ]]
+}
+
+@test "post-tool-use/test-run.sh sends no MCP guidance on Copilot, whose server cannot see the project" {
 	local fx
 	fx=$(va_fx post-tool-use-bash-vitest.json '{"tool_response":{"exit_code":1}}')
+	va_argv_reset
+	va_hook copilot hooks/post-tool-use/test-run.sh "$fx" --matcher Bash
+	assert_hook_noop
+	[[ "$(va_argv_grep 'agent record run-trigger')" == agent\ record\ run-trigger* ]]
+}
+
+@test "post-tool-use/test-run.sh ignores a command that only names vitest, and a bats run" {
+	local c fx
 	for t in "${VA_TARGETS[@]}"; do
-		va_hook "$t" hooks/post-tool-use/test-run.sh "$fx" --matcher Bash
-		[[ "$(va_context "$t")" == *"<test_failure_guidance>"* ]]
+		for c in 'git add packages/a/vitest.config.ts' 'ls node_modules/vitest' 'pnpm run testdata:gen' 'pnpm run test:bats' 'bats __test__/a.bats'; do
+			va_argv_reset
+			fx=$(va_fx post-tool-use-bash-vitest.json "$(jq -nc --arg c "$c" '{tool_input: {command: $c}, tool_response: {exit_code: 1}}')")
+			va_hook "$t" hooks/post-tool-use/test-run.sh "$fx" --matcher Bash
+			assert_hook_noop
+			[ "$(va_argv_count)" -eq 0 ] || {
+				echo "$t recorded a run for: $c" >&2
+				return 1
+			}
+		done
 	done
+}
+
+@test "session end removes the once-only note markers" {
+	local fx marker="$BATS_TEST_TMPDIR/data/notes/test-session-id-bats-001/test-failure-guidance"
+	fx=$(va_fx post-tool-use-bash-vitest.json '{"tool_response":{"exit_code":1}}')
+	va_hook claude hooks/post-tool-use/test-run.sh "$fx" --matcher Bash
+	[ -e "$marker" ]
+	va_hook claude hooks/session/end-record.sh "$(va_fx session-end.json '{"reason":"clear"}')"
+	[ ! -e "$marker" ]
 }
 
 @test "post-tool-use/git-commit.sh calls 'agent record run-workspace-changes' after git commit" {
@@ -181,7 +221,8 @@ _assert_agent_namespace() {
 	for t in "${VA_TARGETS[@]}"; do
 		va_argv_reset
 		va_hook "$t" hooks/subagent/start-tdd.sh "$(va_fx subagent-start-tdd.json)" --session-env "$seed"
-		assert_hook_noop
+		assert_hook_exit 0
+		[[ "$(va_context "$t")" == *"chatId: test-session-id-bats-001"* ]]
 		[[ "$(va_argv_grep 'agent record session-start')" == agent\ record\ session-start* ]]
 		[[ "$(va_argv_grep 'agent register-agent')" == *"--parent-agent-id fake-main-agent-uuid-001"* ]]
 		_assert_agent_namespace
@@ -219,12 +260,28 @@ _assert_agent_namespace() {
 	done
 }
 
-@test "session/start.sh injects the orientation context on both hosts" {
-	for t in "${VA_TARGETS[@]}"; do
-		va_hook "$t" hooks/session/start.sh "$(va_fx session-start.json)"
-		[[ "$(va_context "$t")" == *"<vitest_agent_reporter>"* ]]
-		[[ "$(va_context "$t")" == *"test-session-id-bats-001"* ]]
-	done
+@test "session/start.sh injects the orientation context on Claude Code, as one tier-2 block" {
+	va_hook claude hooks/session/start.sh "$(va_fx session-start.json)"
+	[[ "$(va_context claude)" == "<important>"* ]]
+	[[ "$(va_context claude)" == *"<vitest_agent_reporter>"* ]]
+	[[ "$(va_context claude)" == *"<vitest_agent_operating_facts>"* ]]
+	[[ "$(va_context claude)" == *"test-session-id-bats-001"* ]]
+	[[ "$(va_context claude)" == *'Run tests with `run_tests`'* ]]
+	[[ "$(va_context claude)" != *"EXTREMELY_IMPORTANT"* ]]
+	[[ "$(va_context claude)" != *"<vitest_prompts>"* ]]
+	[[ "$(va_context claude)" != *"set_current_session_id"* ]]
+	[[ "$(va_context claude)" != *"threshold downgrades"* ]]
+}
+
+@test "session/start.sh tells Copilot the MCP tools cannot see the project, and still records the session" {
+	va_argv_reset
+	va_hook copilot hooks/session/start.sh "$(va_fx session-start.json)"
+	[[ "$(va_context copilot)" == "<vitest_agent_reporter>"* ]]
+	[[ "$(va_context copilot)" == *"cannot see this project"* ]]
+	[[ "$(va_context copilot)" == *"through the shell"* ]]
+	[[ "$(va_context copilot)" != *"run_tests"* ]]
+	[[ "$(va_context copilot)" != *"tdd-task"* ]]
+	[[ "$(va_argv_grep 'agent record session-start')" == agent\ record\ session-start* ]]
 }
 
 @test "end-record-worker.sh calls 'agent record turn' and 'agent record session-end'" {

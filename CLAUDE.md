@@ -108,15 +108,20 @@ Six primary capabilities:
    hooks on pluginfinity's hook library that resolve the CLI via `va_cli`
    (`VITEST_AGENT_CLI_CMD` override → relative `node_modules/.bin/vitest-agent`
    → `vitest-agent` on `PATH` → fail open with a no-op; never a package-manager
-   dispatch or `npx`), the `tdd-task` subagent, and 18 skills (one TDD
-   workflow skill that is also `/vitest-agent:tdd <goal>`, nine preloaded
-   TDD primitives, one path-triggered test-layout skill, five standalone
-   reference skills, and the user-invoked `setup` / `configure`). The plugin is the primary AI
+   dispatch or `npx`), the `tdd-task` subagent, and 7 skills (`tdd`, the
+   main agent's dispatch half and also `/vitest-agent:tdd <goal>`;
+   `tdd-cycle`, the one skill preloaded into `tdd-task`, holding the gates;
+   `operating-vitest-agent`; the path-triggered `test-discovery`;
+   `ci-caching`; and the user-invoked `setup` / `configure`). A topic is a
+   reference page of its skill, not a skill ([Decision
+   89](okf/decisions/89-plugin-skill-granularity.md)). The plugin is the primary AI
    integration surface. Its PreToolUse Bash hook routes the `inject-env`
    hot path through the `@vitest-agent/sidecar` binary (resolved once per
    session by SessionStart as `VITEST_AGENT_SIDECAR_BIN`, a pluginfinity
    session-env value), falling back to the JS CLI when absent. Copilot gets
-   the hooks and skills, but its MCP server cannot learn the project yet.
+   the hooks and 5 skills; `tdd-task`, `tdd` and `tdd-cycle` do not ship
+   there (`targets: { copilot: false }`), and its MCP server cannot learn
+   the project yet.
 
 Effect service architecture: I/O encapsulated in Effect services with live
 and test layer implementations (`@vitest-agent/engine`). All data structures

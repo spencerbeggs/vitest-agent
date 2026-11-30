@@ -2,7 +2,7 @@
 
 ## When to use
 
-You want to execute the Vitest suite (or a subset) from an agent. Always prefer `run_tests` over shelling out to `vitest` — it persists results, classifications, coverage, and history to the project database and drives the post-tool-use hooks. Re-running `vitest` over Bash bypasses all of that.
+You want to run the Vitest suite, or part of it, from an agent. Run tests with `run_tests`. It returns the structured result, and every query tool then reads the same run. Use Bash only for a `bats` suite, or for a Vitest flag that `run_tests` does not have, such as `--coverage`. A Bash `vitest` run is still recorded when the project's config loads `AgentPlugin`.
 
 ## Scoping a run — there is no `filter` parameter
 
@@ -39,21 +39,9 @@ A `no-match` is filter-driven: it fires when you supplied a filter and zero test
 
 `lastFailed: true` counts as a filter. It reruns only the tests that failed in their last run, read from Vitest's results cache. Vitest throws when nothing is selected, even with `passWithNoTests`; `run_tests` maps that to `no-match`, so "no recorded failures" is a `no-match` and not an error. A project with `cache: false` never records failures, so `lastFailed` always returns `no-match` there. Like any filtered run it is a subset run, so coverage thresholds are skipped.
 
-## Coverage on subset runs — thresholds are skipped, not failed (issue #160)
+## Coverage on subset runs: thresholds are skipped, not failed
 
-A single-file or single-project `run_tests` call used to exit non-zero with:
-
-```text
-ERROR: Coverage for lines (59.91%) does not meet global threshold (70%)
-```
-
-even though every test passed — the global thresholds were compared against
-the whole-project denominator, and partial coverage always "failed" that
-comparison. This is fixed: the plugin's reporter detects a scoped/partial run
-(a `files`, `project`, `tags`, or `lastFailed` filter was supplied, or fewer specs started
-than exist in the project) and neutralizes Vitest's native
-`coverage.thresholds` check for that run before it can flip the exit code.
-No test failure, no false-positive threshold error.
+Global thresholds are measured against the whole project, so a subset's coverage would always fall short of them. The reporter detects a partial run and turns off Vitest's `coverage.thresholds` check for it, so a passing subset run exits zero. A run is partial when a `files`, `project`, `tags` or `lastFailed` filter was supplied, or when fewer spec files started than the project has.
 
 The `ok` result's `scopedNote` field explains why (e.g. `"Coverage
 thresholds skipped: partial run (1 of 47 test files)"`). The structured signal is
@@ -65,11 +53,7 @@ representative of the whole project.
 Full (unfiltered) runs are unaffected: thresholds still enforce, an actual
 regression still fails the run, and baselines still ratchet normally.
 
-`run_tests` still has **no per-run coverage toggle** — it deliberately
-inherits your `vitest.config` `coverage.enabled`. The
-`--coverage.enabled=false` CLI workaround is no longer needed to avoid a
-false-positive threshold failure on a subset run; reach for it only if you
-want to skip coverage collection entirely for speed.
+`run_tests` has **no per-run coverage toggle**. It inherits `coverage.enabled` from your `vitest.config`. Pass `--coverage.enabled=false` to a CLI run only to skip coverage collection for speed, never to avoid a threshold failure on a subset run.
 
 ## Stray console output — `report.consoleLeaks`
 
@@ -93,14 +77,11 @@ Shape:
 `total` and `byFile` count only writes from tests that did **not** fail —
 that is the actionable leak signal. Writes logged inside a failing test are
 excluded from `total`/`byFile` and instead summarized in
-`fromFailingTests`. This matters because some assertion libraries (loggers
-included) route failure output through `console.*`; without the split,
-every red run would report a "leak" for each failure regardless of whether
-anything actually leaked. `consoleLeaks` is still omitted entirely when the
-run produced no console output at all — but when a run has ONLY
-failing-test output, it now comes back as `{ total: 0, byFile: [],
-fromFailingTests }` rather than `undefined`, so the output stays visible
-without being misread as a leak.
+`fromFailingTests`. Some assertion libraries and loggers route failure
+output through `console.*`, and that output is not a leak. `consoleLeaks`
+is omitted when the run produced no console output at all. A run whose only
+console output came from failing tests returns `{ total: 0, byFile: [],
+fromFailingTests }`.
 
 Use `byFile[].file` to locate which files to investigate and `sample` to
 find the call site, without dumping full log content into agent context.
@@ -128,12 +109,20 @@ Vitest directly on the CLI with the override set:
 VITEST_AGENT_CONSOLE=passthrough pnpm test
 ```
 
-This overrides the plugin's resolved console mode to `passthrough` for
-the active executor — Vitest's own reporters emit console output
-unfiltered. An invalid value for the current executor slot warns to
-stderr and is ignored.
+This overrides the plugin's resolved console mode for the active executor, and Vitest's own reporters then print console output unfiltered. Each executor accepts its own set of modes:
+
+| Executor | Accepted modes |
+| --- | --- |
+| `human` | `passthrough`, `silent`, `stream`, `agent` |
+| `agent` | `passthrough`, `silent`, `agent` |
+| `ci` | `passthrough`, `silent`, `ci-annotations` |
+
+A value the active executor does not accept is ignored, with one line on stderr that starts `[vitest-agent:plugin] ignoring VITEST_AGENT_CONSOLE=` and names the accepted modes. The plugin then uses that executor's default.
+
+The override changes only what is printed. `console.log` inside a test is swallowed in every mode but `passthrough`, so read a value out of a probe test with an assertion, not with `console.log`.
 
 ## See also
 
-- The orientation index (the 7 time-saving facts) is in this skill's `SKILL.md`.
+- The facts that save the most time are in this skill's `SKILL.md`.
 - <https://vitest-agent.dev/guide/console-modes> — the full console-mode matrix.
+- <https://vitest-agent.dev/guide/operating-as-an-agent> — this skill's content, written for a human.

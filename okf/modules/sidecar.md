@@ -26,10 +26,10 @@ sources:
     resource: ../../plugin/hooks/session/start.sh
 generated:
   by: okfit/claude-code
-  at: 2026-11-08T20:00:07Z
+  at: 2026-11-29T22:29:10Z
 x-okfit-integrity:
   generated:
-    body: 211ac1a0fa0fe4bc
+    body: f247882048da92e9
 ---
 
 # @vitest-agent/sidecar
@@ -38,7 +38,10 @@ x-okfit-integrity:
 
 `@vitest-agent/sidecar` exists to remove Node module-graph cold-start from
 one specific hot path: the Claude Code PreToolUse Bash hook's `inject-env`
-check, which fires on every Bash tool call an agent makes. Kind is `worker`,
+check, which is a candidate on every Bash tool call an agent makes (on
+Claude Code the hook entry's `Bash(*test*)` `if` rule now keeps the host
+from starting it for a command with no `test` in it; see [the agent plugin
+module](claude-code-plugin.md)). Kind is `worker`,
 not `package`, on purpose — the SEA binary this package resolves is a
 detached runtime unit the hooks spawn with its own process lifecycle, not a
 library another package imports and links against[^sidecar-index].
