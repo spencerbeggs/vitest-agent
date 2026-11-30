@@ -457,6 +457,14 @@ _run() {
 		"sh -c 'cd packages/a; vitest run -u'"
 		'bash -lc "cd packages/a && pnpm vitest run -u"'
 		"eval 'vitest run -u'"
+		# A wrapper that takes arguments, in front of the shell.
+		"timeout 300 sh -c 'vitest run -u'"
+		"xargs sh -c 'vitest run -u'"
+		"nice -n 5 sh -c 'vitest run -u'"
+		"env -i PATH=x sh -c 'vitest run -u'"
+		"cross-env CI=1 sh -c 'vitest run -u'"
+		"stdbuf -oL /bin/sh -c 'vitest run -u'"
+		"env SHELL=sh sh -c 'vitest run -u'"
 		'echo "a; b" && vitest run -u'
 		# Unparseable: the guard reads it without regard for quoting.
 		"echo 'unterminated; vitest run -u"

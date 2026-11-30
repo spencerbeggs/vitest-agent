@@ -208,6 +208,10 @@ _bash() {
 		"sh -c 'cd packages/a; vitest run'"
 		'bash -lc "cd packages/a && pnpm test"'
 		"eval 'vitest run'"
+		"timeout 300 sh -c 'vitest run'"
+		"xargs sh -c 'pnpm test'"
+		"nice -n 5 sh -c 'pnpm test'"
+		"env -i PATH=x sh -c 'pnpm test'"
 		"$(printf 'cd packages/a\nvitest run')"
 		'echo "a; b" && vitest run'
 	)

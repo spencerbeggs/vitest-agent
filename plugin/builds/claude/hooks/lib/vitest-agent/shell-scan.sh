@@ -475,24 +475,48 @@ va_scan_command() {
 }
 
 # The text a `<shell> -c '<text>'`, `eval '<text>'` or `npx -c '<text>'`
-# command runs, or return 1 for any other command. Assignments and the common
-# wrappers may stand in front. The text is the command's last argument with
-# its one layer of quotes removed.
+# command runs, or return 1 for any other command. The text is the command's
+# last argument with its one layer of quotes removed.
+#
+# _va_command_words (common.sh) finds the command word, so the assignments
+# and wrappers that may stand in front (`timeout 300`, `nice -n 5`, `env -i`,
+# `xargs`, `cross-env CI=1`) are the ones every other caller skips. Never
+# give this function a wrapper list of its own.
 _va_inner_command() {
-	local text="$1" payload q
-	local lead='^[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|env|sudo|doas|time|nice|command|exec|nohup|builtin)[[:space:]]+)*'
-	local shell="${lead}([^[:space:]]*/)?(sh|bash|zsh|dash|ksh)[[:space:]]+(-[A-Za-z-]+[[:space:]]+)*-[A-Za-z]*c[A-Za-z]*[[:space:]]+(.*)\$"
-	local evalre="${lead}eval[[:space:]]+(.*)\$"
-	local npx="${lead}([^[:space:]]*/)?(npx|pnpx)[[:space:]]+(-[^[:space:]]+[[:space:]]+)*(-c|--call)[[:space:]]+(.*)\$"
-	if [[ "$text" =~ $shell ]]; then
-		payload=${BASH_REMATCH[6]}
-	elif [[ "$text" =~ $evalre ]]; then
-		payload=${BASH_REMATCH[3]}
-	elif [[ "$text" =~ $npx ]]; then
-		payload=${BASH_REMATCH[7]}
-	else
-		return 1
-	fi
+	local text="$1" payload q words w0 tail
+	case "$text" in
+	*sh* | *eval* | *npx* | *pnpx*) ;;
+	*) return 1 ;;
+	esac
+	words=$(_va_command_words "$text") || return 1
+	w0=${words%% *}
+	case "${w0##*/}" in
+	sh | bash | zsh | dash | ksh | eval | npx | pnpx) ;;
+	*) return 1 ;;
+	esac
+	local shell='^([^[:space:]]*/)?(sh|bash|zsh|dash|ksh)[[:space:]]+(-[A-Za-z-]+[[:space:]]+)*-[A-Za-z]*c[A-Za-z]*[[:space:]]+(.*)$'
+	local evalre='^eval[[:space:]]+(.*)$'
+	local npx='^([^[:space:]]*/)?(npx|pnpx)[[:space:]]+(-[^[:space:]]+[[:space:]]+)*(-c|--call)[[:space:]]+(.*)$'
+	# The command word as it stands in the raw text. A wrapper argument may
+	# hold the same word (`env SHELL=sh sh -c …`), so try each occurrence.
+	tail=" $text"
+	while :; do
+		case "$tail" in
+		*[[:space:]]"$w0"[[:space:]]*) ;;
+		*) return 1 ;;
+		esac
+		tail=${tail#*[[:space:]]"$w0"}
+		if [[ "$w0$tail" =~ $shell ]]; then
+			payload=${BASH_REMATCH[4]}
+		elif [[ "$w0$tail" =~ $evalre ]]; then
+			payload=${BASH_REMATCH[1]}
+		elif [[ "$w0$tail" =~ $npx ]]; then
+			payload=${BASH_REMATCH[5]}
+		else
+			continue
+		fi
+		break
+	done
 	q=${payload:0:1}
 	case "$q" in
 	"'")
