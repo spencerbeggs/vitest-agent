@@ -212,6 +212,9 @@ _bash() {
 		"xargs sh -c 'pnpm test'"
 		"nice -n 5 sh -c 'pnpm test'"
 		"env -i PATH=x sh -c 'pnpm test'"
+		"NODE_OPTIONS='--a --b' pnpm test"
+		'NODE_OPTIONS="--a --b" vitest run'
+		"env FOO='a b' sh -c 'pnpm test'"
 		"$(printf 'cd packages/a\nvitest run')"
 		'echo "a; b" && vitest run'
 	)

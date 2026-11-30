@@ -465,6 +465,11 @@ _run() {
 		"cross-env CI=1 sh -c 'vitest run -u'"
 		"stdbuf -oL /bin/sh -c 'vitest run -u'"
 		"env SHELL=sh sh -c 'vitest run -u'"
+		# A quoted assignment value with a space in it is one word.
+		"NODE_OPTIONS='--a --b' vitest run -u"
+		'NODE_OPTIONS="--a --b" pnpm vitest run -u'
+		"A='x y' B=\"p q\" vitest run -u"
+		"env FOO='a b' sh -c 'vitest run -u'"
 		'echo "a; b" && vitest run -u'
 		# Unparseable: the guard reads it without regard for quoting.
 		"echo 'unterminated; vitest run -u"

@@ -268,6 +268,18 @@ _va_command_words() {
 	# tr, not ${seg//[…]/ }: bash 3.2 takes seconds to substitute a bracket
 	# pattern through a few kilobytes, and a quoted commit message is one
 	# long segment.
+	# A quoted assignment value is one word to the shell
+	# (`NODE_OPTIONS='--a --b' vitest run`), so collapse it before the quotes
+	# go: split on its spaces, the value's second half reads as the command.
+	local quoted="(^|[[:space:]])([A-Za-z_][A-Za-z0-9_]*=)('[^']*'|\"[^\"]*\")" guard=0
+	case "$seg" in
+	*=\'* | *=\"*)
+		while [ "$guard" -lt 32 ] && [[ "$seg" =~ $quoted ]]; do
+			seg=${seg/"${BASH_REMATCH[0]}"/"${BASH_REMATCH[1]}${BASH_REMATCH[2]}_"}
+			guard=$((guard + 1))
+		done
+		;;
+	esac
 	seg=$(printf '%s' "$seg" | tr "'\"\`(){}" '       ')
 	read -r -a w <<<"$seg" || true
 	n=${#w[@]}
