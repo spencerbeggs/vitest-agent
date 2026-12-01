@@ -1,5 +1,17 @@
 # @vitest-agent/plugin
 
+## 6.3.2
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | dependency | updated | 0.34.0 | 0.34.1 |
+| @effected/workspaces | dependency | updated | 0.49.6 | 0.49.7 |
+| @vitest-agent/cli | dependency | updated | 4.1.26 | 4.1.27 |
+| @vitest-agent/engine | dependency | updated | 4.0.0 | 4.0.1 |
+| @vitest-agent/mcp | dependency | updated | 6.4.2 | 6.4.3 |
+
 ## 6.3.1
 
 ### Dependencies
