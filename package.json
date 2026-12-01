@@ -44,8 +44,8 @@
 	},
 	"devDependencies": {
 		"@effected/plugin": "catalog:effected",
-		"@okfit/plugin": "^0.6.2",
-		"@savvy-web/silk": "^5.1.12",
+		"@okfit/plugin": "^0.6.3",
+		"@savvy-web/silk": "^5.1.13",
 		"@vitest-agent/plugin": "workspace:*",
 		"@vitest/coverage-v8": "catalog:vitest",
 		"tsx": "^4.23.15",
@@ -57,7 +57,7 @@
 	"devEngines": {
 		"packageManager": {
 			"name": "pnpm",
-			"version": "12.24.0",
+			"version": "12.25.1",
 			"onFail": "download"
 		},
 		"runtime": [
