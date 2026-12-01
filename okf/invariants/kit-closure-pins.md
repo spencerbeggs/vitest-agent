@@ -13,14 +13,14 @@ sources:
     resource: ../../packages/plugin/package.json
   - id: pnpm-plugin-effected
     resource: npm:@effected/pnpm-plugin-effected
-    title: "@effected/pnpm-plugin-effected 0.26.2, which serves the effected:exact catalog"
+    title: "@effected/pnpm-plugin-effected, which serves the effected:exact catalog"
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-12T02:39:17Z
+  at: 2026-12-01T04:19:38Z
 x-okfit-integrity:
   generated:
-    body: 1e7ee79f39e68f78
+    body: ea237edbee953484
 ---
 
 # Kit closure pins — every published runtime edge onto Effect and the kit is exact
@@ -72,9 +72,13 @@ specifier check, or delete the suite; any manifest edit back to
 ## What it does not hold
 
 - **A consumer's graph-wide pin wins.** A consumer that pins `effect`
-  across its whole graph, for example through the `effected` catalog
-  plugin's own overrides, still replaces the carrier's copy; an exact
-  dependency cannot outrank a package-manager override.
+  across its whole graph with its own package-manager override still
+  replaces the carrier's copy; an exact dependency cannot outrank an
+  override. The `effected` catalog plugin is not such a pin: its
+  overrides are scoped `@effected/*><member>` selectors, so in a consumer
+  that installs it they move only the `effect` and `@effect/*` edges of
+  the kit packages inside the closure, never the carrier's own exact
+  edges.
 - **The kit's own regular dependencies still float.** Each `@effected/*`
   package inside the closure declares its own dependencies with carets,
   and those resolve by their own ranges. Sealing the closure completely

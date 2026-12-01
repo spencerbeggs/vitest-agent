@@ -33,8 +33,8 @@
 		"@vitest-agent/sdk": "workspace:*",
 		"@vitest-agent/ui": "workspace:*",
 		"effect": "catalog:effected:exact",
-		"ink": "catalog:effected:build",
-		"react": "catalog:effected:build"
+		"ink": "catalog:effected",
+		"react": "catalog:effected"
 	},
 	"devDependencies": {
 		"@effected/cli-kit": "catalog:effected",
@@ -42,12 +42,12 @@
 		"@effected/glob": "catalog:effected",
 		"@effected/walker": "catalog:effected",
 		"@effected/workspaces": "catalog:effected",
-		"@types/node": "catalog:effected:build",
-		"@types/react": "catalog:effected:build",
+		"@types/node": "catalog:effected",
+		"@types/react": "catalog:effected",
 		"@vitest/coverage-istanbul": "catalog:vitest",
 		"@vitest/coverage-v8": "catalog:vitest",
 		"ajv": "^8.20.0",
-		"typescript": "catalog:effected:build",
+		"typescript": "catalog:effected",
 		"vite": "catalog:vitest",
 		"vitest": "catalog:vitest"
 	},
