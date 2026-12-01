@@ -14,8 +14,8 @@
 		"validate": "pluginfinity validate"
 	},
 	"devDependencies": {
-		"@types/node": "catalog:effected:build",
+		"@types/node": "catalog:effected",
 		"pluginfinity": "^0.5.1",
-		"typescript": "catalog:effected:build"
+		"typescript": "catalog:effected"
 	}
 }

@@ -47,9 +47,9 @@
 	"devDependencies": {
 		"@effected/memfs": "catalog:effected",
 		"@effected/workspaces": "catalog:effected",
-		"@types/node": "catalog:effected:build",
+		"@types/node": "catalog:effected",
 		"@vitest/coverage-v8": "catalog:vitest",
-		"typescript": "catalog:effected:build"
+		"typescript": "catalog:effected"
 	},
 	"peerDependencies": {
 		"vitest": "catalog:vitest:peers"

@@ -28,13 +28,13 @@ sources:
     title: The kit-closure exact-pin guardrail (effected upgrade ledger entry 0011)
   - id: pnpm-plugin-effected
     resource: npm:@effected/pnpm-plugin-effected
-    title: "@effected/pnpm-plugin-effected README (the effected, effected:peers, effected:build and effected:exact catalogs)"
+    title: "@effected/pnpm-plugin-effected 0.28.0 pnpmfile (the effected, effected:peers and effected:exact catalogs, and the overrides on the kit's own edges)"
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T02:20:33Z
+  at: 2026-12-01T04:19:38Z
 x-okfit-integrity:
   generated:
-    body: ed0d52d8185322dc
+    body: 3ea109045960aeb8
 ---
 
 # Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package
@@ -83,32 +83,45 @@ plugins are what supply the `catalog:effected` and `catalog:silk` entries
 every package's `dependencies` block resolves against[^pnpm-workspace-config-deps].
 `@effected/pnpm-plugin-effected` serves one catalog family, `effected`,
 covering both the Effect family (`effect`, `@effect/platform-node`,
-`@effect/sql-sqlite-node`) and the `@effected` kit, in four
-variants[^pnpm-plugin-effected]:
+`@effect/sql-sqlite-node`), the `@effected` kit, and the build and UI
+toolchain (`typescript`, `@types/node`, `@types/react`, `react`, `ink`,
+tsx, tsdown, API Extractor), in three variants[^pnpm-plugin-effected]:
 
 | Specifier | What it packs | Write it in |
 | --- | --- | --- |
 | `catalog:effected:exact` | Every entry as a plain exact version, operators stripped | A published package's `dependencies` and `optionalDependencies` on `effect`, `@effect/*`, `@effected/*` |
-| `catalog:effected:peers` | `effect` floored to `~4.<minor>.0`, each `@effected/*` to `^0.<minor>.0` | `peerDependencies` |
-| `catalog:effected` | `effect` and `@effect/*` exact, each `@effected/*` with a caret | `devDependencies`, and the private root and harness packages |
-| `catalog:effected:build` / `catalog:effected:build:peers` | The build and UI toolchain (`typescript`, `@types/*`, `react`, `ink`) | `dependencies` or `devDependencies` / `peerDependencies` of a toolchain package |
+| `catalog:effected:peers` | `effect` floored to `~4.<minor>.0`, each `@effected/*` to `^0.<minor>.0`, each toolchain entry floored to its minor (`ink ^8.0.0`, `react ^19.3.0`) | `peerDependencies` |
+| `catalog:effected` | `effect` and `@effect/*` exact, each `@effected/*` with a caret, the toolchain at its current range (`ink ^8.0.0`, `react ^19.3.1`, `@types/node ^26.6.11`, `typescript 7.1.0-beta`) | `devDependencies`, the private root and harness packages, and a published package's `dependencies` on a toolchain entry such as `ink` or `react` |
 
-There is no `catalog:effect` or `catalog:effect:peers`, and a specifier
-naming one fails the install. A package that needs a new Effect-family or
+There is no `catalog:effect`, `catalog:effect:peers`,
+`catalog:effected:build` or `catalog:effected:build:peers`, and a
+specifier naming one fails the install with `No catalog entry ... was
+found for catalog 'effected:build'`. A package that needs a new Effect-family or
 kit dependency writes the catalog specifier for its field and lets the
 plugin resolve the actual pinned version — never a literal version number
-for one of these packages. `ink` comes from `catalog:effected:build`
-(`catalog:effected:build:peers` for `@vitest-agent/ui`'s optional peer),
+for one of these packages. `ink` comes from `catalog:effected`
+(`catalog:effected:peers` for `@vitest-agent/ui`'s optional peer),
 the same catalog as `react`, not from `catalog:silk`[^ui-package-json].
 
-The catalog pins `effect` and every `@effect/*` package to one exact
-version graph-wide, so a new Effect release never arrives through an
-ordinary install or update. Moving to it means bumping
-`@effected/pnpm-plugin-effected` in `configDependencies` to the release
-that carries it, which arrives together with the kit's matching round of
-releases. The build toolchain resolves the same Effect version; the
-lockfile carries no second `effect` entry and the root needs no
-`.pnpmfile.cjs` bridge.
+The catalog serves `effect` and every `@effect/*` package at one exact
+version, so a new Effect release never arrives through an ordinary
+install or update of a manifest that names the catalog. Moving to it
+means bumping `@effected/pnpm-plugin-effected` in `configDependencies` to
+the release that carries it, which arrives together with the kit's
+matching round of releases.
+
+The plugin does not pin the Effect family across the whole graph. Its
+overrides are one `@effected/*><member>` selector per family member
+(`@effected/*>effect`, `@effected/*>@effect/platform-node`, and so on),
+which pin only the kit packages' own dependency edges to the catalog
+version[^pnpm-plugin-effected]. A third-party dependency that brings its
+own `effect` keeps it, so the single Effect copy is a property of this
+repository's graph, not something the plugin forces. Today it holds: the
+build toolchain resolves the same Effect version, `pnpm-lock.yaml`
+carries one `effect` entry and no second one, `pnpm peers check` is
+clean, and the root needs no `.pnpmfile.cjs` bridge. Read a second
+`effect` entry after adding a dependency as that dependency's own copy
+and decide whether it may stay; do not expect the plugin to remove it.
 
 ## Pin the published closure exactly
 

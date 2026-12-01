@@ -48,8 +48,8 @@
 		"effect": "catalog:effected:exact"
 	},
 	"devDependencies": {
-		"@types/node": "catalog:effected:build",
-		"typescript": "catalog:effected:build",
+		"@types/node": "catalog:effected",
+		"typescript": "catalog:effected",
 		"vitest": "catalog:vitest"
 	},
 	"engines": {

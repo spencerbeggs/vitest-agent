@@ -27,8 +27,8 @@
 		"@vitest-agent/sdk": "workspace:*"
 	},
 	"devDependencies": {
-		"@types/node": "catalog:effected:build",
-		"typescript": "catalog:effected:build"
+		"@types/node": "catalog:effected",
+		"typescript": "catalog:effected"
 	},
 	"engines": {
 		"node": ">=24.11.0"

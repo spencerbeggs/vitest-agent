@@ -7,7 +7,7 @@ resource: ../..
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T02:20:33Z
+  at: 2026-12-01T04:19:38Z
 tags:
   - architecture
   - dx
@@ -16,7 +16,7 @@ tags:
   - deps
 x-okfit-integrity:
   generated:
-    body: a561f7ac104ef9b2
+    body: 064cbff799607d25
 ---
 
 # workspace
@@ -56,8 +56,9 @@ this file rather than from silk's `test` catalog (the root `package.json`
 devDepends on `vitest` and `@vitest/coverage-v8` from `catalog:vitest`
 itself, beside its one workspace edge to `@vitest-agent/plugin`); pins two
 config-dependencies by exact version (`@effected/pnpm-plugin-effected`,
-which serves the `effected` catalog for the Effect family and
-the `@effected` kit in its `exact`, `peers` and `build` variants, and
+which serves the `effected` catalog for the Effect family, the
+`@effected` kit and the build and UI toolchain in its plain, `exact` and
+`peers` variants, and
 `@savvy-web/pnpm-plugin-silk`); sets
 `linkWorkspacePackages: deep`; and sets `nodeOptions: --import=tsx`. The
 last one exists because workspace links resolve to each package's
@@ -73,8 +74,10 @@ closure pins](../invariants/kit-closure-pins.md)).
 
 The workspace has no root `.pnpmfile.cjs`: the build toolchain runs on the
 same Effect 4.1 line as the runtime packages, and the lockfile resolves one
-`effect` version. A second `effect` version in the lockfile is drift to
-investigate.
+`effect` version. The catalog plugin's overrides pin only the kit packages'
+own Effect edges, not the whole graph, so nothing forces that: a second
+`effect` version in the lockfile is a dependency bringing its own copy, and
+is drift to investigate.
 
 ## Layering
 

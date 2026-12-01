@@ -12,9 +12,9 @@
 	"devDependencies": {
 		"@rspress/core": "catalog:rspress",
 		"@rspress/plugin-sitemap": "catalog:rspress",
-		"@types/node": "catalog:effected:build",
-		"@types/react": "catalog:effected:build",
-		"@types/react-dom": "catalog:effected:build",
+		"@types/node": "catalog:rspress",
+		"@types/react": "catalog:rspress",
+		"@types/react-dom": "catalog:rspress",
 		"react": "catalog:rspress",
 		"react-dom": "catalog:rspress",
 		"rspress-plugin-api-extractor": "catalog:rspress",

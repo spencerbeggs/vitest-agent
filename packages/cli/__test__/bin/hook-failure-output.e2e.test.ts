@@ -30,7 +30,7 @@ const run = (args: ReadonlyArray<string>, env: Readonly<Record<string, string>> 
 	session.run(args, { cwd: workspaceDir, env: { CLAUDE_PLUGIN_DATA: pluginDataDir, ...env } });
 
 describe("the sidecar family's stderr line", () => {
-	it("is `<code> <tag>: <message>` for a typed failure, even with an empty message", async () => {
+	it("is `<code> <tag>: <message>` for a typed failure, the tag standing in for a missing message", async () => {
 		const result = await run([
 			"agent",
 			"end-agent",
@@ -40,7 +40,7 @@ describe("the sidecar family's stderr line", () => {
 
 		expect(result.exitCode).toBe(5);
 		expect(result.stdout).toBe("");
-		expect(result.stderr).toBe("5 AgentNotFoundError: \n");
+		expect(result.stderr).toBe("5 AgentNotFoundError: AgentNotFoundError\n");
 	});
 
 	it("names the failure and its cause, on one line, when the data directory cannot be created", async () => {

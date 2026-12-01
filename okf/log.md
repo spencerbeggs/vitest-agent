@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-01
+
+* Updated Kit closure pins — every published runtime edge onto Effect and the kit is exact
+* Updated Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package
+* Updated workspace
+
 ## 2026-11-29
 
 * Updated @vitest-agent/engine

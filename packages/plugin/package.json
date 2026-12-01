@@ -50,10 +50,10 @@
 	},
 	"devDependencies": {
 		"@effected/memfs": "catalog:effected",
-		"@types/node": "catalog:effected:build",
+		"@types/node": "catalog:effected",
 		"@vitest/coverage-istanbul": "catalog:vitest",
 		"@vitest/coverage-v8": "catalog:vitest",
-		"typescript": "catalog:effected:build",
+		"typescript": "catalog:effected",
 		"vite": "catalog:vitest",
 		"vitest": "catalog:vitest"
 	},
