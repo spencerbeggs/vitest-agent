@@ -11,26 +11,27 @@ catalogs:
     vite: ^8.4.0
     vitest: ^5.1.0
   vitest-agent:
-    "@vitest-agent/cli": ^4.1.23
-    "@vitest-agent/engine": ^3.4.3
-    "@vitest-agent/mcp": ^6.3.3
-    "@vitest-agent/plugin": ^6.2.3
-    "@vitest-agent/reporter": ^6.2.2
-    "@vitest-agent/sdk": ^9.2.2
-    "@vitest-agent/sidecar": ^2.2.25
-    "@vitest-agent/ui": ^6.1.2
+    "@vitest-agent/cli": ^4.1.26
+    "@vitest-agent/engine": ^4.0.0
+    "@vitest-agent/mcp": ^6.4.2
+    "@vitest-agent/plugin": ^6.3.1
+    "@vitest-agent/reporter": ^6.2.4
+    "@vitest-agent/sdk": ^9.3.1
+    "@vitest-agent/sidecar": ^2.2.27
+    "@vitest-agent/ui": ^6.1.4
   vitest-agent:peers:
     "@vitest-agent/cli": ^4.1.0
-    "@vitest-agent/engine": ^3.4.0
-    "@vitest-agent/mcp": ^6.3.0
-    "@vitest-agent/plugin": ^6.2.0
+    "@vitest-agent/engine": ^4.0.0
+    "@vitest-agent/mcp": ^6.4.0
+    "@vitest-agent/plugin": ^6.3.0
     "@vitest-agent/reporter": ^6.2.0
-    "@vitest-agent/sdk": ^9.2.0
+    "@vitest-agent/sdk": ^9.3.0
     "@vitest-agent/sidecar": ^2.2.0
     "@vitest-agent/ui": ^6.1.0
 configDependencies:
   "@effected/pnpm-plugin-effected": 0.27.11
   "@savvy-web/pnpm-plugin-silk": 0.56.0
+  "@tsdoctor/pnpm-plugin-tsdoctor": 0.1.0
 linkWorkspacePackages: deep
 minimumReleaseAgeExclude:
   - "@effected/pnpm-plugin-effected"
@@ -39,6 +40,7 @@ minimumReleaseAgeExclude:
   - "@vitest/*"
   - vite
   - vitest
+  - "@tsdoctor/pnpm-plugin-tsdoctor"
 nodeOptions: --import=tsx
 packages:
   - packages/*

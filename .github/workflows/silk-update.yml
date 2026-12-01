@@ -53,6 +53,7 @@ jobs:
           config-dependencies: |
             @savvy-web/pnpm-plugin-silk
             @effected/pnpm-plugin-effected
+            @tsdoctor/pnpm-plugin-tsdoctor
           dependencies: |
             @effected/*
             @savvy-web/*
@@ -61,7 +62,6 @@ jobs:
             acorn-typescript
             ink
             magic-string
-            rspress-plugin-api-extractor
             std-env
           run: |
             pnpm savvy init

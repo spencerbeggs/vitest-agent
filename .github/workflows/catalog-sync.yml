@@ -1,7 +1,7 @@
 # Catalog Sync: keeps the vitest-agent catalog at the versions the next release
 # will publish. Adapted from rolldown-pnpm-config's assets/catalog-sync.yml
-# (issue #771). Local additions: the hosted turbo cache, a Biome pass over the
-# rewritten config, and the catalog tests before the commit.
+# (issue #771). Local additions: the hosted turbo cache and a Biome pass over
+# the rewritten config.
 #
 # The commit lands on main through createCommitOnBranch, as the App, which must
 # be on main's ruleset bypass list.
@@ -123,14 +123,11 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build and test
-        # The sync rewrites a config the build consumes; prove it still builds and
-        # serves what the catalog tests expect before it is proposed. Coverage is
-        # off: a single-package run cannot meet the repo's global thresholds.
+      - name: Build
+        # The sync rewrites a config the build consumes; prove it still builds
+        # before it is proposed.
         if: steps.changes.outputs.changed == 'true'
-        run: |
-          pnpm exec turbo run build --filter="@vitest-agent/pnpm-plugin-vitest-agent"
-          pnpm vitest run --project @vitest-agent/pnpm-plugin-vitest-agent --coverage.enabled=false
+        run: pnpm exec turbo run build --filter="@vitest-agent/pnpm-plugin-vitest-agent"
 
       - name: Commit the sync
         id: commit

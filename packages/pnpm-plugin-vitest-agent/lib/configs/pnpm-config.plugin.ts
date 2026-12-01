@@ -20,51 +20,43 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		"vitest-agent": {
 			packages: {
 				"@vitest-agent/cli": {
-					range: "^4.1.26",
-					peer: "^4.1.0",
-					strategy: "lock-minor",
+					dependency: "^4.1.26",
+					peer: { value: "^4.1.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/engine": {
-					range: "^4.0.0",
-					peer: "^4.0.0",
-					strategy: "lock-minor",
+					dependency: "^4.0.0",
+					peer: { value: "^4.0.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/mcp": {
-					range: "^6.4.2",
-					peer: "^6.4.0",
-					strategy: "lock-minor",
+					dependency: "^6.4.2",
+					peer: { value: "^6.4.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/plugin": {
-					range: "^6.3.1",
-					peer: "^6.3.0",
-					strategy: "lock-minor",
+					dependency: "^6.3.1",
+					peer: { value: "^6.3.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/reporter": {
-					range: "^6.2.4",
-					peer: "^6.2.0",
-					strategy: "lock-minor",
+					dependency: "^6.2.4",
+					peer: { value: "^6.2.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/sdk": {
-					range: "^9.3.1",
-					peer: "^9.3.0",
-					strategy: "lock-minor",
+					dependency: "^9.3.1",
+					peer: { value: "^9.3.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/sidecar": {
-					range: "^2.2.27",
-					peer: "^2.2.0",
-					strategy: "lock-minor",
+					dependency: "^2.2.27",
+					peer: { value: "^2.2.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/ui": {
-					range: "^6.1.4",
-					peer: "^6.1.0",
-					strategy: "lock-minor",
+					dependency: "^6.1.4",
+					peer: { value: "^6.1.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 			},
@@ -76,30 +68,26 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		 * consumer on this catalog always installs a Vitest the plugin accepts.
 		 *
 		 * `vite` rides along because Vitest runs on it and this repository's packages devDepend on
-		 * it; it is not a plugin peer. The catalog sync never touches this catalog (it passes
-		 * `--catalog vitest-agent`); these entries move only through the user-run `pnpm:up`.
+		 * it; it is not a plugin peer. The catalog sync never touches this catalog (it moves
+		 * only `source: "workspace"` entries, and these are npm entries); these entries move only through the user-run `pnpm:up`.
 		 */
 		vitest: {
 			packages: {
 				"@vitest/coverage-istanbul": {
-					range: "^5.1.2",
-					peer: "^5.1.0",
-					strategy: "lock-minor",
+					dependency: "^5.1.2",
+					peer: { value: "^5.1.0", strategy: "lock-minor" },
 				},
 				"@vitest/coverage-v8": {
-					range: "^5.1.2",
-					peer: "^5.1.0",
-					strategy: "lock-minor",
+					dependency: "^5.1.2",
+					peer: { value: "^5.1.0", strategy: "lock-minor" },
 				},
 				vite: {
-					range: "^8.4.0",
-					peer: "^8.4.0",
-					strategy: "lock-minor",
+					dependency: "^8.4.0",
+					peer: { value: "^8.4.0", strategy: "lock-minor" },
 				},
 				vitest: {
-					range: "^5.1.2",
-					peer: "^5.1.0",
-					strategy: "lock-minor",
+					dependency: "^5.1.2",
+					peer: { value: "^5.1.0", strategy: "lock-minor" },
 				},
 			},
 		},
@@ -133,7 +121,14 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 	// entries are local. Ignored by the build and the shipped pnpmfile.
 	local: {
 		minimumReleaseAgeExclude: {
-			value: ["@effected/pnpm-plugin-effected", "@savvy-web/pnpm-plugin-silk", "@vitest/*", "vite", "vitest"],
+			value: [
+				"@effected/pnpm-plugin-effected",
+				"@savvy-web/pnpm-plugin-silk",
+				"@tsdoctor/pnpm-plugin-tsdoctor",
+				"@vitest/*",
+				"vite",
+				"vitest",
+			],
 			strategy: "union",
 		},
 	},
