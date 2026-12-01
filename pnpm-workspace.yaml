@@ -11,10 +11,10 @@ catalogs:
     vite: ^8.4.0
     vitest: ^5.1.0
   vitest-agent:
-    "@vitest-agent/cli": ^4.1.26
-    "@vitest-agent/engine": ^4.0.0
-    "@vitest-agent/mcp": ^6.4.2
-    "@vitest-agent/plugin": ^6.3.1
+    "@vitest-agent/cli": ^4.1.27
+    "@vitest-agent/engine": ^4.0.1
+    "@vitest-agent/mcp": ^6.4.3
+    "@vitest-agent/plugin": ^6.3.2
     "@vitest-agent/reporter": ^6.2.4
     "@vitest-agent/sdk": ^9.3.1
     "@vitest-agent/sidecar": ^2.2.27
@@ -32,10 +32,12 @@ configDependencies:
   "@effected/pnpm-plugin-effected": 0.28.0
   "@savvy-web/pnpm-plugin-silk": 0.57.0
   "@tsdoctor/pnpm-plugin-tsdoctor": 0.2.1
+  "@okfit/pnpm-plugin-okfit": 0.1.0
 linkWorkspacePackages: deep
 minimumReleaseAgeExclude:
   - "@effected/pnpm-plugin-effected"
   - "@savvy-web/pnpm-plugin-silk"
+  - "@okfit/pnpm-plugin-okfit"
   - "@vitest-agent/*"
   - "@vitest/*"
   - vite

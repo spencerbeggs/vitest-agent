@@ -44,8 +44,8 @@
 	},
 	"devDependencies": {
 		"@effected/plugin": "catalog:effected",
-		"@okfit/plugin": "^0.6.3",
-		"@savvy-web/silk": "^5.1.13",
+		"@okfit/plugin": "catalog:okfit",
+		"@savvy-web/silk": "catalog:silk",
 		"@vitest-agent/plugin": "workspace:*",
 		"@vitest/coverage-v8": "catalog:vitest",
 		"tsx": "^4.23.15",

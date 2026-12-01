@@ -54,10 +54,10 @@ jobs:
             @savvy-web/pnpm-plugin-silk
             @effected/pnpm-plugin-effected
             @tsdoctor/pnpm-plugin-tsdoctor
+            @okfit/pnpm-plugin-okfit
           dependencies: |
-            @effected/*
-            @savvy-web/*
-            @okfit/*
+            pluginfinity
+            rolldown-pnpm-config
             acorn
             acorn-typescript
             ink

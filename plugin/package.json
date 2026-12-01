@@ -15,7 +15,7 @@
 	},
 	"devDependencies": {
 		"@types/node": "catalog:effected",
-		"pluginfinity": "^0.5.1",
+		"pluginfinity": "^0.7.0",
 		"typescript": "catalog:effected"
 	}
 }
