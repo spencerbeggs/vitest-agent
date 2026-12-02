@@ -49,7 +49,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=UserPromptSubmit",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh"
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh"
 						],
 						"timeout": 5
 					}
@@ -205,7 +205,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh",
 							"--if=Bash(*npm*)"
 						],
 						"if": "Bash(*npm*)",
@@ -222,7 +222,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh",
 							"--if=Bash(*yarn*)"
 						],
 						"if": "Bash(*yarn*)",
@@ -239,7 +239,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh",
 							"--if=Bash(*bun*)"
 						],
 						"if": "Bash(*bun*)",
@@ -256,7 +256,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh",
 							"--if=Bash(*npx*)"
 						],
 						"if": "Bash(*npx*)",
@@ -273,7 +273,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh",
 							"--if=Bash(*corepack*)"
 						],
 						"if": "Bash(*corepack*)",
@@ -290,7 +290,7 @@
 						"args": [
 							"PLUGINFINITY_EVENT=PostToolUse",
 							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/lockfile/check.sh",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/install-drift/check.sh",
 							"--if=Bash(*git*)"
 						],
 						"if": "Bash(*git*)",

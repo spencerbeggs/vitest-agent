@@ -10,10 +10,9 @@
 #   va_is_tdd_agent <type>  is this agent_type the tdd-task subagent?
 #   va_mcp_op <tool-name>   strip this plugin's MCP prefix from a tool name
 #   va_state_dir            per-plugin persistent state directory
-#   va_lockfile_hash <dir>  fingerprint the project's lockfile (issue #461)
-#   va_lockfile_state <id>  the per-session file that fingerprint is kept in
-#   va_lockfile_mtime <dir> when the fingerprinted lockfile last changed
-#   va_is_install_cmd <cmd> does a shell command (re)write a lockfile?
+#   va_is_install_cmd <cmd> could a shell command move installed packages?
+#   (server-fingerprint.sh, sourced here: va_server_packages and the MCP
+#   server records, issue #461)
 #   va_test_run_segments <cmd>  the test-run segments of a shell command
 #   va_is_test_run_cmd <cmd>    does a shell command run tests (Vitest or bats)?
 #   va_is_vitest_cmd <cmd>      ... through Vitest, Jest or a `test` script?
@@ -140,80 +139,19 @@ va_mcp_op() {
 	esac
 }
 
-# --- persistent state --------------------------------------------------------
-# The plugin's data directory: the host's plugin data dir when it hands one
-# over, else a vitest-agent directory under the user's XDG state home. Never
-# the plugin root, which changes on every update.
-va_state_dir() {
-	printf '%s\n' "${CLAUDE_PLUGIN_DATA:-${COPILOT_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/vitest-agent}}"
-}
+# --- persistent state and the MCP server fingerprint ------------------------
+# va_state_dir and the server fingerprint helpers live in a POSIX sh file the
+# MCP launcher (bin/start-mcp.sh) sources too, so both read one definition.
+# shellcheck source=server-fingerprint.sh
+. "${BASH_SOURCE[0]%/*}/server-fingerprint.sh"
 
-# --- lockfile fingerprint (issue #461) ---------------------------------------
-# The MCP server is long-lived and caches resolved module paths at boot, so a
-# lockfile regenerated mid-session (an install, a dependency bump, a branch
-# switch) leaves it holding stale paths: run_tests then fails every file with
-# "Worker forks emitted error" and total 0, and nothing says why. SessionStart
-# records the lockfile's fingerprint in a per-session state file; the
-# lockfile/check.sh hook re-hashes after an install-like Bash command and on
-# every prompt, warns once per change, and records the new fingerprint.
-
-# The lockfiles, in the order the first match wins.
-VA_LOCKFILES="pnpm-lock.yaml package-lock.json npm-shrinkwrap.json yarn.lock bun.lock bun.lockb"
-
-# Print the first lockfile under <dir> as "<name> <sha256>", or return 1 when
-# <dir> has none (or no hash tool is usable).
-va_lockfile_hash() {
-	local dir="$1" name f sum
-	for name in $VA_LOCKFILES; do
-		f="$dir/$name"
-		[ -f "$f" ] || continue
-		if command -v shasum >/dev/null 2>&1; then
-			sum=$(shasum -a 256 "$f" 2>/dev/null | awk '{print $1}')
-		elif command -v sha256sum >/dev/null 2>&1; then
-			sum=$(sha256sum "$f" 2>/dev/null | awk '{print $1}')
-		else
-			sum=$(cksum "$f" 2>/dev/null | awk '{print $1 "-" $2}')
-		fi
-		[ -n "$sum" ] || return 1
-		printf '%s %s\n' "$name" "$sum"
-		return 0
-	done
-	return 1
-}
-
-# The lockfile's last-modified time under <dir>, ISO-8601 UTC; now when the
-# host's stat is neither BSD nor GNU.
-va_lockfile_mtime() {
-	local dir="$1" name f epoch=""
-	for name in $VA_LOCKFILES; do
-		f="$dir/$name"
-		[ -f "$f" ] || continue
-		epoch=$(stat -f %m "$f" 2>/dev/null) || epoch=$(stat -c %Y "$f" 2>/dev/null) || epoch=""
-		break
-	done
-	if [ -n "$epoch" ]; then
-		date -u -r "$epoch" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null ||
-			date -u -d "@$epoch" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null ||
-			va_now
-	else
-		va_now
-	fi
-}
-
-# Print the state file holding session <chat_id>'s recorded fingerprint, or
-# return 1 for an id that cannot name a file.
-va_lockfile_state() {
-	local chat_id="$1"
-	case "$chat_id" in
-	"" | */* | *..* | . | *[[:cntrl:]]*) return 1 ;;
-	esac
-	printf '%s/lockfile/%s\n' "$(va_state_dir)" "$chat_id"
-}
-
-# Succeed when <command> looks like it (re)writes a lockfile: a package-manager
+# --- install-like commands (issue #461) ---------------------------------------
+# Succeed when <command> could move installed packages: a package-manager
 # install/add/update/remove (flags, with one optional argument each, allowed
 # before the verb, as in `pnpm --filter x add y`), or a git command that moves
-# the working tree to another commit. A false positive only re-hashes.
+# the working tree to another commit (a post-checkout or post-merge git hook
+# often installs). install-drift/check.sh re-checks the MCP server's
+# fingerprint after one; a false positive only costs that check.
 va_is_install_cmd() {
 	local cmd="$1" flags pm git
 	flags='([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'
@@ -573,7 +511,7 @@ va_note_marker() {
 # started once per matching rule for ONE tool call, in parallel. A script that
 # records or warns must act once, so it claims the call first:
 #
-#   va_claim_call lockfile-check || { hook_noop; exit 0; }
+#   va_claim_call install-drift || { hook_noop; exit 0; }
 #
 # The claim is an atomic mkdir keyed on the payload's tool_use_id, under the
 # plugin's data directory. It succeeds for the first run and fails for the

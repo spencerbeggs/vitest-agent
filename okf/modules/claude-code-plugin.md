@@ -53,18 +53,20 @@ sources:
     resource: ../../plugin/skills/tdd-cycle/SKILL.md
   - id: test-run-sh
     resource: ../../plugin/hooks/post-tool-use/test-run.sh
-  - id: lockfile-check-sh
-    resource: ../../plugin/hooks/lockfile/check.sh
+  - id: install-drift-check-sh
+    resource: ../../plugin/hooks/install-drift/check.sh
+  - id: server-fingerprint-sh
+    resource: ../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh
   - id: hook-if-bats
     resource: ../../plugin/__test__/hook-if.bats
   - id: hook-output-bats
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-02T23:18:26Z
 x-okfit-integrity:
   generated:
-    body: 744e74d8b0f174cf
+    body: 5ef8e2aad818e4b8
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -132,9 +134,11 @@ skills `/vitest-agent:tdd <goal>`, `/vitest-agent:setup`, and
   server library).
 - `hooks/<event>/<name>.sh`: one script per hook, grouped by event.
 - `hooks/lib/vitest-agent/`: this plugin's own helpers. `common.sh` holds
-  `va_cli`, `va_is_tdd_agent`, `va_mcp_op`, `va_state_dir`, the test-run
+  `va_cli`, `va_is_tdd_agent`, `va_mcp_op`, the test-run
   detector (`va_test_run_segments` and its wrappers), `va_note_marker`,
-  and `va_claim_call`.
+  and `va_claim_call`; it sources `server-fingerprint.sh`, a POSIX `sh`
+  file the MCP loader also sources, which holds `va_state_dir` and the
+  server-record helpers.
   `mcp-version.sh` holds the injection version gate, and
   `safe-mcp-ops.txt` is the MCP auto-allow list.
 - `agents/tdd-task.md`: the TDD orchestrator (Claude Code only).
@@ -154,7 +158,19 @@ dependency, so it runs before the user has installed
 anything.[^start-mcp-sh] It asks `server_project_dir` for the project.
 That is `CLAUDE_PROJECT_DIR` on Claude Code, which the loader exports as
 `VITEST_AGENT_REPORTER_PROJECT_DIR`, because Claude Code does not reliably
-propagate `CLAUDE_PROJECT_DIR` to MCP children. If
+propagate `CLAUDE_PROJECT_DIR` to MCP children. For a known project it
+then records what the server will load (`va_server_record`) at `<plugin
+data>/mcp-server/<cksum of the project's physical path>/<pid>`: a
+`session` line (`CLAUDE_CODE_SESSION_ID`, which equals the hooks'
+`session_id`), then one `pkg` line each for `@vitest-agent/plugin`,
+`@vitest-agent/mcp`, `@vitest-agent/engine`, `vitest` and `vite`, holding
+the version, a checksum of the symlinks in the package's own
+`node_modules` (`-` when it has none; only a workspace-linked package
+does) and the realpath.[^server-fingerprint-sh] `exec` keeps the pid, so
+the record names the running server, and a restart (`/mcp`,
+`/reload-plugins`) writes a fresh one with no hook firing. Recording fails
+open, and a record whose pid has exited is removed the next time the
+directory is read. If
 `<project>/node_modules/.bin/vitest-agent-mcp` is executable, the loader
 `exec`s it with the positional args passed through. That bin is the
 carrier's shim, present in every consumer that installed
@@ -269,24 +285,36 @@ Hooks fall into seven functional groups:
   denies only the creation of a new test file at an `invalid` location and
   advises otherwise (Claude Code only). It fails open, and
   `VITEST_AGENT_TEST_LOCATION_HOOK=off` disables it.
-- **Lockfile drift (issue #461).** The MCP server is long-lived and caches
-  resolved module paths at boot, so a lockfile regenerated mid-session (an
-  install, a dependency bump, a branch switch) makes `run_tests` fail every
-  file with `Worker forks emitted error` and `total: 0`. `session/start.sh`
-  records the lockfile's SHA-256 (`va_lockfile_hash`: `pnpm-lock.yaml`,
-  `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `bun.lock`,
-  `bun.lockb`, first match) at `<plugin data>/lockfile/<chat_id>`.
-  `lockfile/check.sh` re-hashes on `PostToolUse` (`Bash`) after an
-  install-like command (`va_is_install_cmd`) and on every
-  `UserPromptSubmit` as the fallback; on a mismatch it warns once, a
-  `systemMessage` for the user and `additionalContext` telling the agent
-  the symptom is the stale server and not a test failure, then records the
-  new hash so the next unchanged prompt is silent. A restart re-records; no
-  lockfile, no record (a first sighting is the baseline) or an unwritable
-  state dir is a no-op. The SessionEnd worker removes the record. On
-  Claude Code the `PostToolUse` entry is registered once per `if` rule
-  (see below), so the script claims the tool call with `va_claim_call`
-  before it acts.[^lockfile-check-sh]
+- **Install drift (issue #461).** The MCP server is one long-lived Node
+  process that keeps every module it has loaded, so an install that moves
+  a package it loaded (a pnpm store rename from a peer bump, an upgrade in
+  place, a repointed workspace link) makes `run_tests` return `reason:
+  "stale-install"` or fail every file with `Worker forks emitted error`
+  and `total: 0`. The signal is the server's own install, not the
+  lockfile: the loader records what the server will load just before it
+  `exec`s it (see [Loader strategy](#loader-strategy)).
+  `install-drift/check.sh` runs on `PostToolUse` (`Bash`) after an
+  install-like command (`va_is_install_cmd`: pnpm, npm, yarn or bun
+  install, add, update or remove, and git checkout, switch, pull, merge or
+  rebase, whose git hooks often install) and on every `UserPromptSubmit` as
+  the fallback. It finds the record for this session's server
+  (`va_server_record_find`: the one with the same `session` id, else the
+  newest live one for the project, as after `/clear`), resolves the same
+  packages now (`va_server_packages`), and warns when one the server loaded
+  has a new version, a new realpath, repointed dependency links, or is
+  gone: a `systemMessage` for the user and a `<stale_mcp_server>` context
+  naming what moved and both symptoms, so the agent does not debug them as
+  test failures. It warns once per distinct drift (the drift is kept in
+  `<record>.warned`), so a further prompt with the same install is silent
+  and a second install that moves something else warns again. A lockfile
+  change that moves none of those packages (a config-dependency bump, an
+  unrelated devDependency, a checkout before any install) is silent. A
+  restart writes a fresh record, which clears the warning. No record (the
+  Copilot launcher cannot learn the project, so it never writes one), no
+  state dir, or nothing resolvable is a no-op. On Claude Code the
+  `PostToolUse` entry is registered once per `if` rule (see below), so the
+  script claims the tool call with `va_claim_call install-drift` before it
+  acts.[^install-drift-check-sh][^server-fingerprint-sh]
 
 **`if` prefilter on four Bash hooks (Claude Code only).** Four Bash hooks
 act on few commands, so in the Claude Code build each entry carries an
@@ -302,13 +330,13 @@ instead of nine: `pre-tool-use/record.sh`, `bash-tdd.sh`,
 | `pre-tool-use/bash.sh` | `Bash(*test*)` | `SIDECAR_PREFILTER_RE`: every alternative names `vitest` or a `test` script |
 | `post-tool-use/test-run.sh` | `Bash(*est*)` | `va_is_vitest_cmd`: `vitest`, `jest`, or a `test` script |
 | `post-tool-use/git-commit.sh` | `Bash(*git *)` | The substring `git commit` or `git push` |
-| `lockfile/check.sh` (`PostToolUse` only) | `Bash(*npm*)`, `Bash(*yarn*)`, `Bash(*bun*)`, `Bash(*npx*)`, `Bash(*corepack*)`, `Bash(*git*)` | `va_is_install_cmd`: a package manager or git |
+| `install-drift/check.sh` (`PostToolUse` only) | `Bash(*npm*)`, `Bash(*yarn*)`, `Bash(*bun*)`, `Bash(*npx*)`, `Bash(*corepack*)`, `Bash(*git*)` | `va_is_install_cmd`: a package manager or git |
 
 - Each rule set is a superset of what its script accepts, and every
   script keeps its own filter. `__test__/hook-if.bats` runs commands each
   filter accepts against the built rules, and pins that a plain command
   matches none.[^hook-if-bats]
-- One rule is one pattern with no alternation, so `lockfile/check.sh`
+- One rule is one pattern with no alternation, so `install-drift/check.sh`
   expands to six entries and one tool call (`pnpm install && git pull`)
   can start it once per matching entry. `va_claim_call <name>` is an
   atomic `mkdir` keyed on the payload's `tool_use_id` under `<plugin
@@ -318,7 +346,7 @@ instead of nine: `pre-tool-use/record.sh`, `bash-tdd.sh`,
   never. The SessionEnd worker removes the claims.[^common-sh]
 - `bash-tdd.sh` has no `if`, because it is a guard whose matcher also
   covers the edit tools. The record-everything hooks have none, and
-  neither does the `UserPromptSubmit` entry of `lockfile/check.sh`, which
+  neither does the `UserPromptSubmit` entry of `install-drift/check.sh`, which
   is not a tool event.
 - Not verified in a live session: that a leading-wildcard rule matches
   as a substring, that `*` spans a newline inside one subcommand (a
@@ -553,7 +581,8 @@ and Copilot's MCP server cannot see the project.
 [^copilot-manifest]: `../../plugin/builds/copilot/plugin.json`
 [^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`
 [^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_cli`, `va_test_run_segments`, `va_claim_call`)
-[^lockfile-check-sh]: `../../plugin/hooks/lockfile/check.sh`
+[^install-drift-check-sh]: `../../plugin/hooks/install-drift/check.sh`
+[^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_server_record`, `va_server_record_find`, `va_server_packages`, `va_state_dir`)
 [^hook-if-bats]: `../../plugin/__test__/hook-if.bats`
 [^safe-mcp-ops]: `../../plugin/hooks/lib/vitest-agent/safe-mcp-ops.txt`
 [^session-start-sh]: `../../plugin/hooks/session/start.sh`

@@ -30,7 +30,7 @@
 			},
 			{
 				"type": "command",
-				"bash": "bash \"${PLUGIN_ROOT}/hooks/lockfile/check.sh\"",
+				"bash": "bash \"${PLUGIN_ROOT}/hooks/install-drift/check.sh\"",
 				"timeoutSec": 5,
 				"env": {
 					"PLUGINFINITY_EVENT": "UserPromptSubmit"
@@ -119,7 +119,7 @@
 			},
 			{
 				"type": "command",
-				"bash": "bash \"${PLUGIN_ROOT}/hooks/lockfile/check.sh\"",
+				"bash": "bash \"${PLUGIN_ROOT}/hooks/install-drift/check.sh\"",
 				"matcher": "Bash",
 				"timeoutSec": 5,
 				"env": {
