@@ -95,8 +95,9 @@ if [ -n "${VITEST_AGENT_MAIN_AGENT_ID:-}" ]; then
 fi
 
 # Janitorial cleanup: remove this session's active-subagents state so orphaned
-# files from SubagentStop crashes don't accumulate across sessions, its
-# lockfile fingerprint (hooks/lockfile/check.sh) and its once-only note
+# files from SubagentStop crashes don't accumulate across sessions, the
+# per-session lockfile fingerprint older plugin versions kept (the MCP server
+# records of hooks/install-drift/check.sh prune themselves) and its once-only note
 # markers (va_note_marker) and tool-call claims (va_claim_call). The directory is the one
 # subagent/start-tdd.sh and session/start.sh write (va_state_dir).
 case "$chat_id" in

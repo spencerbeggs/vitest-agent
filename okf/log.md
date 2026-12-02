@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-02
+
+* Updated A long-running vitest-agent MCP server keeps old modules after a relink or reinstall
+* Updated Agent plugin hook environment contract
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
+
 ## 2026-12-01
 
 * Updated Kit closure pins — every published runtime edge onto Effect and the kit is exact

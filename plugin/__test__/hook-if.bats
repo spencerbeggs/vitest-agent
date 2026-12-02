@@ -191,9 +191,9 @@ _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; 
 		'git -C x status && git commit -m y'
 }
 
-@test "lockfile/check.sh: every command va_is_install_cmd accepts matches an if rule" {
+@test "install-drift/check.sh: every command va_is_install_cmd accepts matches an if rule" {
 	_load_filters
-	_assert_superset lockfile/check.sh PostToolUse va_is_install_cmd \
+	_assert_superset install-drift/check.sh PostToolUse va_is_install_cmd \
 		'pnpm install' \
 		'pnpm i' \
 		'pnpm --filter x add y' \
@@ -249,7 +249,7 @@ _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; 
 			pre-tool-use/bash.sh PreToolUse
 			post-tool-use/test-run.sh PostToolUse
 			post-tool-use/git-commit.sh PostToolUse
-			lockfile/check.sh PostToolUse
+			install-drift/check.sh PostToolUse
 		EOF
 	done
 }
@@ -262,56 +262,50 @@ _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; 
 			return 1
 		}
 	done
-	# lockfile/check.sh also runs on UserPromptSubmit, where a hook with `if` never runs.
+	# install-drift/check.sh also runs on UserPromptSubmit, where a hook with `if` never runs.
 	[ "$(jq -r '[.hooks.UserPromptSubmit[].hooks[0] | select(has("if"))] | length' "$HOOKS")" = 0 ]
 }
 
 # --- one run per tool call ----------------------------------------------------
-# lockfile/check.sh has one entry per rule, so `pnpm install && git pull` can
-# start it twice for one call. The second run must not warn again.
+# install-drift/check.sh has one entry per rule, so `pnpm install && git pull`
+# can start it twice for one call. The second run must not warn again.
 
-@test "lockfile/check.sh acts once per tool call: a second run with the same tool_use_id is silent" {
-	local project fx
-	project=$(va_project)
+@test "install-drift/check.sh acts once per tool call: a second run with the same tool_use_id is silent" {
+	local fx rec
 	va_stub_cli
-	printf 'lockfileVersion: 9\n' >"$project/pnpm-lock.yaml"
-	va_hook claude hooks/session/start.sh "$(va_fx session-start.json)"
-	printf 'lockfileVersion: 9\n# changed\n' >"$project/pnpm-lock.yaml"
-	# Two runs of one call: remove the recorded fingerprint's update between them
-	# would hide the guard, so run the same payload twice and restore the old
-	# fingerprint in between, as two parallel runs would both have read it.
-	local state="$BATS_TEST_TMPDIR/data/lockfile/test-session-id-bats-001" before
-	before=$(cat "$state")
+	va_fp_install
+	va_fp_serve claude
+	rec=$(va_fp_record "$VA_FP_PID")
+	va_fp_install vitest@5.1.2_peers2
 	fx=$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":"toolu_same_call"}')
-	va_hook claude hooks/lockfile/check.sh "$fx"
-	[[ "$output" == *"pnpm-lock.yaml changed"* ]]
-	printf '%s\n' "$before" >"$state"
-	va_hook claude hooks/lockfile/check.sh "$fx"
+	va_hook claude hooks/install-drift/check.sh "$fx"
+	[[ "$output" == *"the install changed under the running vitest-agent MCP server"* ]]
+	# Two parallel runs of one call would both read the record before either
+	# marked the warning, so drop the mark between them.
+	rm -f "$rec.warned"
+	va_hook claude hooks/install-drift/check.sh "$fx"
 	assert_hook_noop
 	# A different call still warns.
-	va_hook claude hooks/lockfile/check.sh "$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":"toolu_next_call"}')"
-	[[ "$output" == *"pnpm-lock.yaml changed"* ]]
+	rm -f "$rec.warned"
+	va_hook claude hooks/install-drift/check.sh "$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":"toolu_next_call"}')"
+	[[ "$output" == *"the install changed under the running vitest-agent MCP server"* ]]
+	va_fp_stop
 }
 
-@test "lockfile/check.sh still acts when the payload has no tool_use_id" {
-	local project
-	project=$(va_project)
+@test "install-drift/check.sh still acts when the payload has no tool_use_id" {
 	va_stub_cli
-	printf 'lockfileVersion: 9\n' >"$project/pnpm-lock.yaml"
-	va_hook claude hooks/session/start.sh "$(va_fx session-start.json)"
-	printf 'lockfileVersion: 9\n# changed\n' >"$project/pnpm-lock.yaml"
-	va_hook claude hooks/lockfile/check.sh "$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":""}')"
-	[[ "$output" == *"pnpm-lock.yaml changed"* ]]
+	va_fp_install
+	va_fp_serve claude
+	va_fp_install vitest@5.1.2_peers2
+	va_hook claude hooks/install-drift/check.sh "$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":""}')"
+	[[ "$output" == *"the install changed under the running vitest-agent MCP server"* ]]
+	va_fp_stop
 }
 
 @test "session end removes the tool-call claims" {
-	local project
-	project=$(va_project)
 	va_stub_cli
-	printf 'lockfileVersion: 9\n' >"$project/pnpm-lock.yaml"
-	va_hook claude hooks/session/start.sh "$(va_fx session-start.json)"
-	va_hook claude hooks/lockfile/check.sh "$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":"toolu_claimed"}')"
-	[ -d "$BATS_TEST_TMPDIR/data/calls/test-session-id-bats-001/lockfile-check-toolu_claimed" ]
+	va_hook claude hooks/install-drift/check.sh "$(va_fx post-tool-use-bash-pnpm-install.json '{"tool_use_id":"toolu_claimed"}')"
+	[ -d "$BATS_TEST_TMPDIR/data/calls/test-session-id-bats-001/install-drift-toolu_claimed" ]
 	va_hook claude hooks/session/end-record.sh "$(va_fx session-end.json '{"reason":"clear"}')"
 	[ ! -e "$BATS_TEST_TMPDIR/data/calls/test-session-id-bats-001" ]
 }

@@ -16,6 +16,12 @@
 # (pnpm-lock.yaml, bun.lock, bun.lockb, yarn.lock, package-lock.json); npm is
 # the default.
 #
+# Just before either exec it records what the server will load (issue #461,
+# hooks/lib/vitest-agent/server-fingerprint.sh), keyed by the project and this
+# pid, which exec hands to the server. install-drift/check.sh compares the
+# install against that record, so the baseline always describes the running
+# process and a restart (/mcp, /reload-plugins) resets it with no hook firing.
+#
 # Nothing but the server may write to stdout: it carries the MCP protocol.
 # Positional args (e.g. `--noop=1` from the config) pass through verbatim.
 
@@ -28,6 +34,7 @@ set -eu
 # a sub-directory with its own node_modules. A Copilot MCP server starts in the
 # plugin root and cannot learn the project (server_project_dir returns 1), so
 # fall back to the working directory there.
+KNOWN_ROOT=1
 if [ "$(server_host)" = claude ]; then
 	ROOT="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 	export VITEST_AGENT_REPORTER_PROJECT_DIR="$ROOT"
@@ -36,8 +43,31 @@ elif ROOT=$(server_project_dir); then
 	export VITEST_AGENT_REPORTER_PROJECT_DIR="$ROOT"
 else
 	ROOT=$(pwd)
+	KNOWN_ROOT=0
 	server_log "no project directory for the MCP server; using $ROOT"
 fi
+
+# record_server — write this server's fingerprint record. Only for a known
+# project: the hooks look records up by their project, and a plugin-root cwd
+# names none. CLAUDE_CODE_SESSION_ID (set for a Claude Code MCP server, equal
+# to the hooks' session_id; measured on Claude Code, 2026-12-02) lets a hook
+# pick its own session's server when two share a project. Fails open.
+record_server() {
+	[ "$KNOWN_ROOT" = 1 ] || return 0
+	_fp_lib="$(server_plugin_root)/hooks/lib/vitest-agent/server-fingerprint.sh"
+	[ -f "$_fp_lib" ] || {
+		server_log "missing $_fp_lib; MCP server fingerprint not recorded"
+		return 0
+	}
+	# shellcheck source=../hooks/lib/vitest-agent/server-fingerprint.sh
+	. "$_fp_lib"
+	if va_server_record "$ROOT" "$$" "${CLAUDE_CODE_SESSION_ID:-}" 2>/dev/null; then
+		server_debug "MCP server fingerprint recorded for pid $$"
+	else
+		server_debug "no MCP server fingerprint recorded for $ROOT"
+	fi
+	return 0
+}
 
 # detect_pm — prints one of npm/pnpm/yarn/bun. package.json's packageManager
 # field wins outright over any lockfile (even a co-present one); otherwise the
@@ -76,6 +106,8 @@ install_line() {
 	*) printf '  npm install --save-dev @vitest-agent/plugin\n' ;;
 	esac
 }
+
+record_server
 
 BIN="$ROOT/node_modules/.bin/vitest-agent-mcp"
 if [ -x "$BIN" ]; then

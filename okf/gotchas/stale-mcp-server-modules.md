@@ -8,7 +8,7 @@ tags: [dx, mcp, deps]
 stale_after: "2027-04-25T00:00:00Z"
 generated:
   by: okfit/claude-code
-  at: 2026-10-25T14:50:28Z
+  at: 2026-12-02T23:18:26Z
 sources:
   - id: run-tests
     resource: ../../packages/mcp/src/tools/run-tests.ts
@@ -20,9 +20,13 @@ sources:
     title: "Detect lockfile regeneration and warn that the running MCP server may be stale"
   - id: pr-460
     resource: https://github.com/spencerbeggs/vitest-agent/pull/460
+  - id: install-drift-check-sh
+    resource: ../../plugin/hooks/install-drift/check.sh
+  - id: server-fingerprint-sh
+    resource: ../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh
 x-okfit-integrity:
   generated:
-    body: 5bfc0d3c43f7dae3
+    body: 9fc04d052a19b8dd
 ---
 
 # A long-running vitest-agent MCP server keeps old modules after a relink or reinstall
@@ -61,18 +65,27 @@ branch switch that touches `node_modules`; `vitest-agent db` and the
 plugin's hooks are unaffected because each hook call is a fresh CLI
 process.
 
-**What the code already catches, and what is coming.** `run_tests` guards
-the one form it can detect cheaply: before any side effect it checks that
-the `vitest/node` entry it resolved still exists on disk, and when the
-lockfile regeneration renamed it away it returns `{ kind: "error" }`
+**What the code already catches.** Two guards from issue 461 cover most
+forms.[^issue-461] `run_tests` checks, before any side effect, that the
+`vitest/node` entry it resolved still exists on disk; when an install
+renamed it away it returns `{ kind: "error", reason: "stale-install" }`
 naming the missing path and the `/mcp` restart remedy
-(`staleInstallMessage`).[^run-tests] A relink that leaves the path in
-place with different contents, which is the `EnvOverride.readResult` form,
-is not detected today. Issue 461, in the same sweep as this concept, adds a
-stale-install detection to the plugin's hooks and to the `run_tests` error
-path so a regenerated lockfile warns that the running server may be
-stale.[^issue-461] When that lands, revisit this concept: the trap narrows
-to the undetectable relink-in-place.
+(`staleInstallMessage`).[^run-tests] The agent plugin warns before that
+call is made. Its MCP loader records, just before it `exec`s the server,
+the version, realpath and dependency-link checksum of
+`@vitest-agent/plugin`, `@vitest-agent/mcp`, `@vitest-agent/engine`,
+`vitest` and `vite`, and `install-drift/check.sh` compares that record
+with what resolves now after an install-like Bash command and on every
+prompt.[^server-fingerprint-sh] When one of those packages moved it warns
+the user and the agent once for each distinct change; a restart writes a
+fresh record and clears it.[^install-drift-check-sh] The signal is the
+server's own install, not the lockfile hash: a lockfile change that moves
+none of those packages is silent. The dependency-link checksum also
+catches a workspace link that a kit bump repoints, as in this
+repository's dogfood setup. What neither guard sees is new contents under an
+unchanged path, version and set of links, such as a `file:` override
+target rebuilt in place, and Copilot, whose launcher writes no record, gets
+no warning; there the restart reflex above is the only remedy.
 
 ## Related
 
@@ -85,3 +98,5 @@ to the undetectable relink-in-place.
 [^issue-549]: <https://github.com/spencerbeggs/vitest-agent/issues/549>
 [^issue-461]: <https://github.com/spencerbeggs/vitest-agent/issues/461>
 [^pr-460]: <https://github.com/spencerbeggs/vitest-agent/pull/460>
+[^install-drift-check-sh]: `../../plugin/hooks/install-drift/check.sh`
+[^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh`

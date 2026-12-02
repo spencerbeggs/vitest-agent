@@ -45,7 +45,7 @@ const mcpPreToolUse = (withMatcher: boolean): HookEntries =>
  *   would take two entries and could run the script twice for one call.
  * - `git-commit.sh`: the script wants the substring "git commit" or
  *   "git push", so "git " followed by anything.
- * - `lockfile/check.sh` (va_is_install_cmd): a package manager or git. No one
+ * - `install-drift/check.sh` (va_is_install_cmd): a package manager or git. No one
  *   substring covers them, so it takes one entry per name ("npm" covers pnpm,
  *   "bun" covers bunx). A call such as `pnpm install && git pull` matches two
  *   entries; the script claims the tool call (va_claim_call) so only one of
@@ -57,7 +57,7 @@ const BASH_IF = {
 	sidecar: ["Bash(*test*)"],
 	testRun: ["Bash(*est*)"],
 	gitCommit: ["Bash(*git *)"],
-	lockfile: ["Bash(*npm*)", "Bash(*yarn*)", "Bash(*bun*)", "Bash(*npx*)", "Bash(*corepack*)", "Bash(*git*)"],
+	installDrift: ["Bash(*npm*)", "Bash(*yarn*)", "Bash(*bun*)", "Bash(*npx*)", "Bash(*corepack*)", "Bash(*git*)"],
 } as const;
 
 /**
@@ -85,7 +85,7 @@ const preToolUse = (claude: boolean): HookEntries => [
 const postToolUse = (claude: boolean): HookEntries => [
 	...onlyIf(claude, BASH_IF.testRun, { matcher: "Bash", script: "hooks/post-tool-use/test-run.sh", timeout: 10 }),
 	...onlyIf(claude, BASH_IF.gitCommit, { matcher: "Bash", script: "hooks/post-tool-use/git-commit.sh", timeout: 10 }),
-	...onlyIf(claude, BASH_IF.lockfile, { matcher: "Bash", script: "hooks/lockfile/check.sh", timeout: 5 }),
+	...onlyIf(claude, BASH_IF.installDrift, { matcher: "Bash", script: "hooks/install-drift/check.sh", timeout: 5 }),
 	{ script: "hooks/post-tool-use/record.sh", timeout: 10 },
 	{ script: "hooks/post-tool-use/tdd-artifact.sh", timeout: 10 },
 	{ script: "hooks/post-tool-use/test-quality.sh", timeout: 10 },
@@ -135,7 +135,7 @@ export default defineConfig({
 		SessionStart: [{ script: "hooks/session/start.sh", timeout: 30 }],
 		UserPromptSubmit: [
 			{ script: "hooks/user-prompt-submit/record.sh", timeout: 5 },
-			{ script: "hooks/lockfile/check.sh", timeout: 5 },
+			{ script: "hooks/install-drift/check.sh", timeout: 5 },
 		],
 		PreToolUse: preToolUse(true),
 		PostToolUse: postToolUse(true),

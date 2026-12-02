@@ -32,8 +32,8 @@ _assert_single_response() {
 	local cases=(
 		"hooks/session/start.sh|session-start.json"
 		"hooks/user-prompt-submit/record.sh|user-prompt-submit.json"
-		"hooks/lockfile/check.sh|user-prompt-submit.json"
-		"hooks/lockfile/check.sh|post-tool-use-bash-pnpm-install.json"
+		"hooks/install-drift/check.sh|user-prompt-submit.json"
+		"hooks/install-drift/check.sh|post-tool-use-bash-pnpm-install.json"
 		"hooks/pre-tool-use/record.sh|pre-tool-use-record.json"
 		"hooks/pre-tool-use/bash.sh|pre-tool-use-bash.json"
 		"hooks/pre-tool-use/test-location.sh|post-tool-use-write-test.json"
@@ -87,7 +87,7 @@ _assert_single_response() {
 	# script with several `if` rules would otherwise differ only in `if`, and a
 	# host that drops identical handlers first would keep one rule.
 	[ "$(jq -r '[.hooks | to_entries[] | .key as $e | .value[].hooks[] | $e + " " + .command + " " + ((.args // []) | join(" "))] | group_by(.) | map(select(length > 1)) | length' "$hooks")" = 0 ]
-	[ "$(jq -r '[.hooks.PostToolUse[].hooks[0] | select(any(.args[]; endswith("lockfile/check.sh"))) | .args[-1]] | join(",")' "$hooks")" = '--if=Bash(*npm*),--if=Bash(*yarn*),--if=Bash(*bun*),--if=Bash(*npx*),--if=Bash(*corepack*),--if=Bash(*git*)' ]
+	[ "$(jq -r '[.hooks.PostToolUse[].hooks[0] | select(any(.args[]; endswith("install-drift/check.sh"))) | .args[-1]] | join(",")' "$hooks")" = '--if=Bash(*npm*),--if=Bash(*yarn*),--if=Bash(*bun*),--if=Bash(*npx*),--if=Bash(*corepack*),--if=Bash(*git*)' ]
 	# `if` is evaluated on tool events only: on any other event the hook would never run.
 	[ "$(jq -r '[.hooks | to_entries[] | select(.key != "PreToolUse" and .key != "PostToolUse") | .value[].hooks[] | select(has("if"))] | length' "$hooks")" = 0 ]
 	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]

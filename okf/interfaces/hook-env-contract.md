@@ -28,14 +28,18 @@ sources:
     resource: ../../plugin/hooks/subagent/stop-tdd.sh
   - id: end-record-worker-sh
     resource: ../../plugin/hooks/session/end-record-worker.sh
+  - id: server-fingerprint-sh
+    resource: ../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh
+  - id: start-mcp-sh
+    resource: ../../plugin/bin/start-mcp.sh
   - id: engine-session-env
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-02T23:18:26Z
 x-okfit-integrity:
   generated:
-    body: 8facd3574318f5a3
+    body: 225c7e329013841e
 ---
 
 # Agent plugin hook environment contract
@@ -179,14 +183,13 @@ at `SubagentStart`. The bridge is a per-dispatch state file:
 `va_state_dir` is the host's plugin data directory (`CLAUDE_PLUGIN_DATA`,
 else `COPILOT_PLUGIN_DATA`), else
 `${XDG_STATE_HOME:-~/.local/state}/vitest-agent`; it is never the plugin
-root.[^common-sh] Besides `active-subagents/`, hooks keep three kinds of
-per-session state there, each keyed by `chat_id`:
+root.[^server-fingerprint-sh] Besides `active-subagents/`, hooks keep two
+kinds of per-session state there, each keyed by `chat_id`:
 
 | Path | Written by | Meaning |
 | --- | --- | --- |
-| `lockfile/<chat_id>` | `va_lockfile_state`, from `session/start.sh` and `lockfile/check.sh` | The lockfile fingerprint the session's MCP server started with |
 | `notes/<chat_id>/<name>` | `va_note_marker` | A note that repeats was already sent this session. `post-tool-use/test-run.sh` uses the name `test-failure-guidance` |
-| `calls/<chat_id>/<name>-<tool_use_id>/` | `va_claim_call` | One tool call was claimed by the script `<name>`. `lockfile/check.sh` claims as `lockfile-check`, because its `PostToolUse` entry is registered once per `if` rule on Claude Code |
+| `calls/<chat_id>/<name>-<tool_use_id>/` | `va_claim_call` | One tool call was claimed by the script `<name>`. `install-drift/check.sh` claims as `install-drift`, because its `PostToolUse` entry is registered once per `if` rule on Claude Code |
 
 A claim is an atomic `mkdir`: the first run of a script for one tool call
 succeeds and a second run finds the directory and stands down. Each
@@ -194,8 +197,35 @@ helper refuses a `chat_id` that cannot name a file (empty, containing `/`
 or `..`, `.`, or a control character), and `va_claim_call` treats the
 `tool_use_id` the same way. A refusal or an unwritable directory fails
 toward acting: the note is sent again and every run proceeds.
-`session/end-record-worker.sh` removes all three for the closing
-session.[^end-record-worker-sh]
+`session/end-record-worker.sh` removes both, plus the
+`lockfile/<chat_id>` fingerprint older plugin versions wrote, for the
+closing session.[^end-record-worker-sh]
+
+## MCP server records in the plugin data directory
+
+One more kind of state there is keyed by server process, not by session,
+and the MCP loader writes it rather than a hook. Just before
+`bin/start-mcp.sh` `exec`s the server for a known project, `va_server_record`
+writes what that server will load[^start-mcp-sh][^server-fingerprint-sh]:
+
+| Path | Written by | Meaning |
+| --- | --- | --- |
+| `mcp-server/<project key>/<pid>` | `va_server_record`, from `bin/start-mcp.sh` | A `session` line (`CLAUDE_CODE_SESSION_ID`, equal to the hooks' `session_id`), then one tab-separated `pkg <name> <version> <links> <realpath>` line each for `@vitest-agent/plugin`, `@vitest-agent/mcp`, `@vitest-agent/engine`, `vitest` and `vite`, as far as each resolves |
+| `mcp-server/<project key>/<pid>.warned` | `install-drift/check.sh` | The drift it last warned about, so the same drift is not warned twice |
+
+`<project key>` is the `cksum` of the project's physical path. `<links>`
+is a checksum of the symlinks in the package's own `node_modules`, or `-`
+when it has none; only a workspace-linked package has them. `exec` keeps
+the pid, so `<pid>` names the running server; a record whose pid has
+exited is removed, with its `.warned` file, whenever the directory is read.
+A restart (`/mcp`, `/reload-plugins`, a new session) writes a fresh record
+with no `.warned` beside it, which is how a warning clears itself.
+`install-drift/check.sh` reads the record with `va_server_record_find`:
+the one whose `session` matches, else the newest live one for the project
+(after `/clear` the session id changes but the server keeps running).
+`session/start.sh` writes no install or lockfile fingerprint. The Copilot
+launcher cannot learn the project, so it writes no record, and the check
+does nothing there.
 
 ## Operator overrides a hook does not export
 
@@ -260,3 +290,5 @@ consumes it.
 [^start-tdd-sh]: `../../plugin/hooks/subagent/start-tdd.sh`
 [^stop-tdd-sh]: `../../plugin/hooks/subagent/stop-tdd.sh`
 [^end-record-worker-sh]: `../../plugin/hooks/session/end-record-worker.sh`
+[^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_state_dir`, `va_server_record`, `va_server_record_find`)
+[^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`
