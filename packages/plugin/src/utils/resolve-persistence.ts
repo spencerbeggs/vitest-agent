@@ -1,3 +1,5 @@
+import { String as Str } from "effect";
+
 /**
  * The environment variable an operator sets to override `AgentPlugin`'s
  * `persist` option when the config cannot be edited (issue #625).
@@ -54,7 +56,7 @@ export interface PersistenceDecision {
 export function resolvePersistence(input: ResolvePersistenceInput): PersistenceDecision {
 	const raw = input.env[PERSIST_ENV_VAR];
 	let ignoredEnvValue: string | undefined;
-	if (raw !== undefined && raw.trim() !== "") {
+	if (raw !== undefined && Str.hasNonWhitespace(raw)) {
 		const normalized = raw.trim().toLowerCase();
 		if (OFF_VALUES.has(normalized)) return { persist: false, source: "env" };
 		if (ON_VALUES.has(normalized)) return { persist: true, source: "env" };

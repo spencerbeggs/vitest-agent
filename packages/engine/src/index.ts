@@ -55,6 +55,7 @@ export * from "./platform.js";
 export * from "./programs/end-agent.js";
 export * from "./programs/hook-paths.js";
 export * from "./programs/platform-sidecar.js";
+export * from "./programs/RecordError.js";
 export * from "./programs/record-session.js";
 export * from "./programs/record-tdd-artifact.js";
 export * from "./programs/record-turn.js";

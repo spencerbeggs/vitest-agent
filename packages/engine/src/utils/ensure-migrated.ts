@@ -1,6 +1,6 @@
 import { Store } from "@effected/store";
 import type { LogLevel } from "effect";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { LoggerLive } from "../layers/LoggerLive.js";
 import { PROJECT_MIGRATIONS } from "../migrations/index.js";
 import { NodePlatformLayer } from "../platform.js";
@@ -48,6 +48,6 @@ export function ensureMigrated(
 			migrations: PROJECT_STORE_MIGRATIONS,
 			...LEDGER_OPTIONS,
 			...DATA_DB_CONNECTION_OPTIONS,
-		}).pipe(Effect.provide(NodePlatformLayer), Effect.provide(LoggerLive(logLevel, logFile, env))),
+		}).pipe(Effect.provide(NodePlatformLayer.pipe(Layer.provideMerge(LoggerLive(logLevel, logFile, env))))),
 	);
 }

@@ -103,8 +103,7 @@ export const main = (options: MainOptions = {}): Promise<void> =>
 
 			const dbPath = await Effect.runPromise(
 				resolveDataPath(projectDir).pipe(
-					Effect.provide(PathResolutionLive(projectDir)),
-					Effect.provide(NodeServices.layer),
+					Effect.provide(PathResolutionLive(projectDir).pipe(Layer.provideMerge(NodeServices.layer))),
 				),
 			);
 			const homeDir = env.HOME ?? env.USERPROFILE ?? "";

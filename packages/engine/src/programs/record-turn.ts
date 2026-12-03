@@ -1,8 +1,10 @@
+import type { DataStoreError } from "@vitest-agent/sdk";
 import { TurnPayload } from "@vitest-agent/sdk";
 import type { FileSystem, Path } from "effect";
 import { Effect, Result, Schema } from "effect";
 import type { DataReader } from "../services/DataReader.js";
 import { DataStore } from "../services/DataStore.js";
+import { RecordError } from "./RecordError.js";
 import { resolveSessionForRecording } from "./resolve-session-for-recording.js";
 
 /**
@@ -75,11 +77,15 @@ export interface RecordTurnInput {
  */
 export const recordTurnEffect = (
 	input: RecordTurnInput,
-): Effect.Effect<{ turnId: number }, Error, DataReader | DataStore | FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<
+	{ turnId: number },
+	DataStoreError | RecordError,
+	DataReader | DataStore | FileSystem.FileSystem | Path.Path
+> =>
 	Effect.gen(function* () {
 		const parse = parseAndValidateTurnPayload(input.payloadJson);
 		if (!parse.ok) {
-			return yield* Effect.fail(new Error(parse.error));
+			return yield* new RecordError({ message: parse.error });
 		}
 		const session = yield* resolveSessionForRecording({
 			chatId: input.chatId,
