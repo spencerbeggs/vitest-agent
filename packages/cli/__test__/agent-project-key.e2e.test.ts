@@ -2,6 +2,8 @@
  * End-to-end test for issue #561: `agent register-agent --project-key X` and
  * `agent end-agent --project-key X` must write to X's data.db, not the
  * cwd-derived one the root platform opens.
+ *
+ * @module-tag e2e
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";

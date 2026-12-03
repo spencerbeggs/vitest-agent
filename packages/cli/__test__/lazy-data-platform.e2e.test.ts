@@ -1,6 +1,8 @@
 /**
  * End-to-end tests for the follow-up to issue #561: the CLI opens the project
  * `data.db` only for commands that read or write it.
+ *
+ * @module-tag e2e
  */
 
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";

@@ -13,6 +13,8 @@
  * ~250ms race window are far outside plain `.test.ts`'s 5s unit
  * timeout — see `bin-crash-resilience.e2e.test.ts` for the sibling
  * subprocess-spawn convention.
+ *
+ * @module-tag e2e
  */
 
 import { spawn } from "node:child_process";

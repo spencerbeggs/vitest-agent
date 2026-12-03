@@ -72,12 +72,6 @@ const RunTestsOk = Schema.Struct({
 	classifications: Schema.Record(Schema.String, Schema.String).annotate({
 		description: "Per-test classification labels: stable, new-failure, persistent, flaky, recovered.",
 	}),
-	discoveryLastScannedAt: Schema.optional(Schema.NullOr(Schema.String)).annotate({
-		description:
-			"ISO timestamp of the most recent real disk scan performed by discoverProjects() in this process (issue #100). " +
-			"`null`/absent means discovery has not scanned disk in this process yet (e.g. a config that doesn't call " +
-			"AgentPlugin.discover()). A stale-looking test count is self-explaining when compared against this value.",
-	}),
 	scopedNote: Schema.optional(Schema.NullOr(Schema.String)).annotate({
 		description:
 			"Set (issue #160) when this call was scoped to a subset of the project's test files (files/project/tags " +
@@ -202,29 +196,6 @@ export function composeTagExpression(tags: TagFilterType | null | undefined): st
 }
 
 const FORBIDDEN_CHARS = /[;|&`$(){}[\]<>!#]/;
-
-// Cross-package "last scan" handshake (issue #100). `@vitest-agent/mcp` cannot
-// import `@vitest-agent/plugin`'s `discover-projects.ts` directly — the
-// plugin package depends on `@vitest-agent/cli`/`@vitest-agent/mcp`, so the
-// reverse import would be circular. Both sides instead read/write the same
-// process-global slot via `Symbol.for()`, which resolves to the identical
-// symbol across module instances in one process (mirrors the `ensureMigrated`
-// globalThis-keyed promise cache, Decision 28). `createVitest` below loads
-// `vitest.config.ts` in-process, which calls `discoverProjects()`, so both
-// sides observe the same global by the time this tool's result is built.
-const DISCOVERY_LAST_SCAN_SYMBOL = Symbol.for("vitest-agent:discovery:last-scan-at");
-
-/**
- * Reads the ISO timestamp of the most recent real disk scan performed by
- * `discoverProjects()` in this process. `undefined` when discovery hasn't
- * scanned disk in this process yet.
- *
- * @internal
- */
-export function readDiscoveryLastScannedAt(): string | undefined {
-	const value = (globalThis as Record<symbol, unknown>)[DISCOVERY_LAST_SCAN_SYMBOL];
-	return typeof value === "string" ? value : undefined;
-}
 
 // Same handshake for the plugin's config-time suggested actions (issue #544):
 // `configureVitest` maps its `ConfigValidation` warnings onto
@@ -878,7 +849,6 @@ export function toOkPayload(args: {
 	readonly projectRoot: string;
 	readonly report: AgentReport;
 	readonly classifications: ReadonlyMap<string, string> | undefined;
-	readonly discoveryLastScannedAt: string | undefined;
 	readonly scopedNote: string | null;
 	/** Config-time suggested actions the plugin published (issue #544); omitted from the payload when absent or empty. */
 	readonly suggestedActions?: ReadonlyArray<SuggestedActionRecord>;
@@ -902,7 +872,6 @@ export function toOkPayload(args: {
 		},
 		report: args.report,
 		classifications: args.classifications ? Object.fromEntries(args.classifications) : {},
-		discoveryLastScannedAt: args.discoveryLastScannedAt ?? null,
 		scopedNote: args.scopedNote,
 		...(suggestedActions.length > 0 ? { suggestedActions } : {}),
 		...(args.runDiagnostics !== undefined && { runDiagnostics: args.runDiagnostics }),
@@ -987,9 +956,9 @@ const runVitest = (args: {
 		)) as VitestNodeModule;
 
 		// Issue #512: `root` alone does not steer everything. A consumer
-		// config that calls `AgentPlugin.discover()` with no args locates the
-		// workspace via `process.cwd()` (and the reporter's dbPath, module
-		// info and runScript lock read it too), which inside this long-lived
+		// config can resolve paths from `process.cwd()` (and the reporter's
+		// dbPath, module info and runScript lock read it too), which inside
+		// this long-lived
 		// server is the BOOT checkout — so a sibling-worktree `projectRoot`
 		// silently collected the main checkout's tests. Enter the validated
 		// root for the run; the lane's scope restores the previous cwd before
@@ -1188,7 +1157,6 @@ const runVitest = (args: {
 			projectRoot: resolvedRoot,
 			report,
 			classifications,
-			discoveryLastScannedAt: readDiscoveryLastScannedAt(),
 			scopedNote,
 			...(configSuggestedActions !== undefined && { suggestedActions: configSuggestedActions }),
 			...(runDiagnostics !== undefined && { runDiagnostics }),

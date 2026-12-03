@@ -1,6 +1,6 @@
 # `AgentPlugin` options
 
-`AgentPlugin` takes eight options. All are optional, and most projects set only `coverageTargets`.
+`AgentPlugin` takes seven options. All are optional, and most projects set only `coverageTargets`.
 
 ```typescript
 import { AgentPlugin } from "@vitest-agent/plugin";
@@ -36,7 +36,6 @@ export default defineConfig({
 | `persist` | `true` | Whether a run is recorded in the SQLite database |
 | `reporter` | the built-in default reporter | A `VitestAgentReporterFactory` that replaces or adds to the rendering |
 | `onRunEvent` | none | A callback that receives every `RunEvent` as the run progresses, in every console mode |
-| `discoverStrategy` | a `DefaultDiscoverStrategy` | How test files are tagged `unit`, `int` or `e2e` by filename. `false` turns the tagging off |
 
 ### `console`
 

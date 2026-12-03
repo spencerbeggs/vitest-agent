@@ -9,6 +9,8 @@
  *   - A mutation attempt is rejected by the read-only connection (exit 3)
  *   - A SQL syntax error surfaces to stderr (exit 3)
  *   - Empty / whitespace-only SQL exits 2
+ *
+ * @module-tag e2e
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";

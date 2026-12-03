@@ -39,17 +39,16 @@
 		"@effected/env": "catalog:effected:exact",
 		"@effected/glob": "catalog:effected:exact",
 		"@effected/walker": "catalog:effected:exact",
-		"@effected/workspaces": "catalog:effected:exact",
 		"@vitest-agent/cli": "workspace:*",
 		"@vitest-agent/engine": "workspace:*",
 		"@vitest-agent/mcp": "workspace:*",
 		"@vitest-agent/reporter": "workspace:*",
 		"@vitest-agent/sdk": "workspace:*",
-		"effect": "catalog:effected:exact",
-		"magic-string": "^1.4.5"
+		"effect": "catalog:effected:exact"
 	},
 	"devDependencies": {
 		"@effected/memfs": "catalog:effected",
+		"@effected/workspaces": "catalog:effected",
 		"@types/node": "catalog:effected",
 		"@vitest/coverage-istanbul": "catalog:vitest",
 		"@vitest/coverage-v8": "catalog:vitest",

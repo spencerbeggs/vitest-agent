@@ -1,3 +1,6 @@
+/**
+ * @module-tag e2e
+ */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RunResult } from "@effected/cli-kit/testing";

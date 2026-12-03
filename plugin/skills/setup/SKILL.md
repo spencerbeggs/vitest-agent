@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Setup @vitest-agent/plugin
 
 Wire `@vitest-agent/plugin` into this project's Vitest configuration and
-emit the canonical 2.0 config. Work through the seven steps below in
+add it to the config. Work through the seven steps below in
 order. The flow is deterministic — verify each prerequisite, then make a
 small number of edits to one config file.
 
@@ -39,45 +39,50 @@ adjust the emitted `provider` value to match.
 ## 4. Detect the existing config shape
 
 Look for `vitest.config.ts`, `vitest.config.js`, or `vitest.config.mjs`
-at the project root. If the file exists in plain
-`defineConfig({ ... })` form, convert it to the async-arrow pattern
-shown in step 5 — this preserves type inference for
-`AgentPlugin.discover()`. Convert silently and note the conversion in
-the final summary; the file is git-tracked and reversible.
+at the project root. Keep what is there: its `projects`, `tags`, `include`
+and `exclude` are the project's own and this skill does not rewrite them.
+A config that calls `AgentPlugin.discover()` is from before version 7.
+Stop and tell the user to run `{{skill eject}}` first.
 
-## 5. Emit (or rewrite) the canonical 2.0 config
+## 5. Add the plugin to the config
 
-Write the project's Vitest config to this canonical shape:
+Add the plugin, its tag definitions and the coverage settings. For a
+project with no config yet, write this file:
 
 ```ts
 import { AgentPlugin } from "@vitest-agent/plugin";
 import { defineConfig } from "vitest/config";
 
-export default async () => {
-  const { projects, tags } = await AgentPlugin.discover();
-  return defineConfig({
-    plugins: [
-      AgentPlugin({
-        coverageTargets: AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets,
-      }),
-    ],
-    test: {
-      projects,
-      tags,
-      coverage: {
-        enabled: true,
-        provider: "v8",
-        thresholds: AgentPlugin.COVERAGE_LEVELS.standard.thresholds,
-      },
+export default defineConfig({
+  plugins: [
+    AgentPlugin({
+      coverageTargets: AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets,
+    }),
+  ],
+  test: {
+    tags: [...AgentPlugin.TAGS],
+    coverage: {
+      enabled: true,
+      provider: "v8",
+      thresholds: AgentPlugin.COVERAGE_LEVELS.standard.thresholds,
     },
-  });
-};
+  },
+});
 ```
 
-`AgentPlugin` takes eight options: `console`, `coverageTargets`,
-`transport`, `report`, `persist`, `reporter`, `onRunEvent` and
-`discoverStrategy`. `coverageTargets` is the only one this skill ever
-emits. Leave the other seven at their defaults; the plugin wires its
+`AgentPlugin.TAGS` defines `unit`, `int` (one minute per test) and `e2e`
+(two minutes, two retries in CI). Nothing applies a tag for the user. A
+test carries one because its file says so: a `tags` option on the test or
+suite, or a `@module-tag e2e` line in a comment at the top of the file. In an existing config, spread `AgentPlugin.TAGS` beside the tags
+already there, and leave out any name the project already defines.
+
+A monorepo needs a `projects` entry per package. Ask the user before
+writing one. `{{skill eject}}` step 2 shows the shape.
+
+`AgentPlugin` takes seven options: `console`, `coverageTargets`,
+`transport`, `report`, `persist`, `reporter` and `onRunEvent`.
+`coverageTargets` is the only one this skill ever
+emits. Leave the other six at their defaults; the plugin wires its
 built-in default reporter and the live view internally. The `coverageTargets` value comes
 from the `standard` preset so the user gets a sensible tier without
 picking one; they edit the file to switch presets

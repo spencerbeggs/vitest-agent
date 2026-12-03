@@ -5,7 +5,7 @@ description: "Use when creating, moving or naming a test file, fixture or snapsh
 
 # Test Layout — `__test__/` Conventions
 
-Projects using this layout place tests in a `__test__/` directory that sits adjacent to `src/`. Coverage is calculated from that `src/` directory. Auto-discovery tools (like `AgentPlugin.discover()`) may generate Vitest projects from this structure automatically, but custom project configurations are also possible.
+Projects using this layout place tests in a `__test__/` directory that sits adjacent to `src/`. Coverage is calculated from that `src/` directory. A project's own `include` globs in the Vitest config decide what Vitest collects. This layout is the one those globs usually name.
 
 ```text
 <project-root>/

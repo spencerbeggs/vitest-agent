@@ -6,6 +6,8 @@
  * stands in for a live view: it implements `printStrayLine`. The run must
  * report the line on `AgentReport.strayOutput`, hand it to the reporter, and
  * write none of it raw to the terminal.
+ *
+ * @module-tag e2e
  */
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -59,7 +61,6 @@ describe("stray output from a test's child process (e2e)", () => {
 		const renders: ReporterRenderInput[] = [];
 		const printed: string[] = [];
 		const plugin = AgentPlugin({
-			discoverStrategy: false,
 			console: { human: "silent", agent: "silent", ci: "silent" },
 			reporter: () => ({
 				render: (input) => {

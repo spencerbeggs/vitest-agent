@@ -5,6 +5,8 @@
  * spawns git). Refusal and pass-through run through the handler with
  * `vitestLoader.load` substituted (issue #303), so no nested Vitest runs; the
  * wire cases run the real served tool over the in-process stdio harness.
+ *
+ * @module-tag e2e
  */
 
 import { execFileSync } from "node:child_process";

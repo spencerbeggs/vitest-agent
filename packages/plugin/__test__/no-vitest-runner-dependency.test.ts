@@ -37,12 +37,7 @@ describe("@vitest/runner is not a dependency of @vitest-agent/plugin", () => {
 	});
 
 	it("TestTagDefinition is imported from vitest/config in every consumer", () => {
-		const consumers = [
-			"src/plugin.ts",
-			"src/utils/tag.ts",
-			"src/utils/discover-strategy.ts",
-			"src/utils/discover-projects.ts",
-		];
+		const consumers = ["src/plugin.ts", "src/utils/tag-presets.ts"];
 		for (const rel of consumers) {
 			const source = readFileSync(join(PKG_ROOT, rel), "utf8");
 			expect(source).toMatch(/import type \{[^}]*\bTestTagDefinition\b[^}]*\} from "vitest\/config"/);

@@ -8,6 +8,8 @@
  * contract: an explicit `--help` prints help on stdout (exit 0), while a
  * usage error prints help and the parse errors on stderr and leaves stdout
  * EMPTY (exit 64) — hooks pipe `agent *` stdout into jq.
+ *
+ * @module-tag e2e
  */
 
 import { writeFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 /**
- * The one read the discovery probes make outside a walk: a stat that answers
+ * The one read the plugin makes outside a walk: a stat that answers
  * `null` instead of throwing. Every walk itself is `@effected/walker`'s
  * `descendSync` / `descendEntriesSync` over the caller's `WalkerSyncOps`
  * (`nodeWalkerSyncOps` in production, a virtual volume in tests).

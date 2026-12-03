@@ -1,7 +1,11 @@
 import * as path from "node:path";
 import type { MemoryFileSystemHandle, MemoryFileSystemSeed, MemoryFileSystemSyncFileSystem } from "@effected/memfs";
 import { MemoryFileSystem } from "@effected/memfs";
-import { uniqueRoot } from "./memfs-workspace.js";
+
+let rootCounter = 0;
+
+/** A fresh, never-reused absolute root such as `/ws-7/repo`. */
+export const uniqueRoot = (name = "repo"): string => `/ws-${++rootCounter}/${name}`;
 
 /**
  * A seeded `@effected/memfs` volume presented through its node-shaped sync

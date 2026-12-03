@@ -3,6 +3,8 @@
  * an explicit `--suite vitest|bats` flag (default `vitest`) so the
  * post-tool-use hook can mark a bats-recorded artifact distinctly from a
  * vitest one.
+ *
+ * @module-tag e2e
  */
 
 import { describe, expect, it } from "vitest";

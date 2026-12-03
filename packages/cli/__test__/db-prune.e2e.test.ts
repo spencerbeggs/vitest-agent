@@ -3,6 +3,8 @@
  * `--max-age-days` apply `DataStore.pruneRuns` to the project `data.db`,
  * the session-turn prune keeps working, and the manual path checkpoints
  * the WAL. Spawns the built dev bin, so the suite is `.e2e.test.ts`.
+ *
+ * @module-tag e2e
  */
 
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";

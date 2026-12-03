@@ -4,12 +4,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-4caf50.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript 6.0](https://img.shields.io/badge/TypeScript-6.0-3178c6.svg)](https://www.typescriptlang.org/)
 
-Vitest plugin that turns your test suite into a live data source for LLM coding agents. Handles persistence, failure classification, coverage policy enforcement, project discovery and a configurable reporter chain — the CLI and MCP server ship as dependencies and are wired automatically.
+Vitest plugin that turns your test suite into a live data source for LLM coding agents. Handles persistence, failure classification, coverage policy enforcement and a configurable reporter chain — the CLI and MCP server ship as dependencies and are wired automatically.
 
 ## Features
 
 - **`AgentPlugin`** — drop into `vitest.config.ts`; auto-detects human, agent and CI executors and adapts console output accordingly
-- **Project discovery** — `AgentPlugin.discover()` scans workspace packages, returns `{ projects, tags }` ready for `test.projects` and `test.tags`; classification tags apply at collection time, so every test declaration form inherits them, including wrapper testers like `@effect/vitest`'s `it.effect`; a package that looks test-shaped but ends up with no project warns on stderr instead of silently running nothing
+- **Tag presets** — `AgentPlugin.TAGS` defines `unit`, `int` (one minute per test) and `e2e` (two minutes, retried in CI), ready to spread into `test.tags`; your config states its own projects, and a test carries a tag because its file says so
 - **Coverage presets** — `COVERAGE_LEVELS` and `COVERAGE_LEVELS_PER_FILE` return dual-output `{ thresholds, coverageTargets }` objects; `COVERAGE_AUTOUPDATE` tolerance functions plug into Vitest's native `autoUpdate`
 - **Failure classification** — persists per-test errors, computes failure signatures, classifies tests as stable, new-failure, persistent, flaky or recovered across runs
 - **Custom reporters** — pass any `VitestAgentReporterFactory` as the `reporter` option; the default wires `DefaultVitestAgentReporter` from `@vitest-agent/reporter`
@@ -31,15 +31,20 @@ pnpm add -D @vitest-agent/plugin
 import { AgentPlugin } from "@vitest-agent/plugin";
 import { defineConfig } from "vitest/config";
 
-export default async () => {
-  const { projects, tags } = await AgentPlugin.discover();
-  const coverage = AgentPlugin.COVERAGE_LEVELS.standard;
-  return defineConfig({
-    plugins: [AgentPlugin({ console: { human: "stream", agent: "agent" }, coverageTargets: coverage.coverageTargets })],
-    test: { ...(projects ? { projects } : {}), tags, coverage: { enabled: true, provider: "v8", thresholds: coverage.thresholds } },
-  });
-};
+const coverage = AgentPlugin.COVERAGE_LEVELS.standard;
+
+export default defineConfig({
+  plugins: [AgentPlugin({ console: { human: "stream", agent: "agent" }, coverageTargets: coverage.coverageTargets })],
+  test: {
+    tags: [...AgentPlugin.TAGS],
+    coverage: { enabled: true, provider: "v8", thresholds: coverage.thresholds },
+  },
+});
 ```
+
+Tag a test file by putting `@module-tag e2e` in a comment at its top, or a single test with `test("…", { tags: ["e2e"] }, …)`.
+
+Upgrading from 6.x? `AgentPlugin.discover()` and `DiscoverStrategy` are gone. The agent plugin's `/vitest-agent:eject` skill rewrites a config to explicit projects and authored tags.
 
 ## Documentation
 

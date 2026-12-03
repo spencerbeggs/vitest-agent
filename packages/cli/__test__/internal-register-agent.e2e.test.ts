@@ -8,6 +8,8 @@
  *
  * The CLI bin is invoked via `node dist/prod/npm/pkg/bin/vitest-agent.js`;
  * `vitest.setup.ts` builds it before the suite runs.
+ *
+ * @module-tag e2e
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";

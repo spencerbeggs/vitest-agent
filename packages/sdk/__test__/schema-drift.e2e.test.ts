@@ -5,6 +5,8 @@
  * document, a contract change without a version bump, or a URL that drifted
  * from the hosted identity fails here rather than shipping. Spawns the CLI,
  * hence `.e2e`.
+ *
+ * @module-tag e2e
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";

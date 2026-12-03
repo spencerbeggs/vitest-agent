@@ -18,7 +18,7 @@ plugin/
 ├── pluginfinity.config.ts     # name, metadata, session env, every hook entry, the MCP server, per-host overrides
 ├── tsconfig.json / turbo.json # types:check for the config; `build` runs `pluginfinity build`
 ├── agents/tdd-task.md         # the TDD orchestrator subagent (Claude Code only)
-├── skills/<name>/SKILL.md     # 7 skills, each a router over its references/ (setup and configure were slash commands before pluginfinity)
+├── skills/<name>/SKILL.md     # 8 skills, each a router over its references/ (setup and configure were slash commands before pluginfinity)
 ├── hooks/                     # one script per hook, grouped by event; ships whole to both hosts
 │   └── lib/vitest-agent/      # the plugin's own helpers: common.sh (CLI resolution, test-run detection), shell-scan.sh (quote-aware command split), mcp-version.sh (injection version gate), server-fingerprint.sh (POSIX sh, also sourced by the MCP launcher: what the running server loaded), safe-mcp-ops.txt (MCP auto-allow list)
 ├── bin/start-mcp.sh           # MCP launcher (POSIX sh, on pluginfinity's server library)
@@ -137,7 +137,7 @@ On Copilot the three MCP-scoped PreToolUse entries carry no matcher (how Copilot
 
 `agents/tdd-task.md` (`vitest-agent:tdd-task`) drives red-green-refactor with evidence-bound phase transitions. It preloads one skill, `tdd-cycle` (`skills:`), and its body tells it to load that skill with the `Skill` tool when the preload is missing (`claude --agent` preloads nothing). `context: fork` was dropped in the migration: it is a skill field, not an agent field, and a subagent always starts with a fresh context. Dispatch it as an unnamed background subagent (a named teammate splits the task from its artifacts); the SubagentStart hook hands it its `chatId` and `runId`.
 
-Seven skills:
+Eight skills:
 
 | Skill | Reached by | Hosts | Holds |
 | --- | --- | --- | --- |
@@ -148,13 +148,14 @@ Seven skills:
 | `ci-caching` | the model | both | Vitest's fs module cache in GitHub Actions |
 | `setup` | the user (`disable-model-invocation: true`) | both | Wire `AgentPlugin` into a project |
 | `configure` | the user (`disable-model-invocation: true`) | both | Show the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
+| `eject` | the user (`disable-model-invocation: true`) | both | Migrate a config off the removed `AgentPlugin.discover()` to explicit projects and authored tags |
 
 The nine former TDD primitives, `debugging`, `coverage-improvement` and `configuration` are now sections or reference pages of the skills above, not skills. A new `SKILL.md` needs its own moment, invocation or audience; a topic is a reference page. Name tools, skills and agents in bodies with pluginfinity tokens (`{{skill configure}}`) where the spelling differs per host.
 
 ### Per host
 
 - **Claude Code** gets everything.
-- **Copilot** gets the hooks, the MCP server and five skills. `tdd-task`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project. The session-start context on Copilot says so and does not mention the TDD agent. The tdd-task-scoped hooks still ship; they match on `agent_type` and stay silent.
+- **Copilot** gets the hooks, the MCP server and six skills. `tdd-task`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project. The session-start context on Copilot says so and does not mention the TDD agent. The tdd-task-scoped hooks still ship; they match on `agent_type` and stay silent.
 
 ## Hot-reload cost matrix
 

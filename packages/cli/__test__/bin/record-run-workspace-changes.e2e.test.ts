@@ -3,6 +3,8 @@
  * Schema at parse time: well-formed input is recorded, and a malformed array or
  * an unknown `changeKind` is a usage error (exit 64, nothing on stdout) before
  * anything reaches the database. The post-commit hook ignores the exit code.
+ *
+ * @module-tag e2e
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";

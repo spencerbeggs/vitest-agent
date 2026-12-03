@@ -10,6 +10,8 @@
  * directory came from the environment. The command used to read
  * `VITEST_AGENT_PROJECT_DIR ?? cwd`: a blank value anchored it on the working
  * directory and it rendered no verdict (exit 1).
+ *
+ * @module-tag e2e
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";

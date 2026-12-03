@@ -3,7 +3,7 @@
  * #336): scope derivation (files / project / tags sanitization and the
  * composed tag expression), the filter-driven `no-match` discriminator, and
  * the `ok` / `no-match` payload shapes (scope echo, projectRoot echo,
- * scopedNote, discoveryLastScannedAt, classifications).
+ * scopedNote, classifications).
  *
  * Seam: `vitestLoader` is substituted with a fake `createVitest` whose
  * `start()` resolves plain values, so no nested Vitest runs. The fixture
@@ -36,7 +36,6 @@ import type { ToolParams } from "./utils/caller.js";
 import { makeCaller as makeToolCaller } from "./utils/caller.js";
 
 const TestLayer = Layer.mergeAll(DataStoreTestLayer, ProjectDiscoveryTest.layer([]));
-const DISCOVERY_LAST_SCAN_SYMBOL = Symbol.for("vitest-agent:discovery:last-scan-at");
 
 interface FakeRun {
 	readonly testModules?: ReadonlyArray<unknown>;
@@ -82,7 +81,6 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 		rmSync(root, { recursive: true, force: true });
 		vitestLoader.load = originalLoad;
 		vitestLoader.resolveEntry = originalResolve;
-		delete (globalThis as Record<symbol, unknown>)[DISCOVERY_LAST_SCAN_SYMBOL];
 	});
 
 	const run = (params: ToolParams<"run_tests">) =>
@@ -191,7 +189,6 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 			expect("project" in result).toBe(false);
 			expect(result.scopedNote).toBeNull();
 			expect(result.classifications).toEqual({});
-			expect(result.discoveryLastScannedAt).toBeNull();
 		});
 
 		it("echoes a scoped run verbatim with the scoped-coverage note and the top-level project", async () => {
@@ -204,15 +201,6 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 			expect(result.scope).toEqual({ project: "p", files: ["a.test.ts"], tags, lastFailed: false });
 			expect(result.scopedNote).toBe(formatScopedCoverageNote(0, 3));
 			expect(result.report.unhandledErrors?.[0]?.message).toBe("boom");
-		});
-
-		it("reports the discovery last-scan timestamp from the process-global slot", async () => {
-			arrange();
-			(globalThis as Record<symbol, unknown>)[DISCOVERY_LAST_SCAN_SYMBOL] = "2026-09-29T00:00:00.000Z";
-			const result = await run({});
-			expect(result.kind).toBe("ok");
-			if (result.kind !== "ok") return;
-			expect(result.discoveryLastScannedAt).toBe("2026-09-29T00:00:00.000Z");
 		});
 	});
 });
@@ -330,7 +318,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				discoveryLastScannedAt: undefined,
 				scopedNote: null,
 			});
 			expect(payload).toEqual({
@@ -339,7 +326,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				scope: { project: null, files: [], tags: null, lastFailed: false },
 				report,
 				classifications: {},
-				discoveryLastScannedAt: null,
 				scopedNote: null,
 			});
 			expect("project" in payload).toBe(false);
@@ -352,7 +338,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: new Map([["t", "flaky"]]),
-				discoveryLastScannedAt: "2026-09-29T00:00:00.000Z",
 				scopedNote: "note",
 			});
 			expect(payload).toEqual({
@@ -362,7 +347,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				scope: { project: "p", files: ["a.test.ts"], tags, lastFailed: false },
 				report,
 				classifications: { t: "flaky" },
-				discoveryLastScannedAt: "2026-09-29T00:00:00.000Z",
 				scopedNote: "note",
 			});
 			expect("suggestedActions" in payload).toBe(false);
@@ -375,7 +359,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				discoveryLastScannedAt: undefined,
 				scopedNote: null,
 			};
 			expect(toOkPayload({ ...base, suggestedActions: [action] }).suggestedActions).toEqual([action]);
@@ -393,7 +376,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				discoveryLastScannedAt: undefined,
 				scopedNote: null,
 				suggestedActions: [action],
 				runDiagnostics,
@@ -410,7 +392,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				discoveryLastScannedAt: undefined,
 				scopedNote: null,
 			});
 			expect("runDiagnostics" in payload).toBe(false);

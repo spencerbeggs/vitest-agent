@@ -5,13 +5,9 @@ import { defineConfig } from "vitest/config";
 // plus two DECLARED tags, so the suite can assert what `RunTestsOk.scope`
 // echoes back for project-scoped and tag-scoped runs. The console-leak
 // fixture cannot serve this — it declares neither, so both filters would
-// only ever produce the `no-match` variant.
-//
-// `discoverStrategy: false` disables the inject-tags Vite transform (the
-// fixture does not wire `AgentPlugin.discover()`); tags are applied
-// explicitly per test instead.
+// only ever produce the `no-match` variant. Tags are authored per test.
 export default defineConfig({
-	plugins: [AgentPlugin({ discoverStrategy: false, console: { human: "silent", agent: "silent", ci: "silent" } })],
+	plugins: [AgentPlugin({ console: { human: "silent", agent: "silent", ci: "silent" } })],
 	test: {
 		name: "scope-echo",
 		coverage: { enabled: false },

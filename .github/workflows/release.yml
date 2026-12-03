@@ -40,7 +40,7 @@ jobs:
     with:
       runner: macos-26
       dry-run: ${{ inputs.dry_run || false }}
-      auto-merge: "squash"
+      #auto-merge: "squash"
       skip-claude-review: true
       # Fork PRs wait on this environment's required reviewer before any run
       # touches secrets. The environment exists in repo settings; the

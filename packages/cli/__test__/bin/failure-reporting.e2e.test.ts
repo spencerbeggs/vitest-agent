@@ -3,6 +3,8 @@
  * cannot be created) is reported by `CliRuntime.main` as one line on stderr
  * with the fallback exit code, never a stack trace and never on stdout —
  * hooks parse `agent *` stdout with jq.
+ *
+ * @module-tag e2e
  */
 
 import { writeFileSync } from "node:fs";

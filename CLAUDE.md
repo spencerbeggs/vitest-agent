@@ -108,18 +108,18 @@ Six primary capabilities:
    hooks on pluginfinity's hook library that resolve the CLI via `va_cli`
    (`VITEST_AGENT_CLI_CMD` override → relative `node_modules/.bin/vitest-agent`
    → `vitest-agent` on `PATH` → fail open with a no-op; never a package-manager
-   dispatch or `npx`), the `tdd-task` subagent, and 7 skills (`tdd`, the
+   dispatch or `npx`), the `tdd-task` subagent, and 8 skills (`tdd`, the
    main agent's dispatch half and also `/vitest-agent:tdd <goal>`;
    `tdd-cycle`, the one skill preloaded into `tdd-task`, holding the gates;
    `operating-vitest-agent`; the path-triggered `test-discovery`;
-   `ci-caching`; and the user-invoked `setup` / `configure`). A topic is a
+   `ci-caching`; and the user-invoked `setup` / `configure` / `eject`). A topic is a
    reference page of its skill, not a skill ([Decision
    89](okf/decisions/89-plugin-skill-granularity.md)). The plugin is the primary AI
    integration surface. Its PreToolUse Bash hook routes the `inject-env`
    hot path through the `@vitest-agent/sidecar` binary (resolved once per
    session by SessionStart as `VITEST_AGENT_SIDECAR_BIN`, a pluginfinity
    session-env value), falling back to the JS CLI when absent. Copilot gets
-   the hooks and 5 skills; `tdd-task`, `tdd` and `tdd-cycle` do not ship
+   the hooks and 6 skills; `tdd-task`, `tdd` and `tdd-cycle` do not ship
    there (`targets: { copilot: false }`), and its MCP server cannot learn
    the project yet.
 
@@ -386,25 +386,27 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
 - **Framework**: [Vitest](https://vitest.dev/) `^5.1.0` with v8
   coverage provider.
 - **Pool**: Uses `forks` (not threads) for broader compatibility.
-- **Config**: `vitest.config.ts` at the repo root is an async function
-  that calls `AgentPlugin.discover()` to auto-detect projects and tag
-  declarations, destructures `{ projects, tags }`, and threads both into
-  `defineConfig({ test: { projects, tags } })`. Project-based filtering
-  is still available via `--project` (shorthand `-p`); test-kind
-  filtering moved to Vitest-native tag expressions (e.g.
-  `--tags-filter "int"`).
+- **Config**: `vitest.config.ts` at the repo root lists its projects
+  explicitly (one `packageProject(name, dir)` per workspace package; a new
+  package with tests needs a line there) and spreads `AgentPlugin.TAGS`
+  into `test.tags`. Automatic discovery (`AgentPlugin.discover()`,
+  `DiscoverStrategy`) was removed in plugin 7 (#798). Filter by project
+  with `--project` (shorthand `-p`) and by kind with a tag expression
+  (e.g. `--tags-filter "int"`).
 - **Test file layout**: tests live in `packages/*/__test__/*.test.ts`
   (flat). A test file is discoverable only under a workspace package's
   `src/` or `__test__/`, anchored at the package root; only `fixtures/`,
   `snapshots/`, and `utils/` directly under `__test__/` are excluded
   (issue #251). The rule is `classifyTestPath` in `@vitest-agent/sdk`'s
-  `utils/test-location.ts`. Test kind (`unit` / `int` / `e2e`) comes from
-  `DiscoverStrategy.classify` by filename suffix — one Vitest project per
-  workspace package.
-- **Filesystem in tests**: mount an `@effected/memfs` virtual volume instead of building a real temp tree; new filesystem-walking code takes injected `@effected/walker` `WalkerSyncOps` (re-exported as a type from `@vitest-agent/plugin`; tests build them with `memfsWalkerOps` in `packages/plugin/__test__/utils/memfs-walker.ts`) rather than importing `node:fs` directly.
-- **`.e2e.test.ts` is mandatory for anything that spawns a process** or
-  runs Vitest in-process: a plain `.test.ts` classifies as `unit` (5 s
-  timeout) and times out in CI; the `e2e` tag gives 120 s plus retry.
+  `utils/test-location.ts`. Test kind is an authored tag: a
+  `*.e2e.test.ts` file carries `@module-tag e2e` in its top comment and a
+  `*.int.test.ts` file `@module-tag int`; an untagged file is a unit test.
+  Nothing tags a file by its name.
+- **Filesystem in tests**: mount an `@effected/memfs` virtual volume instead of building a real temp tree; new filesystem-walking code takes injected `@effected/walker` `WalkerSyncOps` (tests build them with `memfsWalkerOps` in `packages/plugin/__test__/utils/memfs-walker.ts`) rather than importing `node:fs` directly.
+- **The `e2e` tag is mandatory for anything that spawns a process** or
+  runs Vitest in-process: name the file `.e2e.test.ts` and put
+  `@module-tag e2e` in its top comment. Without the tag a test gets
+  Vitest's 5 s timeout and times out in CI; the tag gives 120 s plus retry.
 - **Guardrail suites**: the six `boundaries.test.ts` files,
   `packages/plugin/__test__/workspace-layering.test.ts` (a new package needs an
   entry in the root `layers.json` — a layer, `tooling`, or an `unconstrained`
@@ -434,6 +436,5 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
 - [`okf/conventions/coverage-targets.md`](okf/conventions/coverage-targets.md)
   Load when working with coverage thresholds, exclusions, or targets.
 - [`okf/interfaces/discover-api.md`](okf/interfaces/discover-api.md)
-  Load when working on `AgentPlugin.discover()`, the `DiscoverBuilder`
-  thenable, `discoverProjects()`, the `DiscoverStrategy` contract, the
-  `WalkerSyncOps` filesystem seam, or the classifier helpers.
+  describes the discovery API as it was through plugin 6; it is history
+  until the 7.0 concept sweep (#813) supersedes it.
