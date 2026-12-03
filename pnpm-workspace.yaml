@@ -31,7 +31,7 @@ catalogs:
   okfit:
     "@okfit/plugin": ^0.6.6
 configDependencies:
-  "@effected/pnpm-plugin-effected": 0.29.1
+  "@effected/pnpm-plugin-effected": 0.29.2
   "@okfit/pnpm-plugin-okfit": 0.1.2
   "@savvy-web/pnpm-plugin-silk": 0.57.2
   "@tsdoctor/pnpm-plugin-tsdoctor": 0.2.4
