@@ -1,5 +1,13 @@
 # @vitest-agent/sdk
 
+## 9.3.2
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| effect | dependency | updated | 4.1.7 | 4.2.0 |
+
 ## 9.3.1
 
 ### Maintenance
