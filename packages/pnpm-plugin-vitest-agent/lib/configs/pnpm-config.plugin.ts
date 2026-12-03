@@ -20,42 +20,42 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		"vitest-agent": {
 			packages: {
 				"@vitest-agent/cli": {
-					dependency: "^4.1.28",
+					dependency: "^4.1.29",
 					peer: { value: "^4.1.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/engine": {
-					dependency: "^4.0.2",
-					peer: { value: "^4.0.0", strategy: "lock-minor" },
+					dependency: "^4.1.0",
+					peer: { value: "^4.1.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/mcp": {
-					dependency: "^6.4.4",
+					dependency: "^6.4.5",
 					peer: { value: "^6.4.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/plugin": {
-					dependency: "^6.3.3",
+					dependency: "^6.3.4",
 					peer: { value: "^6.3.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/reporter": {
-					dependency: "^6.2.4",
+					dependency: "^6.2.5",
 					peer: { value: "^6.2.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/sdk": {
-					dependency: "^9.3.1",
+					dependency: "^9.3.2",
 					peer: { value: "^9.3.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/sidecar": {
-					dependency: "^2.2.27",
+					dependency: "^2.2.28",
 					peer: { value: "^2.2.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/ui": {
-					dependency: "^6.1.4",
+					dependency: "^6.1.5",
 					peer: { value: "^6.1.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
