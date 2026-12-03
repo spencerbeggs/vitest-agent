@@ -35,7 +35,6 @@ _assert_single_response() {
 		"hooks/install-drift/check.sh|user-prompt-submit.json"
 		"hooks/install-drift/check.sh|post-tool-use-bash-pnpm-install.json"
 		"hooks/pre-tool-use/record.sh|pre-tool-use-record.json"
-		"hooks/pre-tool-use/bash.sh|pre-tool-use-bash.json"
 		"hooks/pre-tool-use/test-location.sh|post-tool-use-write-test.json"
 		"hooks/post-tool-use/test-run.sh|post-tool-use-bash-vitest.json"
 		"hooks/post-tool-use/git-commit.sh|post-tool-use-bash-git-commit.json"
@@ -92,7 +91,8 @@ _assert_single_response() {
 	[ "$(jq -r '[.hooks | to_entries[] | select(.key != "PreToolUse" and .key != "PostToolUse") | .value[].hooks[] | select(has("if"))] | length' "$hooks")" = 0 ]
 	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]
 	# No entry fails closed: every hook here records or advises, none guards.
-	run grep -c PLUGINFINITY_FAIL_CLOSED "$hooks"
+	# (A module entry's wrapper reads the variable; none sets it.)
+	run grep -c 'PLUGINFINITY_FAIL_CLOSED=' "$hooks"
 	[ "$output" = 0 ]
 }
 

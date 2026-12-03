@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	buildEnvPrefix,
-	detectVitestScripts,
-	isVitestInvocation,
-	rewriteBashCommand,
-} from "../src/utils/match-vitest-command.js";
+import { detectVitestScripts, isVitestInvocation } from "../src/utils/match-vitest-command.js";
 
 const noScripts = new Set<string>();
 
@@ -56,94 +51,6 @@ describe("isVitestInvocation", () => {
 
 	it("respects word boundaries on the runner names", () => {
 		expect(isVitestInvocation("pnpmx vitest", noScripts)).toBe(false);
-	});
-});
-
-describe("buildEnvPrefix", () => {
-	it("emits CONVERSATION_ID and AGENT_ID by default", () => {
-		const prefix = buildEnvPrefix({
-			conversationId: "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b",
-			agentId: "7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6",
-		});
-		expect(prefix).toBe(
-			"VITEST_AGENT_CONVERSATION_ID=0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b VITEST_AGENT_AGENT_ID=7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6",
-		);
-	});
-
-	it("appends PARENT_AGENT_ID when supplied (subagent case)", () => {
-		const prefix = buildEnvPrefix({
-			conversationId: "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b",
-			agentId: "7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6",
-			parentAgentId: "c3a1e2b4-5d6f-4a7b-9c8d-e0f1a2b3c4d5",
-		});
-		expect(prefix).toBe(
-			"VITEST_AGENT_CONVERSATION_ID=0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b VITEST_AGENT_AGENT_ID=7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6 VITEST_AGENT_PARENT_AGENT_ID=c3a1e2b4-5d6f-4a7b-9c8d-e0f1a2b3c4d5",
-		);
-	});
-});
-
-describe("buildEnvPrefix — shell-unsafe ids", () => {
-	const CONV = "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b";
-	const AGENT = "7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6";
-
-	it("returns an empty prefix when a required id is not a UUID", () => {
-		expect(buildEnvPrefix({ conversationId: CONV, agentId: "a b" })).toBe("");
-		expect(buildEnvPrefix({ conversationId: "$(id)", agentId: AGENT })).toBe("");
-	});
-
-	it("omits a parent id that is not a UUID", () => {
-		expect(buildEnvPrefix({ conversationId: CONV, agentId: AGENT, parentAgentId: "x;y" })).toBe(
-			`VITEST_AGENT_CONVERSATION_ID=${CONV} VITEST_AGENT_AGENT_ID=${AGENT}`,
-		);
-	});
-});
-
-describe("rewriteBashCommand — shell-unsafe ids", () => {
-	it("returns the command unchanged when a required id is not a UUID", () => {
-		const out = rewriteBashCommand({
-			command: "vitest run",
-			vitestScripts: noScripts,
-			conversationId: "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b",
-			agentId: "evil\nid",
-		});
-		expect(out).toBe("vitest run");
-	});
-});
-
-describe("rewriteBashCommand", () => {
-	it("returns the original command unchanged when no Vitest pattern matches", () => {
-		const out = rewriteBashCommand({
-			command: "ls -la",
-			vitestScripts: noScripts,
-			conversationId: "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b",
-			agentId: "7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6",
-		});
-		expect(out).toBe("ls -la");
-	});
-
-	it("prepends the env prefix when a Vitest pattern matches", () => {
-		const out = rewriteBashCommand({
-			command: "pnpm vitest run",
-			vitestScripts: new Set(["vitest"]),
-			conversationId: "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b",
-			agentId: "7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6",
-		});
-		expect(out).toBe(
-			"VITEST_AGENT_CONVERSATION_ID=0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b VITEST_AGENT_AGENT_ID=7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6 pnpm vitest run",
-		);
-	});
-
-	it("includes the parent prefix on subagent rewrites", () => {
-		const out = rewriteBashCommand({
-			command: "vitest run",
-			vitestScripts: noScripts,
-			conversationId: "0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b",
-			agentId: "7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6",
-			parentAgentId: "c3a1e2b4-5d6f-4a7b-9c8d-e0f1a2b3c4d5",
-		});
-		expect(out).toBe(
-			"VITEST_AGENT_CONVERSATION_ID=0b6f2a8e-4c1d-4e5f-9a7b-1c2d3e4f5a6b VITEST_AGENT_AGENT_ID=7d9e1f20-3a4b-4c5d-8e6f-a1b2c3d4e5f6 VITEST_AGENT_PARENT_AGENT_ID=c3a1e2b4-5d6f-4a7b-9c8d-e0f1a2b3c4d5 vitest run",
-		);
 	});
 });
 

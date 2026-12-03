@@ -12,10 +12,10 @@ sources:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-10-21T17:08:23Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 16cc2db14d59e14f
+    body: 40095295e94c6efb
 ---
 
 # Ranked layering — every workspace edge points strictly downward
@@ -36,8 +36,8 @@ acyclic across all four fields, `devDependencies` included.
 ```text
 5  @vitest-agent/plugin (the carrier)
 4  @vitest-agent/cli, @vitest-agent/mcp
-3  @vitest-agent/engine, @vitest-agent/reporter, @vitest-agent/sidecar
-2  @vitest-agent/ui, @vitest-agent/sidecar-{darwin-arm64,linux-arm64,linux-x64,win32-x64}
+3  @vitest-agent/engine, @vitest-agent/reporter
+2  @vitest-agent/ui
 1  @vitest-agent/sdk
 tooling        @vitest-agent/ai-plugins
 unconstrained  vitest-agent (root, dev-only), docs, playground

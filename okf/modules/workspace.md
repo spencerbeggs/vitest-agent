@@ -7,7 +7,7 @@ resource: ../..
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T05:56:47Z
+  at: 2026-12-03T23:22:56Z
 tags:
   - architecture
   - dx
@@ -16,7 +16,7 @@ tags:
   - deps
 x-okfit-integrity:
   generated:
-    body: cac8481cfda542a4
+    body: 06da002440728598
 ---
 
 # workspace
@@ -43,7 +43,7 @@ not own any package's runtime behavior — that belongs to the individual
 
 | Glob | Contents |
 | --- | --- |
-| `packages/*` | The eight publishable `@vitest-agent/*` packages plus the four `sidecar-*` platform sub-packages |
+| `packages/*` | The seven publishable `@vitest-agent/*` packages plus the pnpm config dependency `@vitest-agent/pnpm-plugin-vitest-agent` |
 | `plugin` | `@vitest-agent/ai-plugins`: the agent plugin, one pluginfinity source built into `plugin/builds/claude` and `plugin/builds/copilot`, private and released on GitHub only |
 | `playground` | Dogfooding sandbox — intentionally imperfect code for agent demos, never published |
 | `website` | The `docs` package: an RSPress 2.0 documentation site deployed to `vitest-agent.dev`, private, versioned independently, importing nothing from the runtime packages |
@@ -111,10 +111,9 @@ Per-package options, when a package needs any, live in an optional
 
 | Package(s) | `effected.toml` |
 | --- | --- |
-| `cli`, `engine`, `mcp`, `plugin`, `sidecar`, `sdk`, `ui`, `reporter` | `[package.build.meta] localPaths` pointing at `website/lib/models/<pkg>` (the docs site's API model) |
+| `cli`, `engine`, `mcp`, `plugin`, `sdk`, `ui`, `reporter` | `[package.build.meta] localPaths` pointing at `website/lib/models/<pkg>` (the docs site's API model) |
 | `sdk` | also `[package.build] copy = ["../../schemas"]`, which copies the published JSON Schema documents into the emitted package |
 | `ui`, `reporter` | also `[package.build] bundledPackages` (`@vitest-agent/sdk` for ui; sdk and ui for reporter) |
-| the four `sidecar-*` | `meta = false`, `[package.build.manifest] drop = ["dependencies"]`, and `[package.build.exe] fileName = "vitest-agent-sidecar"` |
 
 There is one target. Its output lands under `dist/prod/`: the published
 tree at `dist/prod/npm/pkg/` (with `meta/` and `declarations/` beside it
@@ -201,7 +200,8 @@ Biome (`biome.json`) lints and formats every `.ts`/`.js`/`.json`-family file;
   (each is a 104-line script).
 - Root `package.json`'s `prepare` script is exactly `"husky"` — it installs
   the git hooks and does not build anything, so a frozen-lockfile install
-  never has to cross-compile the sidecar's per-platform Node SEA binaries.
+  never runs a workspace build (see [Convention: no build in
+  prepare](../conventions/no-build-in-prepare.md)).
 
 ## Package manager detection
 

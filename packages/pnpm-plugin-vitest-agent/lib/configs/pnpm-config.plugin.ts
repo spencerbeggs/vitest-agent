@@ -13,20 +13,17 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		 * the package this catalog ships inside: catalogue it, and every catalog rewrite bumps the
 		 * plugin, which invalidates the catalog, which writes another changeset — an infinite
 		 * release loop. The omission is the termination condition, not an oversight.
-		 *
-		 * The four `@vitest-agent/sidecar-*` platform packages are absent too: they arrive as
-		 * `optionalDependencies` of `@vitest-agent/sidecar`, and no consumer installs one directly.
 		 */
 		"vitest-agent": {
 			packages: {
 				"@vitest-agent/cli": {
-					dependency: "^4.2.0",
-					peer: { value: "^4.2.0", strategy: "lock-minor" },
+					dependency: "^5.0.0",
+					peer: { value: "^5.0.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/engine": {
-					dependency: "^4.1.1",
-					peer: { value: "^4.1.0", strategy: "lock-minor" },
+					dependency: "^4.2.0",
+					peer: { value: "^4.2.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/mcp": {
@@ -45,13 +42,8 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 					source: "workspace",
 				},
 				"@vitest-agent/sdk": {
-					dependency: "^9.3.3",
-					peer: { value: "^9.3.0", strategy: "lock-minor" },
-					source: "workspace",
-				},
-				"@vitest-agent/sidecar": {
-					dependency: "^2.2.29",
-					peer: { value: "^2.2.0", strategy: "lock-minor" },
+					dependency: "^10.0.0",
+					peer: { value: "^10.0.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/ui": {
@@ -104,14 +96,13 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 	minimumReleaseAgeExclude: ["@vitest-agent/*"],
 	// What `rolldown-pnpm-config sync` owns (issue #771): the `vitest-agent` catalog, kept at every
 	// publishable family package's next release version. The plugin package itself is always left
-	// out, which is what lets the release loop terminate; the four sidecar platform packages are
-	// excluded because they reach consumers only as `optionalDependencies` of `@vitest-agent/sidecar`.
+	// out, which is what lets the release loop terminate.
 	// No breaking-floor pass: every family package is past 1.0 and pins its siblings with
 	// `workspace:*`. `--local` compares the remaining served catalogs (`vitest`, `vitest:peers`)
 	// with the root pnpm-workspace.yaml.
 	sync: {
 		catalog: "vitest-agent",
-		members: { scope: "@vitest-agent/*", exclude: ["@vitest-agent/sidecar-*"] },
+		members: { scope: "@vitest-agent/*" },
 		commit: { scope: "pnpm-plugin-vitest-agent" },
 	},
 	// Export-only: `pnpm:export` writes this repository's own pnpm-workspace.yaml. Here the config

@@ -1,38 +1,45 @@
 ---
 type: Module
 title: "@vitest-agent/sidecar"
-description: A detached SEA binary spawned by the Claude Code hooks to remove Node cold-start from the per-Bash-call inject-env hot path, plus its four per-platform optionalDependencies children.
+description: "Retired by Decision 90 (issue 815); history only. A detached SEA binary spawned by the Claude Code hooks to remove Node cold-start from the per-Bash-call inject-env hot path, plus its four per-platform optionalDependencies children."
 x-okfit-kind: worker
 x-okfit-layer: L3
-resource: ../../packages/sidecar
+resource: https://github.com/spencerbeggs/vitest-agent/tree/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar
 tags: [performance, bundle, deps, ci]
-status: stable
+status: deprecated
 sources:
   - id: sidecar-index
-    resource: ../../packages/sidecar/src/index.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar/src/index.ts
   - id: sidecar-resolver
-    resource: ../../packages/sidecar/src/resolve-sidecar-binary-path.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar/src/resolve-sidecar-binary-path.ts
   - id: sidecar-package-json
-    resource: ../../packages/sidecar/package.json
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar/package.json
   - id: sidecar-child-package-json
-    resource: ../../packages/sidecar-darwin-arm64/package.json
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar-darwin-arm64/package.json
   - id: sidecar-child-bin
-    resource: ../../packages/sidecar-darwin-arm64/src/bin.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar-darwin-arm64/src/bin.ts
   - id: sidecar-child-build
-    resource: ../../packages/sidecar-darwin-arm64/effected.toml
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar-darwin-arm64/effected.toml
   - id: sidecar-hook
-    resource: ../../plugin/hooks/pre-tool-use/bash.sh
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/plugin/hooks/pre-tool-use/bash.sh
   - id: sidecar-session-start-hook
     resource: ../../plugin/hooks/session/start.sh
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: f247882048da92e9
+    body: 79b085305d5083a5
 ---
 
 # @vitest-agent/sidecar
+
+> **Deprecated: this package no longer exists.** `@vitest-agent/sidecar` and
+> its four `sidecar-*` platform packages were deleted in issue 815; see
+> [Decision 90](../decisions/90-bash-run-attribution.md). The text below
+> describes the package as it was, and its sources point at the last commit
+> that had it. `SidecarPlatformLive` in the engine is unrelated and still
+> serves `agent register-agent` / `agent end-agent`.
 
 ## Purpose
 

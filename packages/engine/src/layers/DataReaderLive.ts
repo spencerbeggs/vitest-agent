@@ -28,6 +28,7 @@ import type {
 	FlakyTest,
 	HistoryQueryOptions,
 	HypothesisDetail,
+	MainAgentRef,
 	ModuleCacheHistory,
 	ModuleCacheHistoryOptions,
 	ModuleListEntry,
@@ -2087,6 +2088,24 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
+		const getMainAgentForChat = (chatId: string): Effect.Effect<Option.Option<MainAgentRef>, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("getMainAgentForChat").pipe(Effect.annotateLogs({ chatId }));
+				const rows = yield* sql<{ agent_id: string; conversation_id: string | null }>`
+					SELECT a.agent_id AS agent_id, COALESCE(a.conversation_id, s.conversation_id) AS conversation_id
+					FROM sessions s
+					JOIN agents a ON a.session_id = s.id
+					WHERE s.chat_id = ${chatId} AND a.parent_agent_id IS NULL
+					ORDER BY a.started_at DESC, a.agent_id DESC
+					LIMIT 1`;
+				const row = rows[0];
+				if (row === undefined) return Option.none<MainAgentRef>();
+				return Option.some<MainAgentRef>({ agentId: row.agent_id, conversationId: row.conversation_id });
+			}).pipe(
+				Effect.annotateLogs("service", "DataReader"),
+				Effect.mapError((e) => new DataStoreError({ operation: "read", table: "agents", reason: extractSqlReason(e) })),
+			);
+
 		const findSessionsByChatPrefix = (prefix: string): Effect.Effect<ReadonlyArray<SessionDetail>, DataStoreError> =>
 			Effect.gen(function* () {
 				yield* Effect.logDebug("findSessionsByChatPrefix").pipe(Effect.annotateLogs({ prefix }));
@@ -3266,6 +3285,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			listSettings,
 			getSessionById,
 			getSessionByChatId,
+			getMainAgentForChat,
 			findSessionsByChatPrefix,
 			findActiveSubagentSession,
 			getSessionByTddTaskId,

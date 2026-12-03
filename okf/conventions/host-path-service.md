@@ -23,10 +23,10 @@ sources:
     title: win32Volume — NodePath.layerWin32 over a memfs volume
 generated:
   by: okfit/claude-code
-  at: 2026-11-05T23:25:05Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 04882450437ca64f
+    body: 319d1bf62ea4e17d
 ---
 
 # Never provide core Path.layer in package source
@@ -47,8 +47,8 @@ not the core one: `NodePath.layer`, or
 implementation on every host[^core-path]. A program that provides it
 internally ignores the platform the front end chose, so on Windows it joins
 with `/`, treats `C:\` as relative, and walks the wrong ancestor chain. The
-engine runs on win32 — a win32 sidecar ships, and the CLI and MCP server
-run under Node on Windows — so a provided core `Path` there builds wrong
+engine runs on win32 — the CLI and MCP server run under Node on
+Windows — so a provided core `Path` there builds wrong
 project-key walks and test-file paths. `resolveProjectKeyFromCwdEffect`[^project-key]
 and `ProjectDiscoveryLive`[^project-discovery] now require `Path.Path`
 instead of providing it, which widens the `R` of everything that reaches

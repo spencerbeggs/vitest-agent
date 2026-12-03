@@ -14,7 +14,14 @@
 		"validate": "pluginfinity validate"
 	},
 	"devDependencies": {
+		"@effect/platform-node": "catalog:effected",
+		"@effect/vitest": "catalog:effected",
+		"@effected/env": "catalog:effected",
+		"@effected/shell": "catalog:effected",
+		"@pluginfinity/hooks": "^0.7.3",
 		"@types/node": "catalog:effected",
+		"@vitest-agent/sdk": "workspace:*",
+		"effect": "catalog:effected",
 		"pluginfinity": "^0.7.3",
 		"typescript": "catalog:effected"
 	}

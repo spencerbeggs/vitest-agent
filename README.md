@@ -6,19 +6,19 @@ User documentation lives at [vitest-agent.dev](https://vitest-agent.dev). This R
 
 ## Packages
 
-The seven publishable packages live under `packages/`. `@vitest-agent/sdk` has no internal dependencies; the dependency flow is `plugin → reporter → ui → sdk`, with the sidecar reaching consumers through the CLI.
+The seven publishable packages live under `packages/`. `@vitest-agent/sdk` has no internal dependencies; the dependency flow is `plugin → reporter → ui → sdk`, with `cli` and `mcp` reaching `sdk` through `engine`.
 
 | Package | Path | Purpose |
 | --- | --- | --- |
 | `@vitest-agent/plugin` | [packages/plugin](./packages/plugin/) | Vitest plugin (`AgentPlugin`), internal reporter, `CoverageAnalyzer`, `ConfigValidation` |
 | `@vitest-agent/reporter` | [packages/reporter](./packages/reporter/) | Default reporter (`DefaultVitestAgentReporter`) and the Ink live-mount lifecycle; reference for custom-reporter authors |
 | `@vitest-agent/ui` | [packages/ui](./packages/ui/) | Rendering primitives: the shape-tailored dispatcher matrix, reducer, agent and Ink render paths, synthesizers |
-| `@vitest-agent/sdk` | [packages/sdk](./packages/sdk/) | Shared schemas, data layer, services, formatters, utilities and the public reporter contracts |
+| `@vitest-agent/sdk` | [packages/sdk](./packages/sdk/) | Platform-free core: shared schemas, the public reporter contracts, tagged errors and pure utilities |
+| `@vitest-agent/engine` | [packages/engine](./packages/engine/) | Platform half: Effect services and live layers, SQLite, migrations, hook programs |
 | `@vitest-agent/cli` | [packages/cli](./packages/cli/) | `vitest-agent` CLI bin |
 | `@vitest-agent/mcp` | [packages/mcp](./packages/mcp/) | `vitest-agent-mcp` MCP server bin |
-| `@vitest-agent/sidecar` | [packages/sidecar](./packages/sidecar/) | Node Single Executable Application for the per-Bash-call `inject-env` hot path; ships prebuilt per-platform binaries |
 
-The sidecar's per-platform binaries ship as `optionalDependencies` from four sub-packages — `@vitest-agent/sidecar-darwin-arm64`, `-linux-arm64`, `-linux-x64` and `-win32-x64` under `packages/sidecar-*/`. Every `@vitest-agent/*` package versions independently — there is no lockstep release train.
+Every `@vitest-agent/*` package versions independently — there is no lockstep release train.
 
 `@vitest-agent/plugin` ships `@vitest-agent/cli` and `@vitest-agent/mcp` as exact-pinned regular dependencies, so a single `npm install @vitest-agent/plugin` pulls the whole family on any package manager.
 

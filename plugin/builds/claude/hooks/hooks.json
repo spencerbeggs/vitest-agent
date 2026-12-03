@@ -154,8 +154,13 @@
 						"command": "env",
 						"args": [
 							"PLUGINFINITY_EVENT=PreToolUse",
-							"bash",
-							"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use/bash.sh"
+							"PLUGINFINITY_HOST=claude",
+							"PLUGINFINITY_PLUGIN=vitest-agent",
+							"sh",
+							"-c",
+							"r=$1; shift; command -v node >/dev/null 2>&1 || exit \"${PLUGINFINITY_FAIL_CLOSED:-0}\"; PLUGINFINITY_ROOT=\"$r\" exec node \"$0\" \"$@\"",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use/attribute-run.mjs",
+							"${CLAUDE_PLUGIN_ROOT}"
 						],
 						"if": "Bash(*test*)",
 						"timeout": 5

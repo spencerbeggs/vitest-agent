@@ -84,6 +84,7 @@ import { processFailure } from "./utils/process-failure.js";
 import type { ReportWriter } from "./utils/report-writer.js";
 import { assertReportCapable, createReportWriter } from "./utils/report-writer.js";
 import { resolveNoColor } from "./utils/resolve-no-color.js";
+import { resolveRunAttribution } from "./utils/resolve-run-attribution.js";
 import { resolveThresholds } from "./utils/resolve-thresholds.js";
 import { routeRenderedOutput } from "./utils/route-rendered-output.js";
 import { publishRunDiagnostics } from "./utils/run-diagnostics.js";
@@ -2651,21 +2652,10 @@ export class AgentReporter {
 							totalDuration += mod.diagnostic()?.duration ?? 0;
 						}
 
-						// Resolve attribution from process.env (canonical path —
-						// SessionStart hook + PreToolUse Bash rewrite + run_tests
-						// MCP env propagation all funnel into VITEST_AGENT_*).
-						// Source 1: env vars present → actor_type='agent'.
-						// Source 3: nothing set → actor_type='system' (CI/manual).
-						const envAgentId = process.env.VITEST_AGENT_AGENT_ID;
-						const envConversationId = process.env.VITEST_AGENT_CONVERSATION_ID;
-						const attribution =
-							envAgentId !== undefined && envAgentId.length > 0
-								? {
-										actorType: "agent" as const,
-										agentId: envAgentId,
-										conversationId: envConversationId ?? null,
-									}
-								: { actorType: "system" as const, agentId: null, conversationId: null };
+						// Attribution: the agent the environment names, else the main
+						// agent of the host session `@effected/env` reports, else
+						// `system` (CI, a person at a terminal).
+						const attribution = yield* resolveRunAttribution(process.env, runtimeEnv, reader.getMainAgentForChat);
 
 						// Capture host metadata (terminal pane, CI job) from the
 						// RuntimeEnv snapshot. The commit / branch columns come from the

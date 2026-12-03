@@ -120,17 +120,6 @@ if [ -n "$agent_id" ]; then
 	hook_env_set VITEST_AGENT_MAIN_AGENT_ID "$main_agent_id"
 	hook_env_set VITEST_AGENT_AGENT_ID "$main_agent_id"
 
-	# Resolve the sidecar binary path once per session so the PreToolUse Bash
-	# hook can skip the PATH lookup on every invocation.
-	# `vitest-agent agent sidecar-path` resolves the absolute path via
-	# require.resolve (traversing the transitive optionalDependency chain that
-	# `command -v` cannot reach) and prints it on success, or prints nothing
-	# and exits non-zero when no platform binary is installed.
-	_sidecar_bin=$(cd "$PROJECT_DIR" && $cli agent sidecar-path 2>/dev/null) || _sidecar_bin=""
-	if [ -n "$_sidecar_bin" ] && [ -x "$_sidecar_bin" ]; then
-		hook_env_set VITEST_AGENT_SIDECAR_BIN "$_sidecar_bin"
-		hook_debug "resolved sidecar binary: $_sidecar_bin"
-	fi
 
 	# The MCP server's call-time recovery surface (see the header). Only a host
 	# whose MCP server can learn the project reads it: the engine matches the

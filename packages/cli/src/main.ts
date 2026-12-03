@@ -105,7 +105,7 @@ export interface MainOptions {
  * Exit codes are the kit's: `0` success (including bare `--help`), `64` a
  * usage error, `130` a cancelled prompt, `1` any other reported failure.
  * Commands that carry their own code (`db reset` / `db query`, `doctor`, the
- * `agent` sidecar family, `agent record`, `check-test-path`, `sidecar-path`)
+ * `agent` sidecar family, `agent record`, `check-test-path`)
  * write their stderr line and record the code through `CliExit`, and succeed;
  * `CliRuntime.main` exits with it after the log sinks drain. No command
  * handler calls `process.exit`.
@@ -132,7 +132,7 @@ export const main = (options: MainOptions = {}): void => {
 	// services, and the Node services (`Stdio` / `Terminal` for the env layer,
 	// `FileSystem` / `Path` for the log file sink). The project `data.db`
 	// (`ProjectDataLive`) is attached with `Command.provide` to only the
-	// commands that use it, so a hook command like `agent inject-env` never
+	// commands that use it, so a hook command like `agent check-test-path` never
 	// opens or migrates SQLite. A failure building that layer happens inside the
 	// command's handler, still inside `CliRuntime.main`, so it still renders
 	// through `renderFailure`.

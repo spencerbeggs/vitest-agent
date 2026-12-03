@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T08:42:03Z
+  at: 2026-12-03T23:22:56Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -32,13 +32,11 @@ sources:
     resource: ../../packages/sdk/lib/configs/schemastore.config.ts
   - id: sdk-build-config
     resource: ../../packages/sdk/effected.toml
-  - id: sdk-dispatch-barrel
-    resource: ../../packages/sdk/src/dispatch.ts
   - id: sdk-version
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 8707c8c40e0de23f
+    body: 572e9bcca68f5cf4
 ---
 
 # @vitest-agent/sdk
@@ -79,8 +77,7 @@ on purpose: it is the package that ships `./schemas/*.json` and
 Consequences of holding this line: path handling goes through the pure
 `utils/posix-path.ts` helpers instead of `node:path`, so every path-taking
 function accepts a required `cwd` parameter rather than reading an ambient
-working directory — `relativePath(filePath, cwd)` and `DispatchIo.cwd`
-both take it explicitly. Anything that needed
+working directory — `relativePath(filePath, cwd)` takes it explicitly. Anything that needed
 `node:crypto` (the idempotency cache key, the failure-signature hash) moved
 to `@vitest-agent/engine` instead. The package may not import
 `@vitest-agent/engine`, `plugin`, `reporter`, `cli`, `mcp`, or `ui` — the
@@ -93,7 +90,6 @@ Entry points, from `package.json` `exports`:[^sdk-package-json]
 
 - `.` (`src/index.ts`) — the main barrel: contracts, schemas, errors,
   formatters, and utilities.
-- `./dispatch` (`src/dispatch.ts`) — the pure sidecar dispatch core (below).
 - `./schemas/*.json` — the published JSON Schema documents, copied from
   the repo-root `schemas/` tree at build time.
 
@@ -211,14 +207,13 @@ by concern:
   self-hosted path's case and drops the port, so the two disagree on those
   URLs). Workspace-key normalization is `@effected/xdg`'s
   `AppDirs.segment`, called in the engine.
-- **Command and config detection** — `match-vitest-command.ts` (the
-  Vitest invocation patterns `injectEnv` recognizes, including a
-  `package.json#scripts` one-hop indirection through an injected reader,
-  and `buildEnvPrefix`, which splices the ids into the shell command
-  unquoted and so accepts only UUID-shaped values, checked with a local
-  regex because this module is on the Effect-free `./dispatch` path: a
-  non-UUID conversation or agent id yields no prefix at all, and a non-UUID
-  parent agent id drops only its assignment),
+- **Command and config detection** — `match-vitest-command.ts`
+  (`isVitestInvocation`, the five Vitest invocation shapes a command may
+  start with, and `detectVitestScripts`, which finds the `package.json`
+  scripts that run Vitest with one hop of script indirection; the agent
+  plugin's `attribute-run` hook calls both. The command rewrite itself,
+  formerly `buildEnvPrefix` / `rewriteBashCommand` here, moved into that
+  hook in issue 815; see [Decision 90](../decisions/90-bash-run-attribution.md)),
   `vitest-config-files.ts` (the config filenames Vitest 5 loads, in its
   preference order, shared by cli and mcp),
   `detect-non-default-discover-strategy.ts` (pure lexical detection of a
@@ -406,35 +401,14 @@ offline.[^sdk-build-config] `__test__/schema-drift.e2e.test.ts` spawns
 `effected schema check` and pins the URL constant to the config's `$id`. See
 [Interface: published-json-schemas](../interfaces/published-json-schemas.md).
 
-### Dispatch subpath (`./dispatch`)
+### Retired: the `./dispatch` subpath
 
-The sidecar dispatch core is exported through a dedicated narrow entry
-point, `@vitest-agent/sdk/dispatch` (barrel `src/dispatch.ts`), re-exporting
-`dispatch`/`DispatchIo`/`DispatchResult` (`src/sidecar-dispatch.ts`),
-`injectEnv`/`InjectEnvInput` (`src/internal-inject-env.ts`), and
-`exitCodeForTag` (`src/exit-code-for-tag.ts`).[^sdk-dispatch-barrel] These
-symbols moved into the SDK from `@vitest-agent/cli` to break a workspace
-dependency cycle.
-
-The core is pure: `dispatch(argv, io)` and `injectEnv` take
-`io = { cwd: string; env: Record<string, string | undefined>; readFile: (path: string) => string }`
-and neither reads `process` nor `node:fs` directly. The four
-`sidecar-<platform>` bins and the CLI's `agent inject-env` fallback pass
-`process.cwd()`, `process.env`, and a `readFileSync` wrapper (the reader
-throws on a miss; `dispatch`/`injectEnv` catch it). `--cwd` overrides
-`io.cwd`; the `package.json#scripts` one-hop indirection in
-`match-vitest-command` goes through `io.readFile`.
-
-The dedicated `./dispatch` entry exists rather than reusing the main
-barrel because the four per-platform `@vitest-agent/sidecar-<platform>`
-SEA binaries import `dispatch` from this subpath and the SEA bundle must
-stay small: importing from `.` would force the bundler to start from the
-full core module graph and tree-shake it away, whereas `./dispatch`
-guarantees a minimal reachable graph from the start (`dispatch` →
-`injectEnv` → the pure `match-vitest-command` helpers, plus the pure
-`exitCodeForTag` switch). The symbols are deliberately not re-exported
-from the main barrel — see [Module: sidecar](./sidecar.md) and
-[Interface: sdk-dispatch](../interfaces/sdk-dispatch.md).
+Until issue 815 the package also exported `./dispatch`, the pure argv
+dispatcher the sidecar SEA binaries and the CLI's `agent inject-env` ran.
+It was removed in issue 815 with the sidecar packages; `exitCodeForTag` moved
+into `@vitest-agent/cli`. See [Interface:
+sdk-dispatch](../interfaces/sdk-dispatch.md) for the retired contract and
+[Decision 90](../decisions/90-bash-run-attribution.md) for why.
 
 ### CURRENT_SDK_VERSION
 
@@ -493,5 +467,4 @@ under Boundary.
 [^published-schemas-dir]: `../../schemas`
 [^sdk-schemastore-config]: `../../packages/sdk/lib/configs/schemastore.config.ts`
 [^sdk-build-config]: `../../packages/sdk/effected.toml`
-[^sdk-dispatch-barrel]: `../../packages/sdk/src/dispatch.ts`
 [^sdk-version]: `../../packages/sdk/src/version.ts`

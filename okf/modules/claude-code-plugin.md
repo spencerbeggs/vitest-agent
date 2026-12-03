@@ -35,8 +35,10 @@ sources:
     resource: ../../plugin/hooks/subagent/start-tdd.sh
   - id: stop-tdd-sh
     resource: ../../plugin/hooks/subagent/stop-tdd.sh
-  - id: bash-hook-sh
-    resource: ../../plugin/hooks/pre-tool-use/bash.sh
+  - id: attribute-run-ts
+    resource: ../../plugin/hooks/pre-tool-use/attribute-run.ts
+  - id: attribute-command-ts
+    resource: ../../plugin/hooks/lib/vitest-agent/attribute-command.ts
   - id: bash-tdd-sh
     resource: ../../plugin/hooks/pre-tool-use/bash-tdd.sh
   - id: mcp-hook-sh
@@ -63,10 +65,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-02T23:18:26Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 5ef8e2aad818e4b8
+    body: c659374fc6aa020b
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -327,7 +329,7 @@ instead of nine: `pre-tool-use/record.sh`, `bash-tdd.sh`,
 
 | Script | `if` | The script's own filter |
 | --- | --- | --- |
-| `pre-tool-use/bash.sh` | `Bash(*test*)` | `SIDECAR_PREFILTER_RE`: every alternative names `vitest` or a `test` script |
+| `pre-tool-use/attribute-run.ts` (module hook) | `Bash(*test*)` | A regex for `vitest` or a package manager, then `isVitestInvocation` per simple command |
 | `post-tool-use/test-run.sh` | `Bash(*est*)` | `va_is_vitest_cmd`: `vitest`, `jest`, or a `test` script |
 | `post-tool-use/git-commit.sh` | `Bash(*git *)` | The substring `git commit` or `git push` |
 | `install-drift/check.sh` (`PostToolUse` only) | `Bash(*npm*)`, `Bash(*yarn*)`, `Bash(*bun*)`, `Bash(*npx*)`, `Bash(*corepack*)`, `Bash(*git*)` | `va_is_install_cmd`: a package manager or git |
@@ -375,7 +377,7 @@ no `agent_type` and stay silent.
 
 ## Session values
 
-The plugin's session ids and sidecar path are pluginfinity session-env
+The plugin's session ids are pluginfinity session-env
 values set with `hook_env_set` in `session/start.sh`, which every later
 hook reads as plain variables ([Decision
 82](../decisions/82-session-values-through-pluginfinity-session-env.md)).
@@ -473,7 +475,7 @@ skills, and the TDD protocol steps are sections or reference pages of
 
 | Hook | CLI invocation | Purpose |
 | --- | --- | --- |
-| `session/start.sh` | `agent register-agent`, then `agent sidecar-path` | Registers the main agent (only when the payload has a `transcript_path`, which only Claude Code sends) and sets the session values[^session-start-sh] |
+| `session/start.sh` | `agent register-agent` | Registers the main agent (only when the payload has a `transcript_path`, which only Claude Code sends) and sets the session values[^session-start-sh] |
 | `subagent/start-tdd.sh` | `agent register-agent --parent-agent-id ...` | Registers the orchestrator, bootstraps the parent row, writes a per-dispatch state file under `<plugin data>/active-subagents/<chat_id>/`, and answers with the `<tdd_session>` block[^start-tdd-sh] |
 | `session/end-record.sh` → worker | `agent end-agent --host-session-id $session_id` | Ends the main agent, detached on exit-type reasons[^end-record-sh] |
 | `subagent/stop-tdd.sh` | `agent end-agent` (no `--host-session-id`) | Ends the subagent found by state-file pairing[^stop-tdd-sh] |
@@ -482,38 +484,45 @@ On Copilot no agent is registered; see [Limitation: Copilot sessions carry
 no agent
 attribution](../limitations/copilot-sessions-carry-no-agent-attribution.md).
 
-### The PreToolUse Bash hook: three-layer pipeline
+### The PreToolUse Bash hook: run attribution
 
-`pre-tool-use/bash.sh` rewrites Vitest invocations with the
-`VITEST_AGENT_*` env prefix through `inject-env` ([Decision
-42](../decisions/42-three-layer-sidecar-performance-fix.md)).[^bash-hook-sh]
-On Claude Code its `Bash(*test*)` rule means the host starts it only for
-a Bash command containing `test`; on Copilot it starts on every Bash
-call. The three layers below run inside the script either way.
+`pre-tool-use/attribute-run.ts` is a pluginfinity module hook: TypeScript
+bundled to `attribute-run.mjs` and run with `node`, about 50 ms per
+start. It puts the active agent's ids in front of a Vitest command so the
+reporter attributes the run to the agent that started it ([Decision
+90](../decisions/90-bash-run-attribution.md)).[^attribute-run-ts] On Claude
+Code its `Bash(*test*)` rule means the host starts it only for a Bash
+command containing `test`; on Copilot it starts on every Bash call.
 
-- **Layer 0, bash regex prefilter.** A POSIX-ERE match with `[[ =~ ]]`,
-  no fork. A command with no `vitest` token and no package-manager `test`
-  script shape answers `hook_noop`.
-- **Layer 1, main-agent skip.** Equal `VITEST_AGENT_AGENT_ID` and
-  `VITEST_AGENT_MAIN_AGENT_ID` mean the main agent, whose environment is
-  already correct. The hook falls through when either value is unset.
-- **Layer 2, sidecar binary with JS fallback.** The hook execs
-  `$VITEST_AGENT_SIDECAR_BIN` when it is executable, else `vitest-agent
-  agent inject-env` through `va_cli`. Both run the same pure `injectEnv`.
-  On a rewrite the hook allows the call with the whole `tool_input`
-  carried over and `command` replaced.
+- **Gate.** A command with no `vitest` and no `npm` / `pnpm` / `yarn` /
+  `bun` answers `noop` before any file is read. So does a session whose
+  `VITEST_AGENT_CONVERSATION_ID` or `VITEST_AGENT_MAIN_AGENT_ID` is not a
+  UUID.
+- **Who it acts for.** A tracked subagent: the payload's `agent_id` matches
+  the `hostAgentId` in a state file `subagent/start-tdd.sh` wrote under
+  `<plugin data>/active-subagents/<chat_id>/`, and the hook prefixes that
+  subagent's agent id with the main agent as its parent. On a host whose
+  shell does not see the session values (Copilot), it prefixes the main
+  agent's ids. The main agent on Claude Code, or an untracked subagent
+  there, gets no rewrite: its shell already carries the session's ids.
+  Copilot registers no agent today, so that branch is latent (see the
+  Limitation linked above).
+- **The rewrite.** `attributeCommand` segments the command with
+  `@effected/shell` and puts `VITEST_AGENT_CONVERSATION_ID`,
+  `VITEST_AGENT_AGENT_ID` and, for a subagent,
+  `VITEST_AGENT_PARENT_AGENT_ID` in front of every simple command that runs
+  Vitest, each value quoted with `@effected/env`'s `ShellExports.quote`.
+  The hook leaves a command alone when it has parse diagnostics, when it
+  already carries a `VITEST_AGENT_*` assignment, when it runs under `sudo`,
+  or when it is longer than 256 KiB. On a rewrite it allows the call with
+  the whole `tool_input` carried over and `command`
+  replaced.[^attribute-command-ts]
 
-Sourcing the hook library now costs about 50 ms before Layer 0 runs. That
-pushes the skip path to 63.5 ms p95 against a 20 ms gate; see
-[Measurement: pluginfinity hook latency,
-2026-10-09](../measurements/pluginfinity-hook-latency-2026-10-09.md) and
-the older [sidecar hook-latency
-measurement](../measurements/sidecar-hook-latency.md). Both measurements
-predate the `if` rule, which removes the spawn for a command with no
-`test` in it on Claude Code; that saving has not been measured.
-`@vitest-agent/sidecar` reaches a consumer transitively through
-`@vitest-agent/cli`, never as a dependency of this plugin; see [the
-sidecar module](sidecar.md).
+The hook calls no CLI. A run the hook did not prefix still reaches the
+reporter's fallback: the main agent of the host session `@effected/env`
+reports, looked up with `DataReader.getMainAgentForChat`. The older
+bash-and-sidecar pipeline, and its latency measurements, are history in
+[Decision 42](../decisions/42-three-layer-sidecar-performance-fix.md).
 
 ### Artifact-binding across `chat_id` rotation
 
@@ -589,7 +598,8 @@ and Copilot's MCP server cannot see the project.
 [^end-record-sh]: `../../plugin/hooks/session/end-record.sh`, `../../plugin/hooks/session/end-record-worker.sh`
 [^start-tdd-sh]: `../../plugin/hooks/subagent/start-tdd.sh`
 [^stop-tdd-sh]: `../../plugin/hooks/subagent/stop-tdd.sh`
-[^bash-hook-sh]: `../../plugin/hooks/pre-tool-use/bash.sh`
+[^attribute-run-ts]: `../../plugin/hooks/pre-tool-use/attribute-run.ts`
+[^attribute-command-ts]: `../../plugin/hooks/lib/vitest-agent/attribute-command.ts`
 [^bash-tdd-sh]: `../../plugin/hooks/pre-tool-use/bash-tdd.sh`
 [^mcp-hook-sh]: `../../plugin/hooks/pre-tool-use/mcp.sh`
 [^test-location-sh]: `../../plugin/hooks/pre-tool-use/test-location.sh`

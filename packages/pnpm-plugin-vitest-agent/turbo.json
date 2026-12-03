@@ -11,7 +11,6 @@
 				"../plugin/package.json",
 				"../reporter/package.json",
 				"../sdk/package.json",
-				"../sidecar/package.json",
 				"../ui/package.json"
 			]
 		}

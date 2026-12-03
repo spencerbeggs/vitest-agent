@@ -8,7 +8,7 @@ session recovery, and the one `PlatformLive` layer both front ends provide.
 Rank 3 in the workspace layering; its only workspace dependency is
 `@vitest-agent/sdk` (the platform-free core). Consumed by `@vitest-agent/cli`,
 `@vitest-agent/mcp`, and `@vitest-agent/plugin` (`ReporterLive` wraps
-`PlatformLive`). `ui`, `reporter`, and the sidecar packages never import it.
+`PlatformLive`). `ui` and `reporter` never import it.
 
 ## Layout
 
@@ -138,7 +138,7 @@ src/
   registry record), keyed `NNNN_name`; never rename a shipped key and never
   edit `0001_initial.ts`.
 - **Never provide core `Path.layer` under `src/`.** It is POSIX-only, so a
-  path built through it is wrong on Windows (where a win32 sidecar ships).
+  path built through it is wrong on Windows.
   Leave `Path.Path` in `R` — `ProjectDiscoveryLive`,
   `resolveProjectKeyFromCwdEffect`, `resolveSessionForRecording`,
   `recordTurnEffect`, `recordTddArtifactEffect` and `resolveDataPath` all
@@ -170,7 +170,7 @@ src/
 
 ## XDG fallback
 
-`PathResolutionLive` (reporter/MCP) and `resolveHookPaths` (hook/sidecar)
+`PathResolutionLive` (reporter/MCP) and `resolveHookPaths` (hook programs)
 both pass `DATA_FALLBACK_DIR` from `layers/PathResolutionLive.ts` to
 `AppDirs`, so with `XDG_DATA_HOME` unset both resolve under
 `~/.local/share/vitest-agent/<key>/` (pinned by

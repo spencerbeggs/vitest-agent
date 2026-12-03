@@ -139,7 +139,9 @@ fi
 # Write the per-dispatch state file so SubagentStop can call end-agent. It
 # lives in the plugin's data directory, one subdirectory per chat_id; the file
 # name is the synthetic key AFTER the "${chat_id}-subagent-" prefix, so the
-# directory stays scannable by mtime.
+# directory stays scannable by mtime. hostAgentId is the host's own id for
+# this subagent: the attribute-run hook matches a Bash call's agent_id against
+# it to find the agentId to put in front of a Vitest command.
 if [ -n "$subagent_agent_id" ]; then
 	case "$chat_id" in
 	*/* | *..* | .) ;;
@@ -149,10 +151,12 @@ if [ -n "$subagent_agent_id" ]; then
 			state_file="${state_dir}/${subagent_session_key#"${chat_id}-subagent-"}.json"
 			jq -cn \
 				--arg agentId "$subagent_agent_id" \
+				--arg hostAgentId "$(hook_input agent_id)" \
 				--arg agentType "$agent_type" \
 				--arg syntheticKey "$subagent_session_key" \
 				--arg startedAt "$started_at" \
-				'{ agentId: $agentId, agentType: $agentType, syntheticKey: $syntheticKey, startedAt: $startedAt }' \
+				'{ agentId: $agentId, agentType: $agentType, syntheticKey: $syntheticKey, startedAt: $startedAt }
+					+ (if $hostAgentId == "" then {} else { hostAgentId: $hostAgentId } end)' \
 				>"$state_file"
 			hook_debug "wrote state file: $state_file agentId=$subagent_agent_id"
 		else

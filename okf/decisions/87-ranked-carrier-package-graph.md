@@ -10,7 +10,7 @@ tags:
   - release
 generated:
   by: okfit/claude-code
-  at: 2026-11-02T19:18:11Z
+  at: 2026-12-03T23:22:56Z
 sources:
   - id: plugin-package-json
     resource: ../../packages/plugin/package.json
@@ -39,7 +39,7 @@ sources:
     resource: https://github.com/spencerbeggs/vitest-agent/issues/550
 x-okfit-integrity:
   generated:
-    body: b0613492c603aedc
+    body: 8cb055a45ecbfbdc
   verified:
     by: human:spencer
     at: 2026-11-25T18:58:41Z
@@ -90,14 +90,17 @@ rank; `cli` and `mcp` never import each other.
 | --- | --- | --- |
 | 1 | `@vitest-agent/sdk` (core) | none |
 | 2 | `@vitest-agent/ui` | sdk |
-| 2 | `@vitest-agent/sidecar-{darwin-arm64,linux-arm64,linux-x64,win32-x64}` | sdk (build-time only; deleted from the published manifest) |
 | 3 | `@vitest-agent/engine` | sdk |
 | 3 | `@vitest-agent/reporter` | ui, sdk |
-| 3 | `@vitest-agent/sidecar` | the four `sidecar-*` as `optionalDependencies` |
-| 4 | `@vitest-agent/cli` | engine, sdk, sidecar |
+| 4 | `@vitest-agent/cli` | engine, sdk |
 | 4 | `@vitest-agent/mcp` | engine, sdk |
 | 5 | `@vitest-agent/plugin` (carrier) | cli, mcp, reporter, engine, sdk |
 | — | root `vitest-agent` (dev) | plugin only |
+
+The table is the graph after issue 815. That change removed
+`@vitest-agent/sidecar` (rank 3) and its four `sidecar-*` platform
+packages (rank 2), and cli's edge to the sidecar, without changing any
+other rank; see [Decision 90](90-bash-run-attribution.md).
 
 The ranks are committed in the root `layers.json` (top layer first, plus
 a `tooling` entry for the agent plugin's tracking package
@@ -120,7 +123,7 @@ ships `./schemas/*.json` and `RUN_REPORT_FILE_SCHEMA_URL` kept its npm
 name so every consumer's `from "@vitest-agent/sdk"` schema import stayed
 valid — the *name* stays with the pure half and the platform half is the
 newer package. The core holds the pure schemas, errors, formatters,
-utils, the `./dispatch` entry and the JSON Schema documents; it has no
+utils and the JSON Schema documents; it has no
 service, layer, SQL/migration, or platform util that reads `process` or
 touches the filesystem.
 
@@ -168,11 +171,11 @@ a compile-time literal the bundler substitutes, which a `forbidTokens`
 rule confines to each package's `version.ts`. See [Invariant: Package
 Boundaries](../invariants/package-boundaries.md).
 
-**`./dispatch` stays in sdk and is pure.** `dispatch(argv, io)` takes
-`io = { cwd, env, readFile }`, so the four sidecar bins and the CLI's
-`agent inject-env` command pass the platform bindings in rather than the
-core reading them itself. The sidecar SEA bundle therefore reaches
-nothing platform-bound from the core.
+**`./dispatch` stayed in sdk and was pure** until issue 815 removed it
+with the sidecar packages. `dispatch(argv, io)` took `io = { cwd, env,
+readFile }`, so the sidecar bins and the CLI's `agent inject-env` passed
+the platform bindings in rather than the core reading them. See [Decision
+90](90-bash-run-attribution.md).
 
 **Front-end entry contract.** Each of `cli` and `mcp` ships three files:
 `src/bin.ts` is a shebang shim that imports and calls `main` from

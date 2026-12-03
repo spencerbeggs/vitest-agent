@@ -17,7 +17,6 @@ catalogs:
     "@vitest-agent/plugin": ^6.3.2
     "@vitest-agent/reporter": ^6.2.4
     "@vitest-agent/sdk": ^9.3.1
-    "@vitest-agent/sidecar": ^2.2.27
     "@vitest-agent/ui": ^6.1.4
   vitest-agent:peers:
     "@vitest-agent/cli": ^4.1.0
@@ -26,7 +25,6 @@ catalogs:
     "@vitest-agent/plugin": ^6.3.0
     "@vitest-agent/reporter": ^6.2.0
     "@vitest-agent/sdk": ^9.3.0
-    "@vitest-agent/sidecar": ^2.2.0
     "@vitest-agent/ui": ^6.1.0
   okfit:
     "@okfit/plugin": ^0.6.6

@@ -218,6 +218,9 @@ catalogs:
     '@effect/platform-node':
       specifier: 4.2.0
       version: 4.2.0
+    '@effect/vitest':
+      specifier: 4.2.0
+      version: 4.2.0
     '@effected/cli-kit':
       specifier: ^0.36.0
       version: 0.36.0
@@ -233,6 +236,9 @@ catalogs:
     '@effected/plugin':
       specifier: ^0.8.2
       version: 0.8.2
+    '@effected/shell':
+      specifier: ^0.4.0
+      version: 0.4.0
     '@effected/walker':
       specifier: ^0.34.0
       version: 0.34.0
@@ -472,9 +478,6 @@ importers:
       '@vitest-agent/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@vitest-agent/sidecar':
-        specifier: workspace:*
-        version: link:../sidecar
       effect:
         specifier: catalog:effected:exact
         version: 4.2.0
@@ -782,93 +785,6 @@ importers:
         specifier: catalog:effected
         version: 7.1.0-beta
 
-  packages/sidecar:
-    dependencies:
-      '@effected/commands':
-        specifier: catalog:effected:exact
-        version: 0.23.0(effect@4.2.0)
-      effect:
-        specifier: catalog:effected:exact
-        version: 4.2.0
-    devDependencies:
-      '@types/node':
-        specifier: catalog:effected
-        version: 26.6.11
-      '@vitest/coverage-v8':
-        specifier: catalog:vitest
-        version: 5.1.2(vitest@5.1.2)
-      typescript:
-        specifier: catalog:effected
-        version: 7.1.0-beta
-      vitest:
-        specifier: catalog:vitest
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-    optionalDependencies:
-      '@vitest-agent/sidecar-darwin-arm64':
-        specifier: workspace:*
-        version: link:../sidecar-darwin-arm64
-      '@vitest-agent/sidecar-linux-arm64':
-        specifier: workspace:*
-        version: link:../sidecar-linux-arm64
-      '@vitest-agent/sidecar-linux-x64':
-        specifier: workspace:*
-        version: link:../sidecar-linux-x64
-      '@vitest-agent/sidecar-win32-x64':
-        specifier: workspace:*
-        version: link:../sidecar-win32-x64
-
-  packages/sidecar-darwin-arm64:
-    dependencies:
-      '@vitest-agent/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-    devDependencies:
-      '@types/node':
-        specifier: catalog:effected
-        version: 26.6.11
-      typescript:
-        specifier: catalog:effected
-        version: 7.1.0-beta
-
-  packages/sidecar-linux-arm64:
-    dependencies:
-      '@vitest-agent/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-    devDependencies:
-      '@types/node':
-        specifier: catalog:effected
-        version: 26.6.11
-      typescript:
-        specifier: catalog:effected
-        version: 7.1.0-beta
-
-  packages/sidecar-linux-x64:
-    dependencies:
-      '@vitest-agent/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-    devDependencies:
-      '@types/node':
-        specifier: catalog:effected
-        version: 26.6.11
-      typescript:
-        specifier: catalog:effected
-        version: 7.1.0-beta
-
-  packages/sidecar-win32-x64:
-    dependencies:
-      '@vitest-agent/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-    devDependencies:
-      '@types/node':
-        specifier: catalog:effected
-        version: 26.6.11
-      typescript:
-        specifier: catalog:effected
-        version: 7.1.0-beta
-
   packages/ui:
     dependencies:
       '@vitest-agent/sdk':
@@ -929,9 +845,30 @@ importers:
 
   plugin:
     devDependencies:
+      '@effect/platform-node':
+        specifier: catalog:effected
+        version: 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@effect/vitest':
+        specifier: catalog:effected
+        version: 4.2.0(effect@4.2.0)(vitest@5.1.2)
+      '@effected/env':
+        specifier: catalog:effected
+        version: 0.14.0(effect@4.2.0)
+      '@effected/shell':
+        specifier: catalog:effected
+        version: 0.4.0(effect@4.2.0)
+      '@pluginfinity/hooks':
+        specifier: ^0.7.3
+        version: 0.7.3(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
+      '@vitest-agent/sdk':
+        specifier: workspace:*
+        version: link:../packages/sdk
+      effect:
+        specifier: catalog:effected
+        version: 4.2.0
       pluginfinity:
         specifier: ^0.7.3
         version: 0.7.3(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)
@@ -1231,6 +1168,12 @@ packages:
   '@effect/tsgo@0.74.4':
     resolution: {integrity: sha512-9z1FnAE+opu3XRHOF0f79/4ajdUTdXGimOfKS18YJnEMfXngykp5tZpBkS3T4JcDIO8Jt0ouoZ4ZFlbuLrlqog==}
     hasBin: true
+
+  '@effect/vitest@4.2.0':
+    resolution: {integrity: sha512-Aifs7PrGY+6tSYrUjHsnWsdA/DY3RmPiwom0kIbF4U7pf3KwVPe5OllrBhUTQabdFiS4+trc76rPbPEwQBWIfA==}
+    peerDependencies:
+      effect: ^4.2.0
+      vitest: '>=5.0.0 <6.0.0'
 
   '@effected/app@0.41.0':
     resolution: {integrity: sha512-MST3gJhXNRLHkM7vujpjo16j83UO44J7hY+bHigq0sASepHYtmgAMpFYJazbUeQLU6IZpf8OobGK/hA1nOl+sw==}
@@ -1537,6 +1480,12 @@ packages:
 
   '@effected/semver@0.25.0':
     resolution: {integrity: sha512-hiqIDHaiR+TCum5ZB155Ilx+nyC3jSa6MLBHfUtG8DerPVqYwI1EupvUQm0Yn2UcbPvFoKUX/ksnBJbF5Z5cnQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/shell@0.4.0':
+    resolution: {integrity: sha512-9o+alDhSF8gMDeGOe/2qYKhb1lejpufTKwDtJMScs+hCfj0uk5p8Rzj9lKVIoKQc8sAhBWTFFxmrcI89+v7Beg==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -5597,6 +5546,11 @@ snapshots:
       '@effect/tsgo-win32-arm64': 0.74.4
       '@effect/tsgo-win32-x64': 0.74.4
 
+  '@effect/vitest@4.2.0(effect@4.2.0)(vitest@5.1.2)':
+    dependencies:
+      effect: 4.2.0
+      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   '@effected/app@0.41.0(283103745c06003c9178b447fc6fc56a)':
     dependencies:
       '@effected/config-file': 0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
@@ -5865,6 +5819,10 @@ snapshots:
       effect: 4.2.0
 
   '@effected/semver@0.25.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
+  '@effected/shell@0.4.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 

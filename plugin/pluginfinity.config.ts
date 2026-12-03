@@ -38,8 +38,9 @@ const mcpPreToolUse = (withMatcher: boolean): HookEntries =>
  * A rule is one pattern, with no alternation, so the lists are substrings
  * every accepted command must contain:
  *
- * - `bash.sh` (SIDECAR_PREFILTER_RE): every alternative names `vitest` or a
- *   `test` script, and both contain "test".
+ * - `attribute-run.ts`: a Vitest run names `vitest` or a `test` script, and
+ *   both contain "test". A Vitest script under another name (`pnpm run ci`)
+ *   is a deliberate gap: the rule saves a `node` start on every other call.
  * - `test-run.sh` (va_is_vitest_cmd): `vitest`, `jest`, or a `test` script.
  *   All three contain "est", which one rule covers where "test" and "jest"
  *   would take two entries and could run the script twice for one call.
@@ -54,7 +55,7 @@ const mcpPreToolUse = (withMatcher: boolean): HookEntries =>
  * Copilot has no `if`: it gets each script once, unfiltered.
  */
 const BASH_IF = {
-	sidecar: ["Bash(*test*)"],
+	attributeRun: ["Bash(*test*)"],
 	testRun: ["Bash(*est*)"],
 	gitCommit: ["Bash(*git *)"],
 	installDrift: ["Bash(*npm*)", "Bash(*yarn*)", "Bash(*bun*)", "Bash(*npx*)", "Bash(*corepack*)", "Bash(*git*)"],
@@ -79,7 +80,11 @@ const preToolUse = (claude: boolean): HookEntries => [
 	{ script: "hooks/pre-tool-use/record.sh", timeout: 5 },
 	{ matcher: "Bash|Edit|Write|MultiEdit", script: "hooks/pre-tool-use/bash-tdd.sh", timeout: 5 },
 	{ matcher: "Write", script: "hooks/pre-tool-use/test-location.sh", timeout: 10 },
-	...onlyIf(claude, BASH_IF.sidecar, { matcher: "Bash", script: "hooks/pre-tool-use/bash.sh", timeout: 5 }),
+	...onlyIf(claude, BASH_IF.attributeRun, {
+		matcher: "Bash",
+		module: "hooks/pre-tool-use/attribute-run.ts",
+		timeout: 5,
+	}),
 ];
 
 const postToolUse = (claude: boolean): HookEntries => [
@@ -118,11 +123,7 @@ export default defineConfig({
 			VITEST_AGENT_AGENT_ID: {
 				default: "",
 				description:
-					"The active agent's UUID; SessionStart sets it to the main agent, the Bash hook prefixes a subagent's own per command",
-			},
-			VITEST_AGENT_SIDECAR_BIN: {
-				default: "",
-				description: "Absolute path of the native inject-env sidecar, when one is installed; set by SessionStart",
+					"The active agent's UUID; SessionStart sets it to the main agent, the attribute-run hook prefixes a tracked subagent's own per command",
 			},
 			VITEST_AGENT_MCP_VERSION: {
 				default: "",

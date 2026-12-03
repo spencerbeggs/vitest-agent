@@ -44,7 +44,6 @@ _load_filters() {
 	hook_input() { :; }
 	# shellcheck source=/dev/null
 	. "$BATS_TEST_DIRNAME/../builds/claude/hooks/lib/vitest-agent/common.sh"
-	eval "$(grep '^SIDECAR_PREFILTER_RE=' "$BATS_TEST_DIRNAME/../builds/claude/hooks/pre-tool-use/bash.sh")"
 }
 
 # _assert_superset <script-suffix> <event> <accepts-fn> <commands...>: every
@@ -67,12 +66,13 @@ _assert_superset() {
 	done
 }
 
-_sidecar_accepts() { [[ "$1" =~ $SIDECAR_PREFILTER_RE ]]; }
+# attribute-run.mjs acts on a command that names vitest or a `test` script.
+_attribute_accepts() { [[ "$1" =~ vitest|[[:space:]]test ]]; }
 _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; esac; return 1; }
 
-@test "pre-tool-use/bash.sh: every command its prefilter accepts matches its if rule" {
+@test "pre-tool-use/attribute-run: every command it acts on matches its if rule" {
 	_load_filters
-	_assert_superset pre-tool-use/bash.sh PreToolUse _sidecar_accepts \
+	_assert_superset pre-tool-use/attribute-run.mjs PreToolUse _attribute_accepts \
 		'vitest' \
 		'vitest run' \
 		'./node_modules/.bin/vitest run' \
@@ -246,7 +246,7 @@ _git_commit_accepts() { case "$1" in *"git commit"* | *"git push"*) return 0 ;; 
 				return 1
 			}
 		done <<-EOF
-			pre-tool-use/bash.sh PreToolUse
+			pre-tool-use/attribute-run.mjs PreToolUse
 			post-tool-use/test-run.sh PostToolUse
 			post-tool-use/git-commit.sh PostToolUse
 			install-drift/check.sh PostToolUse

@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T08:42:03Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 04984ad6f2390e22
+    body: 58f671e4ab71c2a6
 ---
 
 # @vitest-agent/engine
@@ -41,7 +41,7 @@ helper comes in through `import … from "@vitest-agent/sdk"`, never a
 relative path across the package boundary. Consumers are
 `@vitest-agent/cli`, `@vitest-agent/mcp`, and `@vitest-agent/plugin`
 (`ReporterLive` wraps `PlatformLive`); `@vitest-agent/reporter`,
-`@vitest-agent/ui`, and the sidecar packages never import it.
+and `@vitest-agent/ui` never import it.
 
 **No `process` reads anywhere under `src/`, with no allowlist.**
 `packages/engine/__test__/boundaries.test.ts` runs

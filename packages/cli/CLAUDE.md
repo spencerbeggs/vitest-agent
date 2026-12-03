@@ -3,10 +3,9 @@
 The `effect/cli`-based bin `vitest-agent` (no `-cli` suffix): utility-only
 since 2.0 — `doctor`, `db` (`path` / `prune` / `reset` / `query`), and the
 `agent` namespace for hook-driven plumbing (`triage`, `wrapup`, `record`,
-`register-agent`, `end-agent`, `inject-env`, `sidecar-path`,
-`check-test-path`). Test-landscape queries live in the MCP server. It never
-runs tests or calls AI providers. Rank 4: depends on `@vitest-agent/engine`,
-`@vitest-agent/sdk`, and `@vitest-agent/sidecar`; never on
+`register-agent`, `end-agent`, `check-test-path`). Test-landscape queries
+live in the MCP server. It never runs tests or calls AI providers. Rank 4:
+depends on `@vitest-agent/engine` and `@vitest-agent/sdk`; never on
 `@vitest-agent/mcp`. The plugin carrier re-ships the bin as a shim over
 `@vitest-agent/cli/main`.
 
@@ -31,20 +30,19 @@ src/
                         PlatformLive, built lazily per command)
   lib/               -- pure formatters and renderers; tests live here
     format-doctor.ts format-db-query.ts version-formatter.ts render-failure.ts
-    failure-code.ts
+    failure-code.ts  -- exitCodeForTag + failureCode for the agent
+                        register-agent / end-agent exit codes
 ```
 
 The entry contract (`bin.ts` / `main.ts` / `index.ts` / `version.ts`) is
 [Convention: front-end entry
 contract](../../okf/conventions/front-end-entry-contract.md). The hook
 programs (`registerAgentEffect`, `endAgentEffect`, `record*`,
-`resolveHookPaths`) live in `@vitest-agent/engine`'s `programs/`;
-`dispatch` / `injectEnv` / `exitCodeForTag` ship from
-`@vitest-agent/sdk/dispatch`. Commands take the resolved project directory
+`resolveHookPaths`) live in `@vitest-agent/engine`'s `programs/`.
+Commands take the resolved project directory
 and env from the `ProjectDir` service (`layers/project-data.ts`, provided
 once by `main.ts` from `resolveProjectDir`) rather than re-reading
-`process`; the exceptions are `inject-env` (the hot path reads
-`process.env` directly) and `--cwd` flag defaults (`process.cwd()`, in
+`process`; the exception is the `--cwd` flag defaults (`process.cwd()`, in
 `record` and `commands/flag-defaults.ts`). Output goes through Effect's `Console.log` /
 `Console.error` and cli-kit's `CliFormat.printJson(value, { indent: 0 })`,
 never `process.stdout` / `process.stderr` writes.
@@ -59,8 +57,8 @@ never `process.stdout` / `process.stderr` writes.
 - **Exit codes and failure rendering are the kit's**: `0` success, `64`
   usage error (help and parse errors on stderr, stdout empty — hooks pipe
   `agent *` stdout into `jq`), `130` cancelled prompt, `1` any other
-  reported failure. The sidecar family and `db` carry their own documented
-  taxonomies; codes go through `CliExit.set`, never `process.exit` (no
+  reported failure. The `register-agent` / `end-agent` family
+  (`lib/failure-code.ts`) and `db` carry their own documented taxonomies; codes go through `CliExit.set`, never `process.exit` (no
   handler under `src/` calls it). A handler writes its stderr line, sets
   the code, and succeeds — a failure would carry its own code that beats
   the `CliExit` cell. `CliExit.report(code, line)` and

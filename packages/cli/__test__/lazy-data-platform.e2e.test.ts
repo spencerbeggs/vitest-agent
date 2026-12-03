@@ -70,12 +70,11 @@ describe("lazy project data platform", () => {
 		expect(dataDbKeys()).toEqual([PROJECT_KEY]);
 	});
 
-	it("should create no data.db for check-test-path and inject-env", async () => {
+	it("should create no data.db for check-test-path", async () => {
 		// Any exit is accepted (1 means "no verdict", fail open); only the side effects matter here.
 		await run(["agent", "check-test-path", join(workspaceDir, "src", "a.test.ts")], {
 			VITEST_AGENT_PROJECT_DIR: workspaceDir,
 		});
-		await runOk(["agent", "inject-env", "--command=ls", `--cwd=${workspaceDir}`]);
 
 		expect(dataDbKeys()).toEqual([]);
 	});

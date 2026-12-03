@@ -5,10 +5,10 @@ description: What this project is, its boundaries, and its non-goals.
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: b5f2bb9efbbd243a
+    body: a13352f83eb694bb
 ---
 
 # vitest-agent
@@ -34,7 +34,7 @@ package, `@vitest-agent/plugin`
 declares the `vitest-agent` and `vitest-agent-mcp` bins itself
 (`packages/plugin/src/bin/vitest-agent.ts`,
 `packages/plugin/src/bin/vitest-agent-mcp.ts`) and pulls in the reporter,
-engine, CLI, MCP and sidecar packages as regular dependencies, so no
+engine, CLI and MCP packages as regular dependencies, so no
 `publicHoistPattern`, pnpm plugin, or manual linking step is needed for the
 bins to resolve in `node_modules/.bin` under any package manager. A
 packed-install e2e proved this under npm, pnpm, yarn and bun when the
@@ -55,8 +55,8 @@ now guards the runtime imports a consumer's install depends on (see
 2. **`vitest-agent` CLI.** An `effect/cli`-based utility bin
    (`packages/cli/src/commands/`) with a three-command tree: `doctor`, `db`
    (`path` / `prune` / `reset` / `query`), and `agent` — hook-driven plumbing
-   (`triage`, `wrapup`, `record`, `register-agent`, `end-agent`, `inject-env`,
-   `sidecar-path`, `check-test-path`). See [Interface cli](interfaces/cli.md).
+   (`triage`, `wrapup`, `record`, `register-agent`, `end-agent`,
+   `check-test-path`). See [Interface cli](interfaces/cli.md).
 3. **Suggested actions and failure history.** Per-test failure persistence and
    classification (`stable`, `new-failure`, `persistent`, `flaky`,
    `recovered`) computed in `packages/engine/src/layers/HistoryTrackerLive.ts`
@@ -91,8 +91,8 @@ now guards the runtime imports a consumer's install depends on (see
 ## Boundaries
 
 The npm packages (`packages/sdk`, `packages/engine`, `packages/plugin`,
-`packages/reporter`, `packages/ui`, `packages/cli`, `packages/mcp`,
-`packages/sidecar` and its four per-platform children) are headless data
+`packages/reporter`, `packages/ui`, `packages/cli` and `packages/mcp`)
+are headless data
 infrastructure: they capture, persist, and query test-run data, and render it
 to a console, a GitHub Step Summary, or a report file. They own no agent
 workflow of their own. The agent plugin

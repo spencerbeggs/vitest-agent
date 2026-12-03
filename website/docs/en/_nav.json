@@ -8,7 +8,7 @@
 	{
 		"text": "Packages",
 		"link": "/packages",
-		"activeMatch": "^/(packages|plugin|sdk|engine|mcp|cli|reporter|ui|sidecar)(/(.*)?)?$",
+		"activeMatch": "^/(packages|plugin|sdk|engine|mcp|cli|reporter|ui)(/(.*)?)?$",
 		"position": "right",
 		"items": [
 			{
@@ -45,11 +45,6 @@
 				"text": "@vitest-agent/ui",
 				"link": "/ui",
 				"activeMatch": "^/ui(/.*)?$"
-			},
-			{
-				"text": "@vitest-agent/sidecar",
-				"link": "/sidecar",
-				"activeMatch": "^/sidecar(/.*)?$"
 			}
 		]
 	}

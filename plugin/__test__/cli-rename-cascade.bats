@@ -31,15 +31,6 @@ _assert_agent_namespace() {
 	done
 }
 
-@test "pre-tool-use/bash.sh calls 'agent inject-env' when no main-agent identity is known" {
-	for t in "${VA_TARGETS[@]}"; do
-		va_argv_reset
-		va_hook "$t" hooks/pre-tool-use/bash.sh "$(va_fx pre-tool-use-bash.json)"
-		assert_hook_exit 0
-		[[ "$(va_argv_nth 1)" == agent\ inject-env* ]]
-	done
-}
-
 @test "pre-compact/record.sh calls only 'agent record turn'" {
 	for t in "${VA_TARGETS[@]}"; do
 		va_argv_reset
