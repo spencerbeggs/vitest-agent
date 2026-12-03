@@ -257,8 +257,8 @@ as pure functions.
 
 ## TypeScript
 
-- Packages extend `@effected/plugin/tsconfig/ecma.json`
-- Type-checking via `tsc --noEmit`
+- Packages extend `@effected/plugin/tsconfig/ecma.json`, then the Effect language-service rule profile `@effected/plugin/tsconfig/effect.json`
+- Type-checking via `effect-tsgo tsc --noEmit` (an Effect rule at error severity fails it; warnings do not)
 - Strict mode with `exactOptionalPropertyTypes`
 
 ### Import Conventions

@@ -987,14 +987,18 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 								LIMIT 1
 							`;
 						if (existing.length === 0) {
-							return yield* Effect.fail(new Error("writeTddTask: INSERT was ignored but no existing row found"));
+							return yield* new DataStoreError({
+								operation: "write",
+								table: "tdd_tasks",
+								reason: "writeTddTask: INSERT was ignored but no existing row found",
+							});
 						}
 						if (existing[0].goal !== input.goal) {
-							return yield* Effect.fail(
-								new Error(
-									`writeTddTask: runId conflict — existing task has goal "${existing[0].goal}", caller provided "${input.goal}"`,
-								),
-							);
+							return yield* new DataStoreError({
+								operation: "write",
+								table: "tdd_tasks",
+								reason: `writeTddTask: runId conflict — existing task has goal "${existing[0].goal}", caller provided "${input.goal}"`,
+							});
 						}
 						tddTaskId = existing[0].id;
 						isNewTask = false;
@@ -1025,8 +1029,10 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				}),
 			).pipe(
 				Effect.annotateLogs("service", "DataStore"),
-				Effect.mapError(
-					(e) => new DataStoreError({ operation: "write", table: "tdd_tasks", reason: extractSqlReason(e) }),
+				Effect.mapError((e) =>
+					e instanceof DataStoreError
+						? e
+						: new DataStoreError({ operation: "write", table: "tdd_tasks", reason: extractSqlReason(e) }),
 				),
 			);
 

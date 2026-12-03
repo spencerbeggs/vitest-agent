@@ -28,13 +28,13 @@ sources:
     title: The kit-closure exact-pin guardrail (effected upgrade ledger entry 0011)
   - id: pnpm-plugin-effected
     resource: npm:@effected/pnpm-plugin-effected
-    title: "@effected/pnpm-plugin-effected 0.28.0 pnpmfile (the effected, effected:peers and effected:exact catalogs, and the overrides on the kit's own edges)"
+    title: "@effected/pnpm-plugin-effected 0.29.0 pnpmfile (the effected, effected:peers and effected:exact catalogs, and the overrides on the kit's own edges)"
 generated:
   by: okfit/claude-code
-  at: 2026-12-01T04:19:38Z
+  at: 2026-12-03T05:56:47Z
 x-okfit-integrity:
   generated:
-    body: 3ea109045960aeb8
+    body: 2f8c0d249b9e9baa
 ---
 
 # Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package
@@ -116,12 +116,17 @@ overrides are one `@effected/*><member>` selector per family member
 which pin only the kit packages' own dependency edges to the catalog
 version[^pnpm-plugin-effected]. A third-party dependency that brings its
 own `effect` keeps it, so the single Effect copy is a property of this
-repository's graph, not something the plugin forces. Today it holds: the
-build toolchain resolves the same Effect version, `pnpm-lock.yaml`
-carries one `effect` entry and no second one, `pnpm peers check` is
-clean, and the root needs no `.pnpmfile.cjs` bridge. Read a second
-`effect` entry after adding a dependency as that dependency's own copy
-and decide whether it may stay; do not expect the plugin to remove it.
+repository's graph, not something the plugin forces. It holds for the
+workspace's own packages and the build toolchain (`@effected/plugin`),
+which resolve the catalog's Effect version, and the root needs no
+`.pnpmfile.cjs` bridge. It does not hold for the whole lockfile after a
+kit upgrade: published dev tools still on the previous kit release
+(okfit, pluginfinity, silk, tsdoctor, `rolldown-pnpm-config`,
+`rspress-plugin-api-extractor`) keep the previous `effect` version
+inside their own closures until each republishes on the new kit. Leave
+those entries alone. Read any other second `effect` entry, and any that
+reaches a workspace package, as a dependency's own copy and decide
+whether it may stay; do not expect the plugin to remove it.
 
 ## Pin the published closure exactly
 

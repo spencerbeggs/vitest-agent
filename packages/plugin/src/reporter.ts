@@ -67,7 +67,7 @@ import {
 	suggestedActionsFromRunDiagnostics,
 } from "@vitest-agent/sdk";
 import type { LogLevel } from "effect";
-import { Effect, Option, PubSub } from "effect";
+import { Effect, Layer, Option, PubSub } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { CoverageAnalyzerLive } from "./layers/CoverageAnalyzerLive.js";
 import { ReporterLive } from "./layers/ReporterLive.js";
@@ -165,8 +165,7 @@ function resolveDataPathCached(projectDir: string): Promise<string> {
 	if (cached !== undefined) return cached;
 	const promise = Effect.runPromise(
 		resolveDataPath(projectDir).pipe(
-			Effect.provide(PathResolutionLive(projectDir)),
-			Effect.provide(NodeServices.layer),
+			Effect.provide(PathResolutionLive(projectDir).pipe(Layer.provideMerge(NodeServices.layer))),
 		),
 	);
 	dbPathCache.set(projectDir, promise);
@@ -206,8 +205,7 @@ function resolveRetentionPolicyCached(projectDir: string): Promise<Option.Option
 			const config = yield* configFile.loadOrDefault(new VitestAgentConfig({}));
 			return RunRetentionPolicy.fromConfig(config);
 		}).pipe(
-			Effect.provide(ConfigLive(projectDir)),
-			Effect.provide(NodeServices.layer),
+			Effect.provide(ConfigLive(projectDir).pipe(Layer.provideMerge(NodeServices.layer))),
 			Effect.catch(() => Effect.succeed(Option.none<RunRetentionPolicy>())),
 		),
 	);
@@ -1184,7 +1182,7 @@ export class AgentReporter {
 				return { env, executor, detail, noColor };
 			});
 			const { env, executor, detail, noColor } = await Effect.runPromise(
-				initProgram.pipe(Effect.provide(OutputPipelineLive(process.env)), Effect.provide(NodeServices.layer)),
+				initProgram.pipe(Effect.provide(OutputPipelineLive(process.env).pipe(Layer.provideMerge(NodeServices.layer)))),
 			);
 			const kit = buildReporterKit({
 				env,
@@ -2452,9 +2450,12 @@ export class AgentReporter {
 
 			await Effect.runPromise(
 				uiProgram.pipe(
-					Effect.provide(CoverageAnalyzerLive),
-					Effect.provide(OutputPipelineLive(process.env)),
-					Effect.provide(NodeServices.layer),
+					Effect.provide(
+						CoverageAnalyzerLive.pipe(
+							Layer.provideMerge(OutputPipelineLive(process.env)),
+							Layer.provideMerge(NodeServices.layer),
+						),
+					),
 				),
 			).catch((err) => {
 				process.stderr.write(`vitest-agent: ${formatFatalError(err)}\n`);
@@ -3374,8 +3375,7 @@ export class AgentReporter {
 		await Effect.runPromise(
 			renderProgram.pipe(
 				Effect.annotateLogs("service", "reporter"),
-				Effect.provide(OutputPipelineLive(process.env)),
-				Effect.provide(NodeServices.layer),
+				Effect.provide(OutputPipelineLive(process.env).pipe(Layer.provideMerge(NodeServices.layer))),
 			),
 		).catch((err) => {
 			process.stderr.write(`vitest-agent: ${formatFatalError(err)}\n`);

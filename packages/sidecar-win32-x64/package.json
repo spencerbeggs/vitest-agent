@@ -21,7 +21,7 @@
 	},
 	"scripts": {
 		"build": "effected package build",
-		"types:check": "tsc --noEmit"
+		"types:check": "effect-tsgo tsc --noEmit"
 	},
 	"dependencies": {
 		"@vitest-agent/sdk": "workspace:*"

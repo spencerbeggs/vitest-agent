@@ -8,7 +8,7 @@
 import { McpToolkit, ToolFailure, ToolOutputSchema, ToolRefusal } from "@effected/mcp-kit";
 import { DataReader, DataStore } from "@vitest-agent/engine";
 import { GoalDetail } from "@vitest-agent/sdk";
-import { DateTime, Effect, Match, Option, Schema } from "effect";
+import { DateTime, Effect, Match, Option, Schema, String as Str } from "effect";
 import { Tool } from "effect/ai";
 import { IdempotentReplayMarker } from "../utils/replay-marker.js";
 
@@ -230,7 +230,7 @@ export const handleTddTask = (
 								}),
 							);
 						}
-						if (variant.runId !== undefined && variant.runId.trim().length === 0) {
+						if (variant.runId !== undefined && !Str.hasNonWhitespace(variant.runId)) {
 							return yield* Effect.fail(
 								ToolRefusal.refuse("tdd_task action='start': runId must not be blank.", {
 									hint: "Omit runId, or pass a non-empty dispatch id.",

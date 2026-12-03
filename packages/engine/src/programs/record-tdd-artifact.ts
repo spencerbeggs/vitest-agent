@@ -10,6 +10,7 @@ import type { FileSystem, Path } from "effect";
 import { Effect, Option } from "effect";
 import { DataReader } from "../services/DataReader.js";
 import { DataStore } from "../services/DataStore.js";
+import { RecordError } from "./RecordError.js";
 import { resolveSessionForRecording } from "./resolve-session-for-recording.js";
 
 /**
@@ -126,7 +127,7 @@ export const recordTddArtifactEffect = (
 	input: RecordTddArtifactInput,
 ): Effect.Effect<
 	RecordTddArtifactResult,
-	DataStoreError | Error,
+	DataStoreError | RecordError,
 	DataReader | DataStore | FileSystem.FileSystem | Path.Path
 > =>
 	Effect.gen(function* () {
@@ -156,9 +157,9 @@ export const recordTddArtifactEffect = (
 		});
 		const openTdd = tddTasks.find((t) => t.endedAt === null);
 		if (openTdd === undefined) {
-			return yield* Effect.fail(
-				new Error(`No open TDD task under chat_id ${input.chatId}. Call tdd_task start first.`),
-			);
+			return yield* new RecordError({
+				message: `No open TDD task under chat_id ${input.chatId}. Call tdd_task start first.`,
+			});
 		}
 
 		// A brand-new TDD task has no open phase. The orchestrator
@@ -215,18 +216,18 @@ export interface RecordTddArtifactByTaskIdInput {
  */
 export const recordTddArtifactByTaskIdEffect = (
 	input: RecordTddArtifactByTaskIdInput,
-): Effect.Effect<RecordTddArtifactResult, DataStoreError | Error, DataReader | DataStore> =>
+): Effect.Effect<RecordTddArtifactResult, DataStoreError | RecordError, DataReader | DataStore> =>
 	Effect.gen(function* () {
 		const reader = yield* DataReader;
 
 		const taskOpt = yield* reader.getTddTaskById(input.tddTaskId);
 		if (Option.isNone(taskOpt)) {
-			return yield* Effect.fail(new Error(`No TDD task found for id ${input.tddTaskId}.`));
+			return yield* new RecordError({ message: `No TDD task found for id ${input.tddTaskId}.` });
 		}
 		if (taskOpt.value.endedAt !== null) {
-			return yield* Effect.fail(
-				new Error(`TDD task ${input.tddTaskId} has already ended (endedAt=${taskOpt.value.endedAt}).`),
-			);
+			return yield* new RecordError({
+				message: `TDD task ${input.tddTaskId} has already ended (endedAt=${taskOpt.value.endedAt}).`,
+			});
 		}
 
 		return yield* writeArtifactUnderOpenPhase(input.tddTaskId, input);
@@ -279,7 +280,7 @@ export const dispatchRecordTddArtifactEffect = (
 	input: DispatchRecordTddArtifactInput,
 ): Effect.Effect<
 	RecordTddArtifactResult,
-	DataStoreError | Error,
+	DataStoreError | RecordError,
 	DataReader | DataStore | FileSystem.FileSystem | Path.Path
 > => {
 	if (input.tddTaskId !== undefined) {
@@ -314,5 +315,5 @@ export const dispatchRecordTddArtifactEffect = (
 			...(input.project !== undefined && { project: input.project }),
 		});
 	}
-	return Effect.fail(new Error("record tdd-artifact requires either --chat-id or --tdd-task-id."));
+	return Effect.fail(new RecordError({ message: "record tdd-artifact requires either --chat-id or --tdd-task-id." }));
 };

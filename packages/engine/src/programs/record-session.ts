@@ -1,6 +1,8 @@
+import type { DataStoreError } from "@vitest-agent/sdk";
 import { Effect } from "effect";
 import { DataReader } from "../services/DataReader.js";
 import { DataStore } from "../services/DataStore.js";
+import { RecordError } from "./RecordError.js";
 
 /**
  * Input for {@link recordSessionStart}: the identity of the session row to upsert.
@@ -36,7 +38,7 @@ export interface RecordSessionStartInput {
  */
 export const recordSessionStart = (
 	input: RecordSessionStartInput,
-): Effect.Effect<{ sessionId: number }, Error, DataReader | DataStore> =>
+): Effect.Effect<{ sessionId: number }, DataStoreError, DataReader | DataStore> =>
 	Effect.gen(function* () {
 		const reader = yield* DataReader;
 		const store = yield* DataStore;
@@ -78,7 +80,7 @@ export interface RecordSessionEndInput {
 }
 
 /**
- * Close a `sessions` row for a SessionEnd hook. Fails with an `Error`
+ * Close a `sessions` row for a SessionEnd hook. Fails with a `RecordError`
  * when no session exists for `chatId`.
  *
  * @param input - the session to close
@@ -86,13 +88,13 @@ export interface RecordSessionEndInput {
  */
 export const recordSessionEnd = (
 	input: RecordSessionEndInput,
-): Effect.Effect<{ ok: true }, Error, DataReader | DataStore> =>
+): Effect.Effect<{ ok: true }, DataStoreError | RecordError, DataReader | DataStore> =>
 	Effect.gen(function* () {
 		const reader = yield* DataReader;
 		const store = yield* DataStore;
 		const sessionOpt = yield* reader.getSessionByChatId(input.chatId);
 		if (sessionOpt._tag === "None") {
-			return yield* Effect.fail(new Error(`Unknown chatId: ${input.chatId}`));
+			return yield* new RecordError({ message: `Unknown chatId: ${input.chatId}` });
 		}
 		yield* store.endSession(input.chatId, input.endedAt, input.endReason);
 		return { ok: true };
