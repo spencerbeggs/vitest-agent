@@ -58,11 +58,13 @@ export function isTestFileName(filePathOrName: string): boolean {
 }
 
 /**
- * Outcome of classifying a path against the test-layout rule.
+ * Outcome of classifying a path against the recommended test layout. It says
+ * nothing certain about collection: a project's own `include` globs decide
+ * what Vitest collects, and this rule never reads them.
  *
- * - `valid` — discoverable by Vitest.
- * - `excluded` — deliberately not discovered, and correct where it is.
- * - `invalid` — not a legal test location.
+ * - `valid` — inside the recommended layout.
+ * - `excluded` — in a helper directory of the recommended layout, and correct where it is.
+ * - `invalid` — outside the recommended layout.
  * @public
  */
 export type TestPathVerdict = "valid" | "excluded" | "invalid";
@@ -113,9 +115,10 @@ export function findOwningWorkspace(workspaces: ReadonlyArray<WorkspaceLike>, fi
 }
 
 /**
- * Classifies `filePath` against the test-layout rule: a test file is
- * discoverable only at `<workspace>/src/**` or `<workspace>/__test__/**`,
- * excluding the helper directories under `__test__/`.
+ * Classifies `filePath` against the recommended test layout: test files at
+ * `<workspace>/src/**` or `<workspace>/__test__/**`, outside the helper
+ * directories under `__test__/`. The verdict is advice, not a statement of
+ * what Vitest collects.
  *
  * Returns `null` when no supplied workspace contains the path, and when the
  * path crosses one of the {@link NON_DISCOVERABLE_DIRS} discovery never walks

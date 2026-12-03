@@ -82,7 +82,7 @@
 			{
 				"type": "command",
 				"bash": "bash \"${PLUGIN_ROOT}/hooks/pre-tool-use/test-location.sh\"",
-				"matcher": "Read|Write|Edit|MultiEdit",
+				"matcher": "Write",
 				"timeoutSec": 10,
 				"env": {
 					"PLUGINFINITY_EVENT": "PreToolUse"

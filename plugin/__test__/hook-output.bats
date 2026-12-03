@@ -78,7 +78,7 @@ _assert_single_response() {
 	[ "$(jq -r '.hooks.SessionStart | length' "$hooks")" = 2 ]
 	[ "$(jq -r '.hooks.SessionStart[1].matcher // "none"' "$hooks")" = none ]
 	[ "$(jq -r '.hooks.SessionStart[1].hooks[0].timeout' "$hooks")" = 30 ]
-	[ "$(jq -r '[.hooks.PreToolUse[] | .matcher // ""] | join(",")' "$hooks")" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(run_tests|test_history),mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior),,Bash|Edit|Write|MultiEdit,Read|Write|Edit|MultiEdit,Bash' ]
+	[ "$(jq -r '[.hooks.PreToolUse[] | .matcher // ""] | join(",")' "$hooks")" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*,mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(run_tests|test_history),mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__(tdd_goal|tdd_behavior),,Bash|Edit|Write|MultiEdit,Write,Bash' ]
 	# The Bash hooks that act on few commands carry an `if` rule each, so a plain
 	# Bash call spawns none of them; hook-if.bats holds the rules to the scripts.
 	[ "$(jq -r '[.hooks.PreToolUse[] | (.hooks[0].if // "")] | join(",")' "$hooks")" = ',,,,,,Bash(*test*)' ]

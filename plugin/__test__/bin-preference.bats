@@ -202,7 +202,8 @@ record() {
 	mkdir -p "$spaced/node_modules/.bin"
 	printf '#!/bin/sh\necho "$*" >> "%s"\nprintf '"'"'{"verdict":"valid"}\\n'"'"'\n' "$CAPTURE" >"$spaced/node_modules/.bin/vitest-agent"
 	chmod +x "$spaced/node_modules/.bin/vitest-agent"
-	for t in "${VA_TARGETS[@]}"; do
+	# Claude Code only: Copilot shows no PreToolUse context, so the hook never calls the CLI there.
+	for t in claude; do
 		: >"$CAPTURE"
 		run_hook "$t" hooks/pre-tool-use/test-location.sh \
 			"$(hook_fixture PreToolUse "$(jq -nc --arg c "$spaced" --arg f "$spaced/src/example.test.ts" '{cwd: $c, tool_name: "Write", tool_input: {file_path: $f, content: ""}}')")" \
