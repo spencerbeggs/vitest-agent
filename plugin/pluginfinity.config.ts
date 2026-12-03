@@ -80,11 +80,16 @@ const preToolUse = (claude: boolean): HookEntries => [
 	{ script: "hooks/pre-tool-use/record.sh", timeout: 5 },
 	{ matcher: "Bash|Edit|Write|MultiEdit", script: "hooks/pre-tool-use/bash-tdd.sh", timeout: 5 },
 	{ matcher: "Write", script: "hooks/pre-tool-use/test-location.sh", timeout: 10 },
-	...onlyIf(claude, BASH_IF.attributeRun, {
-		matcher: "Bash",
-		module: "hooks/pre-tool-use/attribute-run.ts",
-		timeout: 5,
-	}),
+	// Claude Code only. Copilot has no `if`, so the entry would start `node` on
+	// every Bash call, and a Copilot session registers no agent yet, so the
+	// hook would have no ids to prefix there.
+	...(claude
+		? onlyIf(true, BASH_IF.attributeRun, {
+				matcher: "Bash",
+				module: "hooks/pre-tool-use/attribute-run.ts",
+				timeout: 5,
+			})
+		: []),
 ];
 
 const postToolUse = (claude: boolean): HookEntries => [

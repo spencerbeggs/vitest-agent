@@ -13,3 +13,9 @@
 The main entry no longer exports the two command-rewriting helpers. `isVitestInvocation` and `detectVitestScripts` stay.
 
 - To put environment assignments in front of a Vitest command, segment the command with a shell parser first: the removed helpers matched only a command that started with Vitest, so `cd pkg && vitest run` went unmatched.
+
+## Features
+
+### `isVitestInvocation` matches a local bin run by name
+
+`pnpm vitest`, `yarn vitest` and `bun vitest` now count as Vitest runs. `npm vitest` does not: npm has no such form.

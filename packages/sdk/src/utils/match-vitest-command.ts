@@ -1,6 +1,8 @@
 const RE_DIRECT = /^\s*vitest(\s|$)/;
 const RE_RUNNER = /^\s*(npx|pnpx|bunx)\s+vitest(\s|$)/;
 const RE_PM_EXEC = /^\s*(npm|pnpm|yarn|bun)\s+(exec|dlx|x)\s+vitest(\s|$)/;
+// pnpm, yarn and bun run a local bin by name; npm does not.
+const RE_PM_BIN = /^\s*(pnpm|yarn|bun)\s+vitest(\s|$)/;
 const RE_NODE_BIN = /^\s*node\s+(\.\/)?node_modules\/\.bin\/vitest(\s|$)/;
 
 const matchPmScript = (command: string, scripts: ReadonlySet<string>): boolean => {
@@ -25,6 +27,7 @@ export const isVitestInvocation = (command: string, vitestScripts: ReadonlySet<s
 	if (RE_DIRECT.test(command)) return true;
 	if (RE_RUNNER.test(command)) return true;
 	if (RE_PM_EXEC.test(command)) return true;
+	if (RE_PM_BIN.test(command)) return true;
 	if (RE_NODE_BIN.test(command)) return true;
 	if (matchPmScript(command, vitestScripts)) return true;
 	return false;

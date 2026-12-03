@@ -25,6 +25,12 @@ describe("attributeCommand", () => {
 		);
 	});
 
+	it("finds a local bin run through the package manager", () => {
+		expect(attributeCommand("cd packages/a && pnpm vitest run", new Set(), main)).toBe(
+			`cd packages/a && ${prefix} pnpm vitest run`,
+		);
+	});
+
 	it("prefixes every run in the command", () => {
 		expect(attributeCommand("pnpm run test; pnpm ci:test", scripts, main)).toBe(
 			`${prefix} pnpm run test; ${prefix} pnpm ci:test`,

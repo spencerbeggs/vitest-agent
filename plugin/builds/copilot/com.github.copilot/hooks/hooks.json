@@ -87,17 +87,6 @@
 				"env": {
 					"PLUGINFINITY_EVENT": "PreToolUse"
 				}
-			},
-			{
-				"type": "command",
-				"bash": "sh -c 'r=$1; shift; command -v node >/dev/null 2>&1 || exit \"${PLUGINFINITY_FAIL_CLOSED:-0}\"; PLUGINFINITY_ROOT=\"$r\" exec node \"$0\" \"$@\"' \"${PLUGIN_ROOT}/hooks/pre-tool-use/attribute-run.mjs\" \"${PLUGIN_ROOT}\"",
-				"matcher": "Bash",
-				"timeoutSec": 5,
-				"env": {
-					"PLUGINFINITY_EVENT": "PreToolUse",
-					"PLUGINFINITY_HOST": "copilot",
-					"PLUGINFINITY_PLUGIN": "vitest-agent"
-				}
 			}
 		],
 		"PostToolUse": [

@@ -4,6 +4,14 @@ import { detectVitestScripts, isVitestInvocation } from "../src/utils/match-vite
 const noScripts = new Set<string>();
 
 describe("isVitestInvocation", () => {
+	it("matches a package manager that runs the local bin by name", () => {
+		expect(isVitestInvocation("pnpm vitest run", noScripts)).toBe(true);
+		expect(isVitestInvocation("yarn vitest --run", noScripts)).toBe(true);
+		expect(isVitestInvocation("bun vitest", noScripts)).toBe(true);
+		// npm has no such form: `npm vitest` is an unknown npm command.
+		expect(isVitestInvocation("npm vitest run", noScripts)).toBe(false);
+	});
+
 	it("matches direct vitest invocation", () => {
 		expect(isVitestInvocation("vitest", noScripts)).toBe(true);
 		expect(isVitestInvocation("vitest run", noScripts)).toBe(true);

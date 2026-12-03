@@ -6,9 +6,10 @@
  * so nothing in its environment names the subagent: the hook reads the
  * subagent's id from the state file SubagentStart wrote and prefixes it. On a
  * host whose shell does not see the plugin's session values (GitHub Copilot),
- * the main agent's ids are prefixed too. That branch does nothing today: a
- * Copilot session registers no agent, so the session has no ids. The main
- * agent on Claude Code needs nothing: its shell already carries the ids.
+ * the main agent's ids are prefixed too. That branch is not shipped yet: the
+ * Copilot build leaves this hook out until a Copilot session registers an
+ * agent and so has ids. The main agent on Claude Code needs nothing: its
+ * shell already carries the ids.
  *
  * The answer replaces the whole tool input, so every other field is carried
  * over.
