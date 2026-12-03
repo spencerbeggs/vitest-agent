@@ -21,7 +21,11 @@ export function captureSettings(config: Record<string, unknown>, vitestVersion: 
 	const globals = config.globals as boolean | undefined;
 	const fileParallelism = config.fileParallelism as boolean | undefined;
 	const sequenceSeed = (config.sequence as Record<string, unknown>)?.seed as number | undefined;
-	const coverageProvider = (config.coverage as Record<string, unknown>)?.provider as string | undefined;
+	// Recorded only for a run that collects coverage (#805): the reader
+	// derives "coverage was on for this run" from this column, and Vitest
+	// resolves a default provider even when coverage is off.
+	const coverage = config.coverage as Record<string, unknown> | undefined;
+	const coverageProvider = coverage?.enabled === true ? (coverage.provider as string | undefined) : undefined;
 
 	return {
 		vitestVersion: vitestVersion,

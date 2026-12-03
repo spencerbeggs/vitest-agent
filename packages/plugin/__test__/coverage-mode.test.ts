@@ -6,10 +6,10 @@
  * resolved config, and that validation errors from ConfigValidation cause
  * configureVitest to throw.
  *
- * Phase 5 cases extend this file with two-mode persistence tests:
- * - Full mode persists to DB (test_runs row written)
- * - UI-only mode skips persistence (no test_runs row, reporter factory called)
- * - Per-run flip: Full then UI-only leaves exactly one row
+ * Phase 5 cases extend this file with persistence tests:
+ * - A coverage run persists to DB (test_runs row written)
+ * - A run without coverage is recorded too (#805), with no coverage rows
+ * - Per-run flip: a coverage run then a run without coverage leaves two rows
  */
 
 import * as fs from "node:fs";
@@ -177,8 +177,8 @@ describe("coverageMode persistence (Phase 5 §5.3)", () => {
 		expect(rows[0].cnt).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should skip test_runs writes and call reporter factory when coverageMode is ui-only", async () => {
-		// Given: a spy reporter factory and a reporter in ui-only mode
+	it("records a run that collected no coverage (#805)", async () => {
+		// Given: a spy reporter factory and a reporter for a run without coverage
 		const factory = vi.fn(() => ({ render: vi.fn(() => []) }));
 		const runEvents: string[] = [];
 
@@ -193,36 +193,24 @@ describe("coverageMode persistence (Phase 5 §5.3)", () => {
 		});
 		reporter.onTestRunStart([]);
 
-		// When: onTestRunEnd is called
+		// When: onTestRunEnd is called with no coverage map
 		await reporter.onTestRunEnd([makePhase5TestModule()], [], "passed");
 
-		// Then: zero rows in test_runs (persistence was skipped).
-		// In ui-only mode the DB file is never created (ensureMigrated is never called),
-		// so a missing file counts as 0 rows.
-		const dbFile = path.join(tmpDir, "data.db");
-		let rowCount = 0;
-		if (fs.existsSync(dbFile)) {
-			const db = new DatabaseSync(dbFile, { readOnly: true });
-			try {
-				const rows = db.prepare("SELECT COUNT(*) AS cnt FROM test_runs").all() as Array<{ cnt: number }>;
-				rowCount = rows[0].cnt;
-			} catch {
-				rowCount = 0;
-			} finally {
-				db.close();
-			}
-		}
-		expect(rowCount).toBe(0);
+		// Then: the run is recorded, with no coverage rows beside it
+		const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+		const runs = (db.prepare("SELECT COUNT(*) AS cnt FROM test_runs").all() as Array<{ cnt: number }>)[0].cnt;
+		const coverageRows = (db.prepare("SELECT COUNT(*) AS cnt FROM file_coverage").all() as Array<{ cnt: number }>)[0]
+			.cnt;
+		db.close();
+		expect(runs).toBe(1);
+		expect(coverageRows).toBe(0);
 
-		// And: the reporter factory was called
+		// And: the reporter factory was called and RunFinished fired
 		expect(factory).toHaveBeenCalledOnce();
-
-		// And: RunFinished tap fired
 		expect(runEvents).toContain("RunFinished");
 	});
 
-	it("should not add a second test_runs row when ui-only run follows a full run", async () => {
-		// Given: a full-mode run that writes a row
+	it("records each run when a run without coverage follows a coverage run", async () => {
 		const fullReporter = new AgentReporter({
 			cacheDir: tmpDir,
 			consoleMode: "silent",
@@ -230,25 +218,17 @@ describe("coverageMode persistence (Phase 5 §5.3)", () => {
 		});
 		await fullReporter.onTestRunEnd([makePhase5TestModule()], [], "passed");
 
-		// Verify we have exactly 1 row after the full run
-		const db1 = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
-		const after1 = (db1.prepare("SELECT COUNT(*) AS cnt FROM test_runs").all() as Array<{ cnt: number }>)[0].cnt;
-		db1.close();
-		expect(after1).toBe(1);
-
-		// When: a ui-only run happens against the same cacheDir
-		const uiOnlyReporter = new AgentReporter({
+		const noCoverageReporter = new AgentReporter({
 			cacheDir: tmpDir,
 			consoleMode: "silent",
 			coverageMode: "ui-only",
 		});
-		await uiOnlyReporter.onTestRunEnd([makePhase5TestModule()], [], "passed");
+		await noCoverageReporter.onTestRunEnd([makePhase5TestModule()], [], "passed");
 
-		// Then: still exactly 1 row (ui-only run added nothing)
-		const db2 = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
-		const after2 = (db2.prepare("SELECT COUNT(*) AS cnt FROM test_runs").all() as Array<{ cnt: number }>)[0].cnt;
-		db2.close();
-		expect(after2).toBe(1);
+		const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+		const runs = (db.prepare("SELECT COUNT(*) AS cnt FROM test_runs").all() as Array<{ cnt: number }>)[0].cnt;
+		db.close();
+		expect(runs).toBe(2);
 	});
 });
 

@@ -74,10 +74,10 @@ const RunTestsOk = Schema.Struct({
 	}),
 	scopedNote: Schema.optional(Schema.NullOr(Schema.String)).annotate({
 		description:
-			"Set (issue #160) when this call was scoped to a subset of the project's test files (files/project/tags " +
-			"filter supplied). Vitest enforces coverage.thresholds against the whole-project denominator regardless of " +
+			"Set (issue #160) when this call collected coverage (`coverage: true`) and was scoped to a subset of the " +
+			"project's test files (files/project/tags filter supplied). Vitest enforces coverage.thresholds against the whole-project denominator regardless of " +
 			"how many files ran, so a scoped run's threshold check is unreliable; this note explains why no coverage " +
-			"verdict should be trusted for this call. `null`/absent means the run was unscoped.",
+			"verdict should be trusted for this call. `null`/absent means the run was unscoped or collected no coverage.",
 	}),
 	suggestedActions: Schema.optionalKey(Schema.Array(SuggestedActionRecord)).annotate({
 		description:
@@ -713,6 +713,10 @@ export const RunTestsInput = Schema.Struct({
 		description:
 			"Run only the tests that failed in their last run, using Vitest's `--last-failed` results cache. Counts as a filter: a run that selects nothing (no recorded failures, or `cache: false` in the Vitest config, which always selects nothing) returns the `no-match` result rather than an error, and the coverage-scope note applies.",
 	}),
+	coverage: Schema.optionalKey(Schema.Boolean).annotate({
+		description:
+			"Collect coverage for this run (default: false). A run without it records the tests and no coverage, and is faster. Pass true for the run whose coverage you want to read back; leave the scope unfiltered, since coverage from a filtered run covers only the files that ran. The project's own `coverage.enabled` is not inherited: this parameter alone decides.",
+	}),
 	passWithNoTests: Schema.optionalKey(Schema.Boolean).annotate({
 		description: "Per-call override of Vitest's native test.passWithNoTests",
 	}),
@@ -988,14 +992,12 @@ const runVitest = (args: {
 						root: resolvedRoot,
 						...(anchoredConfig !== undefined ? { config: anchoredConfig } : {}),
 						run: true,
-						// Inherit coverage from the user's vitest.config (enabled,
-						// provider, thresholds all still apply — this spreads
-						// `coverage.reportsDirectory` as a field-level merge, not a
-						// replacement). Forcing `enabled: false` here was overriding
-						// intentional "coverage on by default" configurations and
-						// forced the orchestrator to make a parallel Bash --coverage
-						// call just to populate file_coverage rows.
-						coverage: { reportsDirectory: coverageDir },
+						// Coverage is an opt-in run (#805): the call's `coverage`
+						// param alone decides, never the project's own
+						// `coverage.enabled`. A field-level merge, so the provider,
+						// excludes and thresholds in the user's config still apply
+						// to a coverage run.
+						coverage: { enabled: input.coverage === true, reportsDirectory: coverageDir },
 						...(project ? { project } : {}),
 						// Vitest's `tagsFilter: string[]` accepts one or more
 						// tag-expression strings (AND-ed together). We compose
@@ -1135,7 +1137,7 @@ const runVitest = (args: {
 			);
 		}
 
-		// Issue #160: a filtered call (files/project/tags) only exercises
+		// Issue #160: a filtered coverage call (files/project/tags) only exercises
 		// a subset of the project's test files. Vitest enforces
 		// coverage.thresholds against the whole-project denominator
 		// regardless of how many files ran, so surface why a coverage
@@ -1144,7 +1146,7 @@ const runVitest = (args: {
 		// config) degrades to a note with no total-file count rather
 		// than failing the whole call.
 		let scopedNote: string | null = null;
-		if (hasFilter) {
+		if (hasFilter && input.coverage === true) {
 			const totalFileCount = yield* step(() => vitest.globTestSpecifications()).pipe(
 				Effect.map((specs): number | undefined => specs.length),
 				Effect.orElseSucceed(() => undefined),

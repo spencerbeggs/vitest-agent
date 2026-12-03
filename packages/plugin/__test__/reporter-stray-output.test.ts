@@ -86,7 +86,7 @@ describe("AgentReporter stray output", () => {
 		const reporter = new AgentReporter({
 			cacheDir,
 			consoleMode: "silent",
-			coverageMode: "ui-only",
+			persist: false,
 			reporter: () => ({
 				render: () => [],
 				printStrayLine: (stream, line) => {
@@ -113,7 +113,7 @@ describe("AgentReporter stray output", () => {
 		const reporter = new AgentReporter({
 			cacheDir,
 			consoleMode: "silent",
-			coverageMode: "ui-only",
+			persist: false,
 			reporter: () => ({
 				render: () => [],
 				printStrayLine: (stream, line) => {
@@ -139,7 +139,7 @@ describe("AgentReporter stray output", () => {
 		const reporter = new AgentReporter({
 			cacheDir,
 			consoleMode: "silent",
-			coverageMode: "ui-only",
+			persist: false,
 			reporter: () => ({ render: () => [] }),
 		});
 		const fake = fakeVitest();
@@ -154,7 +154,7 @@ describe("AgentReporter stray output", () => {
 		const reporter = new AgentReporter({
 			cacheDir,
 			consoleMode: "silent",
-			coverageMode: "ui-only",
+			persist: false,
 			reporter: () => ({ render }),
 			onRunEvent: (e) => events.push(e),
 		});
@@ -183,7 +183,7 @@ describe("AgentReporter stray output", () => {
 		const reporter = new AgentReporter({
 			cacheDir,
 			consoleMode: "silent",
-			coverageMode: "ui-only",
+			persist: false,
 			reporter: () => ({ render }),
 		});
 		await reporter.onInit(fakeVitest().vitest);

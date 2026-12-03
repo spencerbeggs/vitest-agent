@@ -55,7 +55,7 @@ const makeReporter = () => {
 	const reporter = new AgentReporter({
 		cacheDir,
 		consoleMode: "silent",
-		coverageMode: "ui-only",
+		persist: false,
 		reporter: () => ({ render }),
 		onRunEvent: (e) => events.push(e),
 	});

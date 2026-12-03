@@ -29,8 +29,8 @@ const SUPPORTED_PROVIDERS: Record<string, string> = {
 };
 
 /**
- * Resolves the operating mode from the vitest config.
- * Full mode when coverage.enabled !== false; UI-only otherwise.
+ * Whether the run collects coverage: "full" when coverage.enabled !== false,
+ * "ui-only" otherwise. The provider rules run only for a coverage run.
  */
 function resolveMode(vitestConfig: ValidationInput["vitestConfig"]): "full" | "ui-only" {
 	const coverageCfg = vitestConfig.coverage as { enabled?: boolean } | undefined;

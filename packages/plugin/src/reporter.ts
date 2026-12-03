@@ -298,7 +298,9 @@ interface ResolvedOptions {
 	projectFilter?: string;
 	reporter: VitestAgentReporterFactory;
 	/**
-	 * Operating mode resolved by AgentPlugin from Vitest's coverage.enabled.
+	 * Whether this run collects coverage, resolved by AgentPlugin from
+	 * Vitest's coverage.enabled: `"full"` when it does, `"ui-only"` when it
+	 * does not. Since #805 it no longer decides persistence; `persist` does.
 	 * Defaults to "full" when constructed directly (without the plugin).
 	 */
 	coverageMode: "full" | "ui-only";
@@ -354,9 +356,11 @@ export interface AgentReporterConstructorOptions extends AgentReporterOptions {
 	 */
 	onRunEvent?: (event: RunEvent) => void;
 	/**
-	 * Operating mode resolved by AgentPlugin from Vitest's coverage.enabled.
-	 * Defaults to "full" when AgentReporter is constructed directly (without
-	 * the plugin). Phase 5 uses this to short-circuit persistence when ui-only.
+	 * Whether this run collects coverage, resolved by AgentPlugin from
+	 * Vitest's coverage.enabled (`"ui-only"` = coverage off). Defaults to
+	 * "full" when AgentReporter is constructed directly (without the
+	 * plugin). A run without coverage is still recorded (#805): only
+	 * `persist` turns the database off.
 	 *
 	 * @internal
 	 */
@@ -366,9 +370,9 @@ export interface AgentReporterConstructorOptions extends AgentReporterOptions {
 	 * resolves it from `AgentPlugin({ persist })` and the
 	 * `VITEST_AGENT_PERSIST` operator override; defaults to `true` when
 	 * `AgentReporter` is constructed directly. `false` routes
-	 * `onTestRunEnd` through the same DB-free path UI-only mode uses —
-	 * every render and `RunEvent` still happens, coverage is still
-	 * analyzed, and `data.db` is never resolved, created or opened.
+	 * `onTestRunEnd` through the DB-free path — every render and
+	 * `RunEvent` still happens, coverage is still analyzed when the run
+	 * collected it, and `data.db` is never resolved, created or opened.
 	 *
 	 * @internal
 	 */
@@ -1868,8 +1872,8 @@ export class AgentReporter {
 		// post-run work (issue #544). Absent when onTestRunStart never fired.
 		const executionTimeMs = this.runStartedAt !== undefined ? performance.now() - this.runStartedAt : undefined;
 
-		// Normalized ahead of the live RunFinished emit below (Full/UI-only
-		// persistence also reads this shape further down) so both paths carry
+		// Normalized ahead of the live RunFinished emit below (the persisting
+		// and DB-free paths also read this shape further down) so both carry
 		// the same unhandledErrors payload — see issue #240.
 		const errors = unhandledErrors as ReadonlyArray<{ message: string; stack?: string }>;
 		// A child's unterminated last write belongs to this run: print it now,
@@ -2340,17 +2344,17 @@ export class AgentReporter {
 
 		// The DB-free branch: skip the entire persistence pipeline (DataStore,
 		// HistoryTracker, migrations) and build an in-memory report for the
-		// renderer only. Two ways in, one branch point (issue #625):
-		// - UI-only mode (`coverage.enabled: false`, Decision 38) — there is
-		//   no coverage map, so `analyzeCoverage` yields nothing.
-		// - `persist: false` / `VITEST_AGENT_PERSIST=0` — coverage stays on
-		//   and is still analyzed and rendered (without baselines); only the
-		//   database is skipped, and `dbPath` was never resolved above.
+		// renderer only. One way in (issue #625): `persist: false` /
+		// `VITEST_AGENT_PERSIST=0`. Coverage, when the run collected it, is
+		// still analyzed and rendered (without baselines); only the database
+		// is skipped, and `dbPath` was never resolved above. A run without
+		// coverage is NOT routed here (#805): coverage is an opt-in run, so
+		// the default run has none and must still record its tests.
 		// Streaming taps (onTestRunStart, onTestCaseResult, etc.) and the
 		// RunFinished event above have already fired — no change needed there.
 		// The user-supplied reporter factory is still called so the renderer
 		// produces output.
-		if (opts.coverageMode === "ui-only" || !opts.persist) {
+		if (!opts.persist) {
 			// Group modules by project name (same logic as Full path)
 			const uiProjectGroups = new Map<string, VitestTestModule[]>();
 			for (const mod of filteredModules) {
@@ -2386,8 +2390,8 @@ export class AgentReporter {
 				const executorResolver = yield* ExecutorResolver;
 				const detailResolver = yield* DetailResolver;
 
-				// No baselines without a database; a UI-only run has no coverage
-				// map at all and this yields `undefined`.
+				// No baselines without a database; a run without coverage has
+				// no coverage map at all and this yields `undefined`.
 				const coverageReport = yield* analyzeCoverage(undefined);
 				const reports: AgentReport[] = coverageReport
 					? uiReports.map((r) => ({ ...r, coverage: coverageReport }))
@@ -3299,7 +3303,7 @@ export class AgentReporter {
 
 		// Render ALWAYS runs, whether or not persistence succeeded. Services
 		// resolved here (EnvironmentDetector/ExecutorResolver/DetailResolver)
-		// need no SQLite -- same DB-free wiring as the UI-only branch above
+		// need no SQLite -- same DB-free wiring as the `persist: false` branch above
 		// (`OutputPipelineLive` + `NodeServices.layer`).
 		const renderProgram = Effect.gen(function* () {
 			const { reports, classifications, trendSummary } = renderInputData;

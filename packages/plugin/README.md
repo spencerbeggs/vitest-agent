@@ -37,10 +37,12 @@ export default defineConfig({
   plugins: [AgentPlugin({ console: { human: "stream", agent: "agent" }, coverageTargets: coverage.coverageTargets })],
   test: {
     tags: [...AgentPlugin.TAGS],
-    coverage: { enabled: true, provider: "v8", thresholds: coverage.thresholds },
+    coverage: { provider: "v8", thresholds: coverage.thresholds },
   },
 });
 ```
+
+Coverage is an opt-in run: `vitest run` records the tests alone, and `vitest run --coverage` (or the `run_tests` MCP tool with `coverage: true`) collects and records coverage too.
 
 Tag a test file by putting `@module-tag e2e` in a comment at its top, or a single test with `test("…", { tags: ["e2e"] }, …)`.
 

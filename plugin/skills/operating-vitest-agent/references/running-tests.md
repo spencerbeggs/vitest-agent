@@ -2,7 +2,7 @@
 
 ## When to use
 
-You want to run the Vitest suite, or part of it, from an agent. Run tests with `run_tests`. It returns the structured result, and every query tool then reads the same run. Use Bash only for a `bats` suite, or for a Vitest flag that `run_tests` does not have, such as `--coverage`. A Bash `vitest` run is still recorded when the project's config loads `AgentPlugin`.
+You want to run the Vitest suite, or part of it, from an agent. Run tests with `run_tests`. It returns the structured result, and every query tool then reads the same run. Use Bash only for a `bats` suite, or for a Vitest flag that `run_tests` does not have. A Bash `vitest` run is still recorded when the project's config loads `AgentPlugin`.
 
 ## Scoping a run — there is no `filter` parameter
 
@@ -53,7 +53,14 @@ representative of the whole project.
 Full (unfiltered) runs are unaffected: thresholds still enforce, an actual
 regression still fails the run, and baselines still ratchet normally.
 
-`run_tests` has **no per-run coverage toggle**. It inherits `coverage.enabled` from your `vitest.config`. Pass `--coverage.enabled=false` to a CLI run only to skip coverage collection for speed, never to avoid a threshold failure on a subset run.
+## Coverage is an opt-in run
+
+A `run_tests` call collects coverage only when you pass `coverage: true`. The project's own `coverage.enabled` is not inherited.
+
+- A run without it records the tests and no coverage. It is faster to run and to save.
+- Pass `coverage: true` on an unfiltered run when you want coverage to read back with `test_coverage` or `file_coverage`. Those tools answer from the last run that collected coverage.
+- Coverage from a filtered run covers only the files that ran. The `scopedNote` above appears on such a run.
+- In the shell, the same choice is `vitest run --coverage`. The convention is a `test` script without coverage, and `test:coverage` and `ci:coverage` scripts with it.
 
 ## Stray console output — `report.consoleLeaks`
 

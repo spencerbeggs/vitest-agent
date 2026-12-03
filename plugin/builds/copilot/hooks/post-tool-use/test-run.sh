@@ -70,7 +70,7 @@ This Vitest run failed. When the project's Vitest config loads AgentPlugin, the 
 - file_coverage: coverage for the affected files
 - note({ action: 'create', ... }): a place to record what you find
 
-For the rerun, use run_tests: it returns the structured result. Use the shell only for a bats suite, or for a Vitest flag that run_tests does not have, such as --coverage.
+For the rerun, use run_tests: it returns the structured result. Use the shell only for a bats suite, or for a Vitest flag that run_tests does not have. For coverage, pass coverage: true to run_tests.
 
 This note is sent once per session.
 </test_failure_guidance>"

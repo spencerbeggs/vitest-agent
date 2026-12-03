@@ -120,6 +120,17 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 			expect(start).toHaveBeenCalledWith(["a.test.ts"]);
 		});
 
+		it("turns coverage off unless the call asks for it (#805)", async () => {
+			arrange();
+			await run({});
+			await run({ coverage: false });
+			await run({ coverage: true });
+			const enabled = createVitestMock.mock.calls.map(
+				([options]) => (options as { coverage: { enabled: boolean } }).coverage.enabled,
+			);
+			expect(enabled).toEqual([false, false, true]);
+		});
+
 		it("forwards no tagsFilter and no start files for an unfiltered call", async () => {
 			const start = arrange();
 			await run({});
@@ -194,13 +205,21 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 		it("echoes a scoped run verbatim with the scoped-coverage note and the top-level project", async () => {
 			arrange({ unhandledErrors: [new Error("boom")], totalSpecs: 3 });
 			const tags = { none: ["slow"] };
-			const result = await run({ files: ["a.test.ts"], project: "p", tags });
+			const result = await run({ files: ["a.test.ts"], project: "p", tags, coverage: true });
 			expect(result.kind).toBe("ok");
 			if (result.kind !== "ok") return;
 			expect(result.project).toBe("p");
 			expect(result.scope).toEqual({ project: "p", files: ["a.test.ts"], tags, lastFailed: false });
 			expect(result.scopedNote).toBe(formatScopedCoverageNote(0, 3));
 			expect(result.report.unhandledErrors?.[0]?.message).toBe("boom");
+		});
+
+		it("carries no scoped-coverage note for a scoped run that collected no coverage (#805)", async () => {
+			arrange({ totalSpecs: 3, unhandledErrors: [new Error("boom")] });
+			const result = await run({ files: ["a.test.ts"] });
+			expect(result.kind).toBe("ok");
+			if (result.kind !== "ok") return;
+			expect(result.scopedNote).toBeNull();
 		});
 	});
 });

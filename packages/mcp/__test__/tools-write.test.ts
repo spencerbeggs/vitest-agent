@@ -915,6 +915,7 @@ describe("run_tests (served schema only — the run itself is covered by the e2e
 			[
 				"_callerCwd",
 				"_sessionContext",
+				"coverage",
 				"files",
 				"lastFailed",
 				"passWithNoTests",

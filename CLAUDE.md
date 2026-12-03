@@ -54,8 +54,9 @@ Six primary capabilities:
 
 1. **`AgentPlugin` + `AgentReporter`** -- Vitest plugin (>= 5.1.0) with
    environment detection, reporter chain management, a `ConfigValidation`
-   service for coverage-config diagnostics, Full and UI-only modes gated by
-   Vitest's native `coverage.enabled`, and pluggable rendering via
+   service for coverage-config diagnostics, coverage as an opt-in run
+   (`--coverage`, or `coverage: true` on `run_tests`; a run without it is
+   still recorded, #805), and pluggable rendering via
    `VitestAgentReporterFactory`.
 2. **`vitest-agent` CLI** -- `effect/cli`-based utility-only bin with a
    three-command tree: `doctor`, `db` (`path` / `prune` / `reset` /
@@ -276,7 +277,7 @@ pnpm run lint:fix:unsafe   # Auto-fix including unsafe transforms
 pnpm run lint:md           # Check markdown with markdownlint
 pnpm run lint:md:fix       # Auto-fix markdown issues
 pnpm run typecheck         # Type-check all packages via Turbo (runs tsgo per package)
-pnpm run test              # Run all tests across all packages
+pnpm run test              # Run all tests across all packages (no coverage)
 pnpm run test:watch        # Run tests in watch mode
 pnpm run test:coverage     # Run tests with v8 coverage report
 ```
@@ -427,7 +428,9 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
   bin (`*.e2e.test.ts`).
 - **Engine layers in unit tests**: `makeTestLayer(":memory:")` and the preset
   factories ship from `@vitest-agent/engine/testing`.
-- **CI**: `pnpm run ci:test` sets `CI=true` and enables coverage.
+- **CI**: `pnpm run ci:test` sets `CI=true` and enables coverage with
+  `--coverage`. The root config leaves `coverage.enabled` unset, so
+  `pnpm run test` collects none and checks no thresholds.
 
 **For detailed testing and discovery guidance:**
 

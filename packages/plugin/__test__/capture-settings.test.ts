@@ -16,7 +16,7 @@ describe("captureSettings", () => {
 			fileParallelism: true,
 			sequence: { seed: 42 },
 			environment: "node",
-			coverage: { provider: "v8" },
+			coverage: { enabled: true, provider: "v8" },
 		};
 		const result = captureSettings(config, "4.1.0");
 		expect(result.vitestVersion).toBe("4.1.0");
@@ -25,6 +25,12 @@ describe("captureSettings", () => {
 		expect(result.isolate).toBe(true);
 		expect(result.sequenceSeed).toBe(42);
 		expect(result.coverageProvider).toBe("v8");
+	});
+
+	it("records no coverage provider for a run that collects no coverage (#805)", () => {
+		// Vitest resolves a default provider even when coverage is off.
+		expect(captureSettings({ coverage: { enabled: false, provider: "v8" } }, "5.1.0").coverageProvider).toBeUndefined();
+		expect(captureSettings({ coverage: { provider: "v8" } }, "5.1.0").coverageProvider).toBeUndefined();
 	});
 
 	it("handles missing optional fields", () => {

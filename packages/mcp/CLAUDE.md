@@ -72,6 +72,9 @@ contract](../../okf/conventions/front-end-entry-contract.md).
   `main.ts` installs). Resolve
   `vitest/node` from the run's root, never from this package. Every other
   tool reads ambient input through `McpSession`.
+- **`run_tests` collects coverage only on `coverage: true`** (#805): it
+  passes `coverage.enabled` to Vitest on every call and never inherits the
+  project's own setting.
 - **Keep the `VITEST_AGENT_REPORTER_PROJECT_DIR` fallback** in `projectDir`
   resolution: the plugin loader sets it because Claude Code does not
   reliably propagate `CLAUDE_PROJECT_DIR` to MCP subprocesses.
