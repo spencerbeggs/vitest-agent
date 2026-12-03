@@ -23,10 +23,10 @@ sources:
     resource: ../../packages/cli/src/main.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T18:40:37Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 754060d136be9b85
+    body: eb07a06f6ddf31a9
 ---
 
 # The `vitest-agent` CLI command tree
@@ -67,10 +67,13 @@ vitest-agent                  [--audience human|agent|ci | --human | --agent | -
     │   └── test-case-turns     --chat-id
     ├── register-agent          --host-kind --agent-type --host-session-id --transcript-path --cwd [--parent-agent-id] [--client-nonce] [--project-key]
     ├── end-agent                --agent-id [--ended-at] [--host-session-id] [--cwd] [--project-key]
-    ├── inject-env                --command [--cwd]
-    ├── sidecar-path
     └── check-test-path <path>
 ```
+
+`agent inject-env` and `agent sidecar-path` were removed in issue 815, a breaking
+change for any script that called them. The agent plugin's PreToolUse Bash
+hook no longer calls the CLI; see [Decision
+90](../decisions/90-bash-run-attribution.md).
 
 Root-level `--version` prints `vitest-agent <CURRENT_CLI_VERSION>` (no
 `v` prefix). When the bin was launched through the carrier's shim it
@@ -184,7 +187,7 @@ boundary — and exits `0` with a JSON verdict on stdout otherwise. A caller
 must treat "exit 1, empty stdout" as "no opinion, proceed as if the check
 was never run" — not as an error to surface to the user[^agent-ts].
 
-**Every `record` subcommand and `sidecar-path`** exits `1` on any failure
+**Every `record` subcommand** exits `1` on any failure
 (a decode error, a missing session, a resolution failure) with a
 human-readable message on stderr prefixed by the subcommand name (e.g.
 `record turn: …`), and `0` with a single line of JSON on stdout on
@@ -199,23 +202,14 @@ after still printing the full formatted report.
 
 ## stdout/stderr contract for hook consumers
 
-- The sidecar subcommands (`register-agent`, `end-agent`, `sidecar-path`)
-  and the `record` group print exactly one line of JSON (or plain text for
-  `sidecar-path` / `inject-env`) to stdout on success and nothing else —
+- The sidecar subcommands (`register-agent`, `end-agent`) and the `record`
+  group print exactly one line of JSON to stdout on success and nothing else —
   hook scripts parse it with `jq -r`. Nothing informational is interleaved
   onto stdout; diagnostic and error text goes to stderr only.
 - `agent register-agent` stdout: `{"agentId", "conversationId",
   "mainAgentId", "idempotencyKey", "idempotencyHit"}`[^agent-ts].
 - `agent record test-case-turns` stdout: `{"updated": N,
   "latestTestCaseId": <id|null>}`[^record-ts].
-- `agent inject-env` stdout: the (possibly rewritten) command line, always
-  exactly one line, always exit `0` — it has no failure mode by design; an
-  unrecognized command is echoed back unchanged. A rewrite prepends
-  `VITEST_AGENT_CONVERSATION_ID=<uuid> VITEST_AGENT_AGENT_ID=<uuid>
-  [VITEST_AGENT_PARENT_AGENT_ID=<uuid>]`, unquoted, so each id must be a
-  UUID: when the conversation or agent id is missing or not UUID-shaped
-  the command is echoed back unchanged, and a non-UUID parent agent id is
-  dropped as if unset.
 - `agent check-test-path` stdout on success: `{"verdict", "workspace",
   "suggestedPath"}`; nothing on the fail-open exit-`1` path.
 - `db path` prints the resolved absolute path with a trailing newline and
@@ -243,10 +237,10 @@ to[^main-ts]. `check-test-path` classifies relative to that same resolved
 directory. Only `doctor`, `db prune`, `agent triage`, `agent wrapup`,
 and the `agent record` group open (and, on first use, create and migrate)
 that database; `db path`, `db reset`, `db query`, and the hook hot-path
-commands (`inject-env`, `check-test-path`, `sidecar-path`) never do, and
+command `check-test-path` never do, and
 `register-agent` / `end-agent` open only the stores `--project-key` and
-the hook env name[^db-ts][^agent-ts]. A consumer may therefore call a
-hook hot-path command, or `db reset`, without the CLI holding the project
+the hook env name[^db-ts][^agent-ts]. A consumer may therefore call
+`check-test-path`, or `db reset`, without the CLI holding the project
 database open.
 
 ## What stays stable vs. what a major may change

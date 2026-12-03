@@ -26,10 +26,10 @@ sources:
     resource: ../../packages/sdk/turbo.json
 generated:
   by: okfit/claude-code
-  at: 2026-11-08T20:00:07Z
+  at: 2026-12-03T23:37:07Z
 x-okfit-integrity:
   generated:
-    body: 5bdc366dfc6f0de9
+    body: 76acba9ab45b204a
 ---
 
 # docs (website/)
@@ -56,9 +56,8 @@ Top nav is two entries, **Guide** and **Packages**, wired in
 (`website/docs/en/guide/`) is the learning spine — getting-started,
 concepts, how-to, and operating-as-an-agent pages, the last group aimed at
 an agent driving the tool (running tests via MCP, silencing leaking
-output, known issues) rather than a human reader. Each of the eight
-packages (`plugin`, `sdk`, `engine`, `mcp`, `cli`, `reporter`, `ui`,
-`sidecar`) owns a directory under `website/docs/en/<short>/` holding an
+output, known issues) rather than a human reader. Each of the seven
+packages (`plugin`, `sdk`, `engine`, `mcp`, `cli`, `reporter`, `ui`) owns a directory under `website/docs/en/<short>/` holding an
 Overview `index.mdx`, hand-written deep-dive pages, and a generated `api/`
 subtree[^nav-json]. `/packages` (`website/docs/en/packages/`) is the
 ecosystem map orienting a reader across the package family. Per-directory
@@ -81,7 +80,7 @@ model files, configured in `rspress.config.ts` via
 package's own build produces the model file it reads: a package's
 `effected.toml` sets `[package.build.meta] localPaths` pointing at
 `website/lib/models/<short>/` (`packages/sdk/effected.toml` is the
-canonical example; cli, engine, mcp, plugin, reporter, sdk, sidecar and ui
+canonical example; cli, engine, mcp, plugin, reporter, sdk and ui
 all set it), and that path is listed in the package's `build` Turbo task's
 `outputs`[^sdk-build-config]. `packages/sdk/turbo.json`'s `build` task
 extends the shared config and adds `../../website/lib/models/sdk` to its

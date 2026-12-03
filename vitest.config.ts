@@ -41,7 +41,8 @@ const projects: TestProjectInlineConfiguration[] = [
 	packageProject("@vitest-agent/cli", "packages/cli"),
 	packageProject("@vitest-agent/mcp", "packages/mcp"),
 	packageProject("@vitest-agent/plugin", "packages/plugin"),
-	packageProject("@vitest-agent/sidecar", "packages/sidecar"),
+	// The agent plugin's module hooks; its bash hooks are tested with bats.
+	packageProject("@vitest-agent/ai-plugins", "plugin"),
 	// The playground keeps its tests beside the source they exercise.
 	packageProject("playground", "playground", { include: [`playground/src/**/${TEST_FILES}`] }),
 ];

@@ -6,7 +6,6 @@
 			"dependsOn": [
 				"@vitest-agent/sdk#build",
 				"@vitest-agent/engine#build",
-				"@vitest-agent/sidecar#build",
 				"@vitest-agent/plugin#build",
 				"@vitest-agent/reporter#build",
 				"@vitest-agent/ui#build",

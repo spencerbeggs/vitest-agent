@@ -44,7 +44,6 @@
 		"@effected/workspaces": "catalog:effected:exact",
 		"@vitest-agent/engine": "workspace:*",
 		"@vitest-agent/sdk": "workspace:*",
-		"@vitest-agent/sidecar": "workspace:*",
 		"effect": "catalog:effected:exact"
 	},
 	"devDependencies": {

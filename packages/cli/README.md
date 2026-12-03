@@ -12,7 +12,7 @@ The `vitest-agent` CLI bin. Manages the local SQLite database, runs health diagn
 
 - **`doctor`** — five-point health diagnostic covering manifest assembly, latest-run integrity and staleness
 - **`db`** — `path`, `prune`, `reset` and `query` subcommands for database lifecycle management
-- **`agent`** namespace — `triage`, `wrapup`, `record`, `register-agent`, `end-agent`, `inject-env` and `sidecar-path` for hook-driven plumbing
+- **`agent`** namespace — `triage`, `wrapup`, `record`, `register-agent`, `end-agent` and `check-test-path` for hook-driven plumbing
 
 ## Install
 

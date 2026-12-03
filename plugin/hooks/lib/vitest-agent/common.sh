@@ -23,7 +23,7 @@
 # Sourcing it also anchors VITEST_AGENT_PROJECT_DIR (see below) and unsets
 # every empty session-env name, so a CLI the hook spawns sees "unset" rather
 # than "set to empty" — the session env exports every declared name, at worst
-# as "", while the CLI and sidecar treat a present-but-empty id as a value.
+# as "", while the CLI treats a present-but-empty id as a value.
 #
 # Usage, from hooks/<event>/<name>.sh:
 #   . "$(dirname "$0")/../lib/pluginfinity/hook.sh"
@@ -35,11 +35,11 @@
 
 # --- session env: empty means unset ----------------------------------------
 # The declared names (pluginfinity.config.ts `env.vars`). A value nobody has
-# set yet is "", which the CLI's attribution code and the sidecar's
-# injectEnv read as a real (empty) id. Unset them so the old "absent until
+# set yet is "", which the CLI's attribution code reads as a real (empty)
+# id. Unset them so the old "absent until
 # SessionStart registered the agent" contract holds.
 for _va_name in VITEST_AGENT_CHAT_ID VITEST_AGENT_CONVERSATION_ID VITEST_AGENT_MAIN_AGENT_ID \
-	VITEST_AGENT_AGENT_ID VITEST_AGENT_SIDECAR_BIN VITEST_AGENT_MCP_VERSION; do
+	VITEST_AGENT_AGENT_ID VITEST_AGENT_MCP_VERSION; do
 	if [ -z "${!_va_name:-}" ]; then
 		unset "$_va_name"
 	fi

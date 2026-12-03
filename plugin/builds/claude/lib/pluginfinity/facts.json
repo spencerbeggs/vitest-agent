@@ -1,0 +1,42 @@
+{
+	"schema": 1,
+	"host": "claude",
+	"plugin": "vitest-agent",
+	"tools": {
+		"names": {},
+		"plugin": "vitest-agent",
+		"mcp": "mcp__plugin_{plugin}_{server}__{tool}",
+		"servers": [
+			"mcp"
+		],
+		"unlisted": "keep"
+	},
+	"has": {
+		"skills": [
+			"ci-caching",
+			"configure",
+			"eject",
+			"operating-vitest-agent",
+			"setup",
+			"tdd",
+			"tdd-cycle",
+			"test-discovery"
+		],
+		"agents": [
+			"tdd-task"
+		],
+		"monitors": [],
+		"servers": [
+			"mcp"
+		]
+	},
+	"env": {
+		"vars": {
+			"VITEST_AGENT_CHAT_ID": "",
+			"VITEST_AGENT_CONVERSATION_ID": "",
+			"VITEST_AGENT_MAIN_AGENT_ID": "",
+			"VITEST_AGENT_AGENT_ID": "",
+			"VITEST_AGENT_MCP_VERSION": ""
+		}
+	}
+}

@@ -14,10 +14,10 @@ sources:
     title: "@vitest-agent/sdk's optional per-package build config"
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T19:07:02Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: cd4a02fc280d1853
+    body: c4d60c57e0f68163
 ---
 
 # Never set private to false in a source package.json
@@ -41,7 +41,7 @@ manifest[^sdk-effected-toml]. The build emits one target, the npm tree at
 `src/*.ts`) and devDependencies stripped out.
 For `@vitest-agent/sdk`, the source manifest[^sdk-package-json] reads
 `"private": true`, maps `exports` to source (`"."` to `./src/index.ts`,
-`"./dispatch"` to `./src/dispatch.ts`) and declares devDependencies. The
+`"./schemas/*.json"` to `./schemas/*.json`) and declares devDependencies. The
 `dist/prod/npm/pkg/package.json` a build emits from it reads
 `"private": false`, maps the same subpaths to built files (`"."` to
 `{ types: ./index.d.ts, import: ./index.js }`), and has no

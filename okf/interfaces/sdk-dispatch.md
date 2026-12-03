@@ -1,34 +1,41 @@
 ---
 type: Interface
 title: "@vitest-agent/sdk/dispatch"
-description: The pure, process-free argv dispatcher the sidecar SEA binaries and the CLI's inject-env fallback both call.
+description: "Retired by Decision 90 (issue 815); history only. The pure, process-free argv dispatcher the sidecar SEA binaries and the CLI's inject-env fallback both call."
 x-okfit-kind: api
-resource: ../../packages/sdk/src/sidecar-dispatch.ts
+resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sdk/src/sidecar-dispatch.ts
 tags:
   - architecture
   - performance
   - bundle
-status: draft
+status: deprecated
 generated:
   by: okfit/claude-code
-  at: 2026-10-31T21:28:19Z
+  at: 2026-12-03T23:22:56Z
 sources:
   - id: sidecar-dispatch
-    resource: ../../packages/sdk/src/sidecar-dispatch.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sdk/src/sidecar-dispatch.ts
   - id: internal-inject-env
-    resource: ../../packages/sdk/src/internal-inject-env.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sdk/src/internal-inject-env.ts
   - id: exit-code-for-tag
-    resource: ../../packages/sdk/src/exit-code-for-tag.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sdk/src/exit-code-for-tag.ts
   - id: sidecar-bin-reference
-    resource: ../../packages/sidecar-darwin-arm64/src/bin.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar-darwin-arm64/src/bin.ts
   - id: sdk-package-json
     resource: ../../packages/sdk/package.json
 x-okfit-integrity:
   generated:
-    body: afa4466d2a53ba65
+    body: 8432601427ab1a20
 ---
 
 # Interface: `@vitest-agent/sdk/dispatch`
+
+> **Deprecated: this entry no longer exists.** `@vitest-agent/sdk` no longer
+> exports `./dispatch`; `dispatch`, `injectEnv`, `DispatchIo`,
+> `DispatchResult` and `InjectEnvInput` are deleted, and `exitCodeForTag`
+> moved into the CLI (`packages/cli/src/lib/failure-code.ts`). See
+> [Decision 90](../decisions/90-bash-run-attribution.md). The contract below
+> is history.
 
 ## What stays stable
 

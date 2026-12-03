@@ -87,15 +87,6 @@
 				"env": {
 					"PLUGINFINITY_EVENT": "PreToolUse"
 				}
-			},
-			{
-				"type": "command",
-				"bash": "bash \"${PLUGIN_ROOT}/hooks/pre-tool-use/bash.sh\"",
-				"matcher": "Bash",
-				"timeoutSec": 5,
-				"env": {
-					"PLUGINFINITY_EVENT": "PreToolUse"
-				}
 			}
 		],
 		"PostToolUse": [

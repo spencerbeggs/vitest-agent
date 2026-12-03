@@ -1,4 +1,24 @@
-import { exitCodeForTag } from "@vitest-agent/sdk/dispatch";
+/**
+ * Map a tagged-error `_tag` to the exit code of the `agent register-agent` /
+ * `agent end-agent` family. Unknown tags collapse to `5` (other unexpected
+ * defect).
+ *
+ * @internal
+ */
+export const exitCodeForTag = (tag: string): number => {
+	switch (tag) {
+		case "RegistrationConflictError":
+			return 1;
+		case "SidecarTimeoutError":
+			return 2;
+		case "DataStoreError":
+			return 3;
+		case "ProjectIdentityNotResolvableError":
+			return 4;
+		default:
+			return 5;
+	}
+};
 
 /**
  * The exit code for a squashed failure: the sidecar family's code for its

@@ -2,11 +2,12 @@
 type: Decision
 title: Three-Layer Sidecar Performance Fix
 description: A bash regex prefilter, a main-agent-identity skip, and a native SEA binary on the residual path replace an unconditional JS CLI shell-out on every Bash tool call, avoiding a daemon's socket and lifecycle cost.
-status: stable
+status: deprecated
+superseded_by: 90-bash-run-attribution.md
 tags: [architecture, performance, dx]
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:13:54Z
+  at: 2026-12-03T23:22:56Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -20,7 +21,7 @@ verified:
     at: 2026-11-29T22:13:54Z
 x-okfit-integrity:
   generated:
-    body: cca60a4f9c3e666b
+    body: f5082b04e25a6242
   verified:
     by: human:spencer
     at: 2026-11-29T22:13:54Z
@@ -28,6 +29,12 @@ x-okfit-integrity:
 ---
 
 # Three-Layer Sidecar Performance Fix
+
+> **Superseded by [Decision 90](90-bash-run-attribution.md).** The
+> sidecar packages, `bash.sh`, `agent inject-env` and the sdk `./dispatch`
+> entry are deleted. A pluginfinity module hook now prefixes the agent ids
+> only for a tracked subagent and for the main agent on Copilot, and the
+> reporter falls back to the host session's main agent.
 
 ## Context
 

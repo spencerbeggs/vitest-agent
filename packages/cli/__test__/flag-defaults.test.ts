@@ -1,8 +1,8 @@
 /**
  * Flag defaults are computed when a command runs, not when its module loads.
  * `record`'s timestamp flags (`--occurred-at`, `--started-at`, `--ended-at`,
- * `--recorded-at`) default through `nowIso`, and `end-agent` / `inject-env`'s
- * `--cwd` through `currentCwd`. Each case parses the SAME command value twice
+ * `--recorded-at`) default through `nowIso`, and `end-agent`'s `--cwd`
+ * through `currentCwd`. Each case parses the SAME command value twice
  * with the ambient input changed in between: a default captured once at
  * module load would answer the first value both times.
  */

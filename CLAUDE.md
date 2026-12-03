@@ -9,29 +9,28 @@ This is a pnpm monorepo. Workspaces are defined in `pnpm-workspace.yaml`:
 
 | Workspace | Path | Purpose |
 | --------- | ---- | ------- |
-| `@vitest-agent/sdk` | `packages/sdk/` | Platform-free core: Effect Schemas, public reporter + dispatcher contracts, tagged errors, pure utils, the pure `./dispatch` entry, `./schemas/*.json` (no internal deps, no `node:`) |
+| `@vitest-agent/sdk` | `packages/sdk/` | Platform-free core: Effect Schemas, public reporter + dispatcher contracts, tagged errors, pure utils, `./schemas/*.json` (no internal deps, no `node:`) |
 | `@vitest-agent/engine` | `packages/engine/` | Platform half: Effect services and Live layers, SQLite assembly on `@effected/store` (`makeSqliteStack` for `data.db`, keyed stores for `sessions.db` / `registry.db`), migrations, `PlatformLive` (the one platform layer both front ends provide), `resolveProjectDir`, hook programs, session recovery, `./testing` |
 | `@vitest-agent/plugin` | `packages/plugin/` | Vitest plugin (`AgentPlugin`), internal reporter class, `CoverageAnalyzer`, `ConfigValidation`, `ReporterLive`; the carrier that declares the `vitest-agent` and `vitest-agent-mcp` bins |
 | `@vitest-agent/reporter` | `packages/reporter/` | Default reporter package and reference package for custom-reporter authors: ships `DefaultVitestAgentReporter`, owns the `stream` live view's lifetime (`startLiveView` over `@effected/cli-kit`'s `CliUi.liveDetached`, closed via the optional `VitestAgentReporter.close` at Vitest's close), re-exports the `VitestAgentReporterFactory` contract types from sdk plus the dispatch helpers from ui |
 | `@vitest-agent/cli` | `packages/cli/` | CLI bin (`vitest-agent`) |
 | `@vitest-agent/mcp` | `packages/mcp/` | MCP server bin (`vitest-agent-mcp`) |
 | `@vitest-agent/ui` | `packages/ui/` | Pure rendering-primitives library: shape-tailored dispatcher matrix (run-shape x outcome cells), reducer, agent + Ink render paths, synthesizers. Knows nothing about the reporter lifecycle |
-| `@vitest-agent/sidecar` | `packages/sidecar/` | Node Single Executable Application binary for the per-Bash-call `inject-env` hot path; prebuilt per-platform binaries ship via `optionalDependencies` |
-| `@vitest-agent/pnpm-plugin-vitest-agent` | `packages/pnpm-plugin-vitest-agent/` | pnpm config dependency (built with `rolldown-pnpm-config`) serving `catalog:vitest-agent` (every publishable family package but itself and the `sidecar-*` binaries) and `catalog:vitest` (Vitest, the coverage providers, `vite`), each with a `:peers` twin. Owns the root `pnpm catalog:check` / `catalog:sync` script and the Catalog Sync workflow. A `tooling` entry in `layers.json`: no runtime workspace edges |
+| `@vitest-agent/pnpm-plugin-vitest-agent` | `packages/pnpm-plugin-vitest-agent/` | pnpm config dependency (built with `rolldown-pnpm-config`) serving `catalog:vitest-agent` (every publishable family package but itself) and `catalog:vitest` (Vitest, the coverage providers, `vite`), each with a `:peers` twin. Owns the root `pnpm catalog:check` / `catalog:sync` script and the Catalog Sync workflow. A `tooling` entry in `layers.json`: no runtime workspace edges |
 | `docs` | `website/` | RSPress 2.0 user-facing documentation site for the whole family, deployed to `https://vitest-agent.dev` via Cloudflare Pages. Private (never published), versions independently |
 | `playground` | `playground/` | Dogfooding sandbox — intentionally imperfect code for agent demos |
 | `@vitest-agent/ai-plugins` | `plugin/` | The agent plugin (hooks, skills, the `tdd-task` agent, MCP loader), one pluginfinity source built into `plugin/builds/claude` (Claude Code) and `plugin/builds/copilot` (GitHub Copilot). Private tracking package — versioned by changesets, released on GitHub, never published to npm |
 
-The eight publishable packages, plus the pnpm config dependency, live under `packages/`; four per-platform sub-packages (`@vitest-agent/sidecar-{darwin-arm64,linux-arm64,linux-x64,win32-x64}` under `packages/sidecar-*/`) carry the prebuilt sidecar binaries as `optionalDependencies` of `@vitest-agent/sidecar`. The agent plugin at `plugin/` is a workspace member whose private `package.json` exists only so changesets can version it and so it can depend on `pluginfinity`. Root-level configs (`turbo.json`, `biome.json`, etc.) apply to all workspaces; scope commands with `--filter='./packages/<name>'`.
+The seven publishable packages, plus the pnpm config dependency, live under `packages/`. The agent plugin at `plugin/` is a workspace member whose private `package.json` exists only so changesets can version it and so it can depend on `pluginfinity`. Root-level configs (`turbo.json`, `biome.json`, etc.) apply to all workspaces; scope commands with `--filter='./packages/<name>'`.
 
 **Layering (the rank rule, issue #412).** Every runtime workspace edge points to a strictly lower rank; `cli` and `mcp` never import each other. The ranks are committed in the root `layers.json` (layers top-first, plus `tooling` and `unconstrained`), enforced by `packages/plugin/__test__/workspace-layering.test.ts` (`WorkspaceLayering` from `@effected/workspaces/testing`) plus per-package `__test__/boundaries.test.ts` source scans.
 
 | Rank | Package(s) | Runtime workspace deps |
 | ---- | ---------- | ---------------------- |
 | 1 | `sdk` | none |
-| 2 | `ui`, `sidecar-*` | sdk |
-| 3 | `engine`, `reporter`, `sidecar` | engine → sdk; reporter → ui, sdk; sidecar → the four `sidecar-*` (optional) |
-| 4 | `cli`, `mcp` | engine, sdk (+ sidecar for cli) |
+| 2 | `ui` | sdk |
+| 3 | `engine`, `reporter` | engine → sdk; reporter → ui, sdk |
+| 4 | `cli`, `mcp` | engine, sdk |
 | 5 | `plugin` (carrier) | cli, mcp, reporter, engine, sdk |
 | — | root `vitest-agent` (dev) | plugin only |
 
@@ -62,7 +61,7 @@ Six primary capabilities:
    three-command tree: `doctor`, `db` (`path` / `prune` / `reset` /
    `query`), and `agent` -- a namespace for hook-driven plumbing
    (`triage`, `wrapup`, `record`, `register-agent`, `end-agent`,
-   `inject-env`, `sidecar-path`, `check-test-path`). Test-landscape queries
+   `check-test-path`). Test-landscape queries
    (status, overview, coverage, history, trends) moved to the MCP server.
    `--format` is scoped to `agent triage`, `agent wrapup`, `doctor`, and
    `db query`.
@@ -116,10 +115,11 @@ Six primary capabilities:
    `ci-caching`; and the user-invoked `setup` / `configure` / `eject`). A topic is a
    reference page of its skill, not a skill ([Decision
    89](okf/decisions/89-plugin-skill-granularity.md)). The plugin is the primary AI
-   integration surface. Its PreToolUse Bash hook routes the `inject-env`
-   hot path through the `@vitest-agent/sidecar` binary (resolved once per
-   session by SessionStart as `VITEST_AGENT_SIDECAR_BIN`, a pluginfinity
-   session-env value), falling back to the JS CLI when absent. Copilot gets
+   integration surface. Its PreToolUse Bash hook is a pluginfinity module
+   hook, `hooks/pre-tool-use/attribute-run.ts` (bundled to `.mjs`, run with
+   `node`): it puts the active agent's ids in front of each Vitest command
+   for a tracked subagent, and for the main agent on a host whose shell does
+   not see the session values (Copilot). It calls no CLI. Copilot gets
    the hooks and 6 skills; `tdd-task`, `tdd` and `tdd-cycle` do not ship
    there (`targets: { copilot: false }`), and its MCP server cannot learn
    the project yet.
@@ -225,10 +225,9 @@ sibling's `src/*.ts`, and tests, `tsgo` and the bundler read source directly.
 
 | `effected.toml` | Packages | Why |
 | --------------- | -------- | --- |
-| `[package.build.meta] localPaths` | `cli`, `engine`, `mcp`, `plugin`, `reporter`, `sdk`, `sidecar`, `ui` | Copies each API model to `website/lib/models/<pkg>` for the docs site |
+| `[package.build.meta] localPaths` | `cli`, `engine`, `mcp`, `plugin`, `reporter`, `sdk`, `ui` | Copies each API model to `website/lib/models/<pkg>` for the docs site |
 | `[package.build] copy = ["../../schemas"]` | `sdk` | Ships the repo-root `schemas/` behind `./schemas/*.json` |
 | `[package.build] bundledPackages` | `ui`, `reporter` | Inlines sibling contract types into the API model; these two also `dependsOn: ["^build"]` |
-| `meta = false`, `manifest.drop = ["dependencies"]`, `exe.fileName` | `sidecar-*` | The prebuilt SEA binaries; all four compile on any host |
 
 Each source `package.json` is marked `"private": true` — **intentional**: the
 build rewrites `exports`, sets `private: false`, and strips devDependencies in
@@ -378,7 +377,7 @@ All commits require:
 
 ### Publishing
 
-All eight `packages/` workspaces (plus the four `sidecar-*` platform packages) publish to npm with
+All seven publishable `packages/` workspaces publish to npm with
 provenance via the [@savvy-web/changesets](https://github.com/savvy-web/changesets)
 release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus one GitHub Release per package. `@vitest-agent/ai-plugins` releases the same way minus the npm step (`privatePackages: { tag: true, version: true }`). The pre-2.0 unified `1.0.0`/`1.0.1` tags were retroactively split per package and no longer exist.
 
@@ -428,6 +427,9 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
   bin (`*.e2e.test.ts`).
 - **Engine layers in unit tests**: `makeTestLayer(":memory:")` and the preset
   factories ship from `@vitest-agent/engine/testing`.
+- **Agent plugin hooks**: module hooks (TypeScript) are tested with Vitest
+  in `plugin/__test__/*.test.ts`, the `@vitest-agent/ai-plugins` project;
+  bash hooks are tested with bats (`pnpm test:bats`).
 - **CI**: `pnpm run ci:test` sets `CI=true` and enables coverage with
   `--coverage`. The root config leaves `coverage.enabled` unset, so
   `pnpm run test` collects none and checks no thresholds.

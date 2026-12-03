@@ -7,7 +7,7 @@ tags: [release, ci]
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T02:20:33Z
+  at: 2026-12-03T23:22:56Z
 sources:
   - id: release-workflow
     resource: ../../.github/workflows/release.yml
@@ -21,7 +21,7 @@ sources:
     resource: ../../packages/plugin/package.json
 x-okfit-integrity:
   generated:
-    body: 0ef666874600b3ce
+    body: 4cb69bbe423c8e68
 ---
 
 # Release a package (or the agent plugin)
@@ -71,9 +71,8 @@ naming a package whose changes are ready to ship.
    declared in its own manifest.[^undeclared-imports-test] A change to
    the carrier's `bin` map or its shims has no automated proof, so prove
    it by hand with `PackedInstall` before releasing it.
-5. **npm publish with provenance.** Each publishable package (all eight
-   under `packages/`, plus the four `sidecar-*` platform packages)
-   publishes to npm with provenance attestations as part of the same
+5. **npm publish with provenance.** Each publishable package under
+   `packages/` publishes to npm with provenance attestations as part of the same
    release run; `@vitest-agent/ai-plugins` is tag-and-version-only
    and skips this step.[^changeset-config] The published `run.json` JSON
    Schema imposes no ordering here: its `$id` is a GitHub raw URL of the

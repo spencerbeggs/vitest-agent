@@ -1,23 +1,28 @@
 ---
 type: Measurement
 title: Sidecar hook latency
-description: A qualitative order-of-magnitude comparison of PreToolUse Bash hook latency across the three-layer sidecar fix's code paths, measured with scripts/bench-sidecar.sh.
+description: "Retired by Decision 90 (issue 815); history only. A qualitative order-of-magnitude comparison of PreToolUse Bash hook latency across the three-layer sidecar fix's code paths, measured with scripts/bench-sidecar.sh."
 x-okfit-justifies: ../decisions/42-three-layer-sidecar-performance-fix.md
 tags: [performance]
 stale_after: 2027-03-12T00:00:00Z
-status: draft
+status: deprecated
 sources:
   - id: bench-script
-    resource: ../../scripts/bench-sidecar.sh
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/scripts/bench-sidecar.sh
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: e5556ea61974239a
+    body: 44b2f12fab754cf2
 ---
 
 # Sidecar hook latency
+
+> **Deprecated: the hook measured here no longer exists.** `bash.sh`, the
+> sidecar binary and `scripts/bench-sidecar.sh` were deleted in issue 815; see
+> [Decision 90](../decisions/90-bash-run-attribution.md). The numbers are a
+> record of the retired design.
 
 These ratios predate the pluginfinity migration. Since then, sourcing the
 pluginfinity hook library adds about 50 ms to every hook, and the skip path

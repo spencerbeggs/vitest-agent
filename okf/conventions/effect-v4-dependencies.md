@@ -31,10 +31,10 @@ sources:
     title: "@effected/pnpm-plugin-effected 0.29.0 pnpmfile (the effected, effected:peers and effected:exact catalogs, and the overrides on the kit's own edges)"
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T05:56:47Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 2f8c0d249b9e9baa
+    body: 457db753575ae8c7
 ---
 
 # Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package
@@ -131,7 +131,7 @@ whether it may stay; do not expect the plugin to remove it.
 ## Pin the published closure exactly
 
 In every published `@vitest-agent/*` package (`sdk`, `ui`, `engine`,
-`reporter`, `sidecar`, `cli`, `mcp`, `plugin`), write each `dependencies`
+`reporter`, `cli`, `mcp`, `plugin`), write each `dependencies`
 or `optionalDependencies` entry on `effect`, `@effect/*` or `@effected/*`
 as `catalog:effected:exact`, never `catalog:effected`; for example
 `packages/plugin/package.json` writes `effect`, `@effect/platform-node`

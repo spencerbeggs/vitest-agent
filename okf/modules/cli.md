@@ -18,6 +18,8 @@ sources:
     resource: ../../packages/cli/src/commands/db.ts
   - id: agent-ts
     resource: ../../packages/cli/src/commands/agent.ts
+  - id: failure-code
+    resource: ../../packages/cli/src/lib/failure-code.ts
   - id: record-ts
     resource: ../../packages/cli/src/commands/record.ts
   - id: triage-ts
@@ -36,10 +38,10 @@ sources:
     resource: ../../packages/cli/src/layers/project-data.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T18:40:37Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 0f84d1f5b791705e
+    body: 565e48c105153cd9
 ---
 
 # @vitest-agent/cli
@@ -67,8 +69,8 @@ directory to use.
 
 Rank 4 in the workspace's ranked layering (see
 [Ranked Layering](../invariants/ranked-layering.md)). Its workspace runtime
-dependencies are `@vitest-agent/engine`, `@vitest-agent/sdk`, and
-`@vitest-agent/sidecar`; it never imports `@vitest-agent/mcp` — the two
+dependencies are `@vitest-agent/engine` and `@vitest-agent/sdk`; it never
+imports `@vitest-agent/mcp` — the two
 front ends never import each other, enforced by
 `packages/cli/__test__/boundaries.test.ts`[^boundaries-test], which runs
 `@effected/workspaces/testing`'s `SourceBoundary.scan`. The same test
@@ -171,7 +173,7 @@ Follows the
   through `CliExit` still wins. No handler under `packages/cli/src` calls
   `process.exit`: a command that carries its own code (`db reset` /
   `db query`, `doctor`, the `agent` sidecar family, `agent record`,
-  `check-test-path`, `sidecar-path`) writes its stderr line, records the
+  `check-test-path`) writes its stderr line, records the
   code through `CliExit`, and succeeds (`CliExit.report(code, line)` does
   all three; `CliExit.set(code)` follows a line the command already wrote),
   and `CliRuntime.main` exits with the
@@ -195,9 +197,9 @@ Follows the
   `src/version.ts`, inlined from `process.env.__PACKAGE_VERSION__` at build
   time). The sidecar layer, hook-path resolver, and register/end-agent
   programs live in `@vitest-agent/engine` as of the rank-3/4 engine split;
-  `dispatch` / `injectEnv` / `exitCodeForTag` ship from the platform-free
-  `@vitest-agent/sdk/dispatch` entry (see
-  [the sdk-dispatch interface](../interfaces/sdk-dispatch.md)).
+  `exitCodeForTag` lives in the CLI itself, in `src/lib/failure-code.ts`[^failure-code],
+  since the sdk `./dispatch` entry was retired (see [Decision
+  90](../decisions/90-bash-run-attribution.md)).
 
 The top-level command tree is exactly three children, wired in `main.ts`'s
 `withSubcommands`: `doctor` (human, 5-point health diagnostic, `--format
@@ -279,17 +281,14 @@ column name (`[]` when empty). Schema introspection works out of the box via
 namespace: its `Command.withDescription` carries a warning header —
 *"Commands intended for agents and hook scripts — humans typically don't
 invoke these directly."* — that `effect/cli`'s help formatter
-renders above the subcommand list[^agent-ts]. The group composes eight
+renders above the subcommand list[^agent-ts]. The group composes six
 subcommands: `triage` (SessionStart hook, emits the W3 orientation brief),
 `wrapup` (Stop / SessionEnd / PreCompact / UserPromptSubmit hooks, emits the
 W5 wrap-up prompt, `--kind` selects the lifecycle variant), `record`
 (plugin hooks, session/turn capture — see below), `register-agent`
 (SessionStart / SubagentStart hooks, wraps the engine's
 `registerAgentEffect`), `end-agent` (SessionEnd / SubagentStop hooks, wraps
-`endAgentEffect`), `inject-env` (PreToolUse Bash hook, pure command-rewriter
-— the JS fallback the sidecar binary shadows), `sidecar-path` (SessionStart
-hook once per session, prints the resolved sidecar binary path), and
-`check-test-path` (PreToolUse test-location hook, classifies a test-file
+`endAgentEffect`), and `check-test-path` (PreToolUse test-location hook, classifies a test-file
 path). `register-agent` composes project-key resolution, `RunContext` git
 capture, `PerClientSessionMapWriter`, and `DataStore.registerAgent` end to
 end, emits `agentId`, `conversationId`, `mainAgentId`, `idempotencyKey`,
@@ -297,14 +296,11 @@ end, emits `agentId`, `conversationId`, `mainAgentId`, `idempotencyKey`,
 the row `record session-start` inserted earlier — the one NULL-to-value
 transition the immutability trigger allows. `end-agent` sets
 `agents.ended_at` and, only when `--host-session-id` is passed, closes the
-`session_map` row too; SubagentStop omits the flag. `inject-env` reads
-`VITEST_AGENT_*` from the env and `package.json` `scripts` from the cwd,
-rewrites the command with the env prefix on a Vitest match, and returns the
-original on no match. `sidecar-path` calls `resolveSidecarBinaryPath()`
-from `@vitest-agent/sidecar`, prints the absolute path of the installed
-platform binary (exit 0) or exits 1 with nothing on stdout when none is
-resolvable; the
-SessionStart hook exports the result as `VITEST_AGENT_SIDECAR_BIN`.
+`session_map` row too; SubagentStop omits the flag. The CLI no longer
+rewrites Bash commands: `agent inject-env` and `agent sidecar-path` were
+removed in issue 815, and the agent plugin's PreToolUse Bash hook is a
+pluginfinity module hook that calls no CLI (see [Decision
+90](../decisions/90-bash-run-attribution.md)).
 
 `triage` and `wrapup` keep their `--format markdown|json|silent` axis
 (`--format json` prints a single-line `{ "triage": … }` / `{ "wrapup": … }`
@@ -319,20 +315,6 @@ single lines the hooks parse. `triage` and
 `wrapup` call `formatTriageEffect` / `formatWrapupEffect` from
 `@vitest-agent/engine`, shared verbatim with the MCP tools `triage_brief`
 and `wrapup_prompt`, so CLI and MCP outputs are byte-identical.
-
-**Dependency relationship with the sidecar package.** `@vitest-agent/cli`
-depends on `@vitest-agent/sidecar` (not the reverse): the sidecar package
-exports `resolveSidecarBinaryPath`, and the CLI's `agent sidecar-path`
-subcommand calls it to resolve the binary's absolute path. The dispatch core
-the SEA binary actually runs — the pure `dispatch(argv, io)` / `DispatchIo`
-/ `DispatchResult`, `injectEnv` / `InjectEnvInput`, `exitCodeForTag` — lives
-in `@vitest-agent/sdk` and is reached through the dedicated
-`@vitest-agent/sdk/dispatch` entry point; the per-platform sidecar children
-declare `@vitest-agent/sdk` as their only workspace `devDependency` and
-import `dispatch` from there. They do not depend on `@vitest-agent/cli` —
-the closing edge of the workspace graph is `sidecar-<platform> → sdk`, a
-true leaf (see [the sidecar module](sidecar.md)). `register-agent` stays
-JS-only — its native SQLite binding cannot be bundled into a SEA.
 
 **`check-test-path` fails open on non-default discovery.**
 `classifyTestPath` encodes the *default* `DiscoverStrategy`'s layout rule
@@ -364,7 +346,7 @@ sanitized to one line. Exit codes follow a fixed contract: `0` success,
 `1` registration conflict, `2` sidecar timeout, `3` database error, `4`
 `ProjectIdentityNotResolvableError`, `5` unexpected defect (the engine's
 `XdgEnvError` / `AppDirsError` / `PlatformError` tags map here too, via the
-core's `exitCodeForTag`). `commands/agent.ts`'s `orReportCause` runs a step,
+CLI's own `exitCodeForTag` in `lib/failure-code.ts`). `commands/agent.ts`'s `orReportCause` runs a step,
 hands any cause to the kit's `CliExit.reportCause(cause, failureCode)`, and
 answers `Option.none()`, so the handler returns without writing stdout.
 `lib/failure-code.ts`'s `failureCode` maps the squashed error's string
@@ -373,10 +355,7 @@ code, written with no label. An interrupt-only cause writes nothing and
 re-interrupts instead of exiting `5`. `CliExit.reportCause` succeeds on
 purpose — a failure would carry its own exit code, which beats the `CliExit`
 cell. `commands/record.ts`'s `reportFailure(name)` wraps `CliExit.report`
-for the `record` group (`record <name>: <error>` on stderr, exit 1). The
-sidecar SEA does not share this path: `dispatch` in `@vitest-agent/sdk`
-writes `5 Defect: <message>` for an untagged error, so the JS path and the
-SEA differ on the defect label. Both
+for the `record` group (`record <name>: <error>` on stderr, exit 1). Both
 `register-agent` and
 `end-agent` call the
 engine's `resolveHookPaths({ env: process.env, projectKey })` — which
@@ -471,8 +450,8 @@ The root platform in `main.ts` carries no database. `ProjectDataLive` is
 attached with `effect/cli`'s `Command.provide` to exactly the commands
 that use the engine's data services: `doctor`, `db prune`, `agent triage`,
 `agent wrapup`, and the `agent record` group. Every other command — `db
-path` / `reset` / `query` and the hook hot-path commands (`inject-env`,
-`check-test-path`, `sidecar-path`, `register-agent`, `end-agent`) — opens
+path` / `reset` / `query` and the hook commands (`check-test-path`,
+`register-agent`, `end-agent`) — opens
 and migrates no project `data.db` of its own. The sidecar subcommands
 provide the engine's `SidecarPlatformLive(paths, env)` locally — three
 SQLite scopes on three uniquely-tagged clients so the databases do not
@@ -573,5 +552,6 @@ CLI-first split, leaving the CLI utility-only as described above.
 [^bin-ts]: `../../packages/cli/src/bin.ts:10`
 [^index-ts]: `../../packages/cli/src/index.ts:21`
 [^db-ts]: `../../packages/cli/src/commands/db.ts:172` (`db` parent), `../../packages/cli/src/commands/db.ts:174` (`dbCommand`), `../../packages/cli/src/commands/db.ts:49` (`reset`), `../../packages/cli/src/commands/db.ts:138` (`query`)
-[^agent-ts]: `../../packages/cli/src/commands/agent.ts:329` (`agentParent`), `../../packages/cli/src/commands/agent.ts:335` (`agentCommand`), `../../packages/cli/src/commands/agent.ts:316` (`check-test-path`)
+[^agent-ts]: `../../packages/cli/src/commands/agent.ts:281` (`agentParent`), `../../packages/cli/src/commands/agent.ts:287` (`agentCommand`), `../../packages/cli/src/commands/agent.ts:262` (`check-test-path`)
+[^failure-code]: `../../packages/cli/src/lib/failure-code.ts`
 [^record-ts]: `../../packages/cli/src/commands/record.ts:274`

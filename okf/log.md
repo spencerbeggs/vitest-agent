@@ -5,6 +5,27 @@
 * Updated Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package
 * Updated The lockfile's effect@4.0.7 was a deliberate toolchain bridge, not drift
 * Updated workspace
+* Updated @vitest-agent/cli
+* Updated @vitest-agent/engine
+* Updated @vitest-agent/sdk
+* Updated @vitest-agent/sdk/dispatch
+* Updated @vitest-agent/sidecar
+* Updated Agent plugin hook environment contract
+* Updated Never provide core Path.layer in package source — leave Path in R for the host's Node Path
+* Updated Never set private to false in a source package.json
+* Updated Ranked Carrier Package Graph with Kit-Owned Environment Detection
+* Updated Ranked layering — every workspace edge points strictly downward
+* Updated Release a package (or the agent plugin)
+* Added Retire the Sidecar; a Module Hook Attributes Subagent and Copilot Runs
+* Updated Root prepare stays husky-only — never a build step
+* Updated Sidecar hook latency
+* Updated The `vitest-agent` CLI command tree
+* Updated Three-Layer Sidecar Performance Fix
+* Updated pluginfinity hook latency, 2026-10-09
+* Updated vitest-agent
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
+* Updated Retire the Sidecar; a Module Hook Attributes Subagent Runs
+* Updated docs (website/)
 
 ## 2026-12-02
 

@@ -467,6 +467,15 @@ export interface TestArtifactRow {
 	readonly location?: { readonly file: string; readonly line: number; readonly column: number };
 	readonly attachments: ReadonlyArray<PersistedAttachment>;
 }
+/**
+ * A session's main agent, as {@link DataReader} resolves it from a host
+ * session id.
+ * @public
+ */
+export interface MainAgentRef {
+	readonly agentId: string;
+	readonly conversationId: string | null;
+}
 /** @public */
 export class DataReader extends Context.Service<
 	DataReader,
@@ -560,6 +569,14 @@ export class DataReader extends Context.Service<
 		readonly listSettings: () => Effect.Effect<ReadonlyArray<SettingsListEntry>, DataStoreError>;
 		readonly getSessionById: (id: number) => Effect.Effect<Option.Option<SessionDetail>, DataStoreError>;
 		readonly getSessionByChatId: (chatId: string) => Effect.Effect<Option.Option<SessionDetail>, DataStoreError>;
+		/**
+		 * The main agent registered for the host session `chatId`: the agent
+		 * with no parent in that session's `agents` rows, newest first, with
+		 * the conversation it belongs to. `None` when the session is unknown or
+		 * no agent was registered for it. The reporter uses it to attribute a
+		 * run whose environment names the host session but not the agent.
+		 */
+		readonly getMainAgentForChat: (chatId: string) => Effect.Effect<Option.Option<MainAgentRef>, DataStoreError>;
 		/**
 		 * Find every session row whose `chat_id` begins with `prefix`.
 		 * Used to recover the synthetic subagent row created by the

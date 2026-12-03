@@ -3,8 +3,7 @@
 // Commands intended for agents and hook scripts — humans typically do
 // not invoke these directly. The group composes the hook-driven
 // utilities (triage, wrapup, record) with the sidecar invocations
-// called by plugins/claude-code/hooks/*.sh scripts (register-agent, end-agent,
-// inject-env).
+// called by the agent plugin's hook scripts (register-agent, end-agent).
 //
 // The sidecar subcommands return plain text on stdout that the bash
 // hooks parse, and structured error info on stderr in the shape
@@ -23,7 +22,7 @@
 // taxonomy: it exits 1, with nothing on stdout, to mean "no verdict was
 // rendered — fail open."
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { CliExit, CliFormat } from "@effected/cli-kit";
@@ -42,9 +41,7 @@ import {
 	resolveProjectKeyFromCwdEffect,
 } from "@vitest-agent/engine";
 import { classifyTestPath, findOwningWorkspace } from "@vitest-agent/sdk";
-import { injectEnv } from "@vitest-agent/sdk/dispatch";
-import { resolveSidecarBinaryPath } from "@vitest-agent/sidecar";
-import { Clock, Console, Effect, Option } from "effect";
+import { Clock, Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { ProjectDir } from "../layers/project-data.js";
 import { failureCode } from "../lib/failure-code.js";
@@ -52,8 +49,6 @@ import { currentCwd } from "./flag-defaults.js";
 import { recordCommand } from "./record.js";
 import { triageCommand } from "./triage.js";
 import { wrapupCommand } from "./wrapup.js";
-
-const writeStdout = (line: string): Effect.Effect<void> => Console.log(line);
 
 /**
  * Runs a hook step, turning any cause into the sidecar family's stderr line
@@ -193,38 +188,6 @@ export const endAgentSubcommand = Command.make(
 		}).pipe(Effect.provide(NodeServices.layer)),
 ).pipe(Command.withDescription("Mark an agent (and optionally its session) as ended"));
 
-// inject-env -----------------------------------------------------------------
-
-const commandOpt = Flag.String("command").pipe(
-	Flag.withDescription("The Bash command to (possibly) rewrite with VITEST_AGENT_* env-prefix"),
-);
-const cwdInjectOpt = Flag.String("cwd").pipe(
-	Flag.withDefault(currentCwd),
-	Flag.withDescription("Working directory; used to find package.json scripts"),
-);
-
-export const injectEnvSubcommand = Command.make("inject-env", { command: commandOpt, cwd: cwdInjectOpt }, (opts) =>
-	Effect.sync(() =>
-		injectEnv({
-			command: opts.command,
-			cwd: opts.cwd,
-			env: process.env,
-			readFile: (path) => readFileSync(path, "utf-8"),
-		}),
-	).pipe(Effect.flatMap(writeStdout)),
-).pipe(Command.withDescription("Rewrite a Bash command to prepend VITEST_AGENT_* env vars when it invokes Vitest"));
-
-// sidecar-path ---------------------------------------------------------------
-
-export const sidecarPathSubcommand = Command.make("sidecar-path", {}, () =>
-	Effect.gen(function* () {
-		const path = resolveSidecarBinaryPath();
-		// No binary for this platform: exit 1 with nothing on stdout.
-		if (path === null) return yield* CliExit.set(1);
-		yield* writeStdout(path);
-	}),
-).pipe(Command.withDescription("Print the absolute path of the platform sidecar binary resolved via require.resolve"));
-
 // check-test-path -------------------------------------------------------------
 
 const testPathArg = Argument.String("path").pipe(
@@ -328,8 +291,6 @@ export const agentCommand = agentParent.pipe(
 		recordCommand,
 		registerAgentSubcommand,
 		endAgentSubcommand,
-		injectEnvSubcommand,
-		sidecarPathSubcommand,
 		checkTestPathSubcommand,
 	]),
 );

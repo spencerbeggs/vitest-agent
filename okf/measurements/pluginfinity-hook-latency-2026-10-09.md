@@ -1,27 +1,33 @@
 ---
 type: Measurement
 title: pluginfinity hook latency, 2026-10-09
-description: PreToolUse Bash hook latency after the pluginfinity migration, measured with scripts/bench-sidecar.sh on macOS arm64; sourcing the hook library adds about 50 ms per hook, so the Layer 0/1 skip path misses its 20 ms gate at 63.5 ms p95 and the JS fallback reaches 492 ms p95.
+description: "Retired by Decision 90 (issue 815); history only. PreToolUse Bash hook latency after the pluginfinity migration, measured with scripts/bench-sidecar.sh on macOS arm64; sourcing the hook library adds about 50 ms per hook, so the Layer 0/1 skip path misses its 20 ms gate at 63.5 ms p95 and the JS fallback reaches 492 ms p95."
 x-okfit-justifies: ../decisions/80-build-the-agent-plugin-from-one-pluginfinity-source.md
 tags: [performance]
 stale_after: 2027-01-07T00:00:00Z
-status: draft
+status: deprecated
 sources:
   - id: bench-script
-    resource: ../../scripts/bench-sidecar.sh
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/scripts/bench-sidecar.sh
   - id: bash-hook
-    resource: ../../plugin/hooks/pre-tool-use/bash.sh
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/plugin/hooks/pre-tool-use/bash.sh
   - id: pr-585
     resource: https://github.com/spencerbeggs/vitest-agent/pull/585
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-03T23:22:56Z
 x-okfit-integrity:
   generated:
-    body: 02e9d58929e2d0be
+    body: 64d8e9f5bc0f21e8
 ---
 
 # pluginfinity hook latency, 2026-10-09
+
+> **Deprecated: the hook measured here no longer exists.** `bash.sh`, the
+> sidecar binary and `scripts/bench-sidecar.sh` were deleted in issue 815; see
+> [Decision 90](../decisions/90-bash-run-attribution.md). The PreToolUse
+> Bash hook is now a `node` module hook, `attribute-run.mjs`, at about 50 ms,
+> started on Claude Code only for a command with `test` in it.
 
 ## Inputs
 

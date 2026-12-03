@@ -67,7 +67,7 @@ The server exposes 30 action-keyed tools and six framing-only prompts for common
 
 ### Hooks
 
-Hook scripts run at lifecycle events on both hosts to record session data, inject context and gate tool calls. They are grouped by event under `hooks/`, source pluginfinity's hook library (generated into each build) and the plugin's own helpers in `hooks/lib/vitest-agent/`. Copilot fires a subset of the events and shows less of their output; see `CLAUDE.md` for the per-host differences.
+Hook scripts run at lifecycle events on both hosts to record session data, inject context and gate tool calls. They are grouped by event under `hooks/`, source pluginfinity's hook library (generated into each build) and the plugin's own helpers in `hooks/lib/vitest-agent/`. One hook, `pre-tool-use/attribute-run.ts`, is a TypeScript module hook that pluginfinity bundles and runs with `node`. Copilot fires a subset of the events and shows less of their output; see `CLAUDE.md` for the per-host differences.
 
 | Script | Trigger | Behavior |
 | --- | --- | --- |
@@ -75,6 +75,7 @@ Hook scripts run at lifecycle events on both hosts to record session data, injec
 | `session/end-record.sh` | `SessionEnd` | Records the session-end timestamp, closes the agent row and computes the wrap-up note. On interactive exit it detaches a background worker (`session/end-record-worker.sh`) so Claude Code's exit teardown cannot cancel recording; on `/clear` and resume it runs synchronously |
 | `pre-tool-use/mcp.sh` | `PreToolUse` (MCP tools) | Auto-allows non-destructive MCP tools without per-call prompts |
 | `pre-tool-use/tdd-restricted.sh` | `PreToolUse` (tdd-task subagent) | Reads `tool_input.action` on the consolidated `tdd_goal` and `tdd_behavior` tools and denies the `delete` action inside the orchestrator |
+| `pre-tool-use/attribute-run.ts` | `PreToolUse` (Bash) | Puts the active agent's ids in front of each Vitest command, so the reporter attributes the run to the agent that started it. Acts for a tdd-task subagent, and for the main agent on Copilot, whose shell does not see the plugin's session values (the Copilot build leaves the hook out until a Copilot session registers an agent) |
 | `pre-tool-use/bash-tdd.sh` | `PreToolUse` (Bash and edits, tdd-task subagent) | On a Vitest run, denies `--update`, `--bail`, `--testNamePattern` and the other signal-weakening flags; denies snapshot writes and signal-suppressing config edits; adds a reminder to use `run_tests` |
 | `post-tool-use/tdd-artifact.sh` | `PostToolUse` (Write/Edit/run_tests, tdd-task) | Records `test_written`, `test_failed_run`, `test_passed_run`, `code_written` artifacts |
 | `post-tool-use/test-quality.sh` | `PostToolUse` (Write/Edit, tdd-task) | Detects test-weakening edits; records `test_weakened` artifact |
@@ -142,6 +143,9 @@ pnpm --filter @vitest-agent/ai-plugins build:check
 
 # Run the bats suites against both builds
 pnpm test:bats
+
+# Run the module hook's Vitest suites
+pnpm vitest run --project @vitest-agent/ai-plugins
 
 # Dogfood with the local build loaded
 pnpm claude      # claude --plugin-dir plugin/builds/claude

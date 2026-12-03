@@ -1,7 +1,7 @@
 ---
 type: Interface
 title: Agent plugin hook environment contract
-description: The VITEST_AGENT_* environment surface a hook in the agent plugin, the sidecar, or a dispatched subagent may rely on, covering the pluginfinity session values, the MCP server's recovery file, CLI resolution, the PreToolUse allow list, and SubagentStop state-file pairing.
+description: The VITEST_AGENT_* environment surface a hook in the agent plugin or a dispatched subagent may rely on, covering the pluginfinity session values, the MCP server's recovery file, CLI resolution, the PreToolUse allow list, and SubagentStop state-file pairing.
 x-okfit-kind: runtime
 resource: ../../plugin/hooks
 status: draft
@@ -20,8 +20,8 @@ sources:
     resource: ../../plugin/hooks/lib/vitest-agent/safe-mcp-ops.txt
   - id: pre-tool-use-mcp-sh
     resource: ../../plugin/hooks/pre-tool-use/mcp.sh
-  - id: bash-hook-sh
-    resource: ../../plugin/hooks/pre-tool-use/bash.sh
+  - id: attribute-run-ts
+    resource: ../../plugin/hooks/pre-tool-use/attribute-run.ts
   - id: start-tdd-sh
     resource: ../../plugin/hooks/subagent/start-tdd.sh
   - id: stop-tdd-sh
@@ -36,17 +36,17 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-02T23:18:26Z
+  at: 2026-12-03T23:37:07Z
 x-okfit-integrity:
   generated:
-    body: 225c7e329013841e
+    body: 08659a9be686a85d
 ---
 
 # Agent plugin hook environment contract
 
 ## What stays stable
 
-A hook script, the sidecar binary, or a dispatched subagent may rely on
+A hook script, the `attribute-run` module hook, or a dispatched subagent may rely on
 four things. The session values below are present after `SessionStart` has
 registered the agent. The CLI-resolution order holds. The allow list keeps
 its line format. The SubagentStop state-file pairing keeps its shape. The
@@ -63,12 +63,14 @@ VITEST_AGENT_CHAT_ID
 VITEST_AGENT_CONVERSATION_ID
 VITEST_AGENT_MAIN_AGENT_ID
 VITEST_AGENT_AGENT_ID
-VITEST_AGENT_SIDECAR_BIN
+VITEST_AGENT_MCP_VERSION
 ```
 
 `session/start.sh` sets the four ids with `hook_env_set` after `agent
-register-agent` resolves, and sets `VITEST_AGENT_SIDECAR_BIN` after `agent
-sidecar-path` resolves[^session-start-sh]. The pluginfinity hook library
+register-agent` resolves, and sets `VITEST_AGENT_MCP_VERSION` from the
+project's `@vitest-agent/mcp` version independently of
+registration[^session-start-sh]. `VITEST_AGENT_SIDECAR_BIN` was removed with
+the sidecar packages ([Decision 90](../decisions/90-bash-run-attribution.md)). The pluginfinity hook library
 loads the values into every later hook, so a hook reads them as plain
 variables with no sourcing step. On Claude Code the library also appends
 them to `CLAUDE_ENV_FILE`, so the model's Bash tool subprocesses see them.
@@ -80,8 +82,8 @@ because the ids are already in the environment.
 
 **Unset means not available.** Sourcing `hooks/lib/vitest-agent/common.sh`
 unsets every declared name whose value is still `""`[^common-sh]. Before
-registration, or when no sidecar resolves, a hook, the CLI, and the
-sidecar therefore see the name unset rather than empty. A consumer must
+registration, a hook and the CLI therefore see the name unset rather
+than empty. A consumer must
 still treat unset and empty as the same signal. Registration needs a
 `transcript_path`, which only Claude Code sends, so on Copilot the ids
 stay unset for the whole session. See [Limitation: Copilot sessions carry
@@ -108,18 +110,22 @@ tool-call time to recover attribution after a boot race or
 `/reload-plugins`[^engine-session-env]. It stays until the engine reads
 pluginfinity's session values directly. No hook reads it.
 
-## `VITEST_AGENT_SIDECAR_BIN`
+## Per-command attribution in the model's Bash shell
 
-The PreToolUse Bash hook's Layer 2 reads this value directly rather than
-probing `PATH`[^bash-hook-sh]. pnpm and npm hoist only direct-dependency
-bins into `node_modules/.bin/`, so the transitive per-platform sidecar
-package is never there. A consumer must check that the value is non-empty
-and points at an executable before exec'ing it. Otherwise it falls back to
-`vitest-agent agent inject-env` through the CLI resolution below. Both
-paths run the same pure `injectEnv` and produce byte-identical output. See
-[the agent plugin module](../modules/claude-code-plugin.md) for the
-three-layer pipeline and [the sidecar module](../modules/sidecar.md) for
-the binary.
+On Claude Code the model's Bash shell already carries the session ids, so
+a Vitest run the main agent starts is attributed with no rewrite. The
+PreToolUse `attribute-run` module hook, shipped to Claude Code only, adds
+per-command `VITEST_AGENT_CONVERSATION_ID`, `VITEST_AGENT_AGENT_ID` and
+`VITEST_AGENT_PARENT_AGENT_ID` assignments in front of each Vitest command
+a tracked subagent runs (matched through the state file
+below)[^attribute-run-ts]. The Copilot build does not ship the hook, so no
+Copilot Bash command is rewritten. A consumer may rely on an assignment the user
+wrote being left alone: a command that already names a `VITEST_AGENT_*`
+variable is not rewritten. A run with no `VITEST_AGENT_AGENT_ID` in its
+environment is attributed by the reporter to the main agent of the host
+session (`CLAUDE_CODE_SESSION_ID` / `COPILOT_AGENT_SESSION_ID`), else to
+`system`. See [Decision 90](../decisions/90-bash-run-attribution.md) and
+[the agent plugin module](../modules/claude-code-plugin.md).
 
 ## `VITEST_AGENT_CLI_CMD` override and CLI resolution order
 
@@ -168,7 +174,10 @@ at `SubagentStart`. The bridge is a per-dispatch state file:
 - `subagent/start-tdd.sh` writes one file per dispatch to
   `<plugin data>/active-subagents/<chat_id>/<ts>-<pid>.json`, where the
   plugin data directory is `va_state_dir`. The file holds `agentId`,
-  `agentType`, `syntheticKey`, and `startedAt`[^start-tdd-sh].
+  `agentType`, `syntheticKey`, and `startedAt`, plus `hostAgentId` (the
+  host's own `agent_id` for the subagent) when the payload carries
+  one[^start-tdd-sh]. The `attribute-run` hook matches a Bash call's
+  `agent_id` against `hostAgentId` to find the subagent's `agentId`.
 - `subagent/stop-tdd.sh` pairs on `agentType` with the **oldest
   unconsumed** file, calls `vitest-agent agent end-agent` with its
   `agentId`, and removes the file[^stop-tdd-sh]. Pairing is deterministic
@@ -264,7 +273,7 @@ written by a hook; a human (or a hook author debugging) sets them:
 
 - The four id session values are set by the time any post-`SessionStart`
   hook or Bash tool call runs, on a host that sends `transcript_path`.
-  `VITEST_AGENT_SIDECAR_BIN` may be unset on any host.
+  `VITEST_AGENT_MCP_VERSION` may be unset on any host.
 - `va_cli`'s order (override, local `.bin`, `PATH`, fail open) never
   changes without every call site changing in the same edit.
 - The allow list grants tool-name-level auto-permission for every action
@@ -284,7 +293,7 @@ consumes it.
 [^session-start-sh]: `../../plugin/hooks/session/start.sh`
 [^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh`
 [^engine-session-env]: `../../packages/engine/src/programs/session-env.ts`
-[^bash-hook-sh]: `../../plugin/hooks/pre-tool-use/bash.sh`
+[^attribute-run-ts]: `../../plugin/hooks/pre-tool-use/attribute-run.ts`
 [^allowlist]: `../../plugin/hooks/lib/vitest-agent/safe-mcp-ops.txt`
 [^pre-tool-use-mcp-sh]: `../../plugin/hooks/pre-tool-use/mcp.sh`
 [^start-tdd-sh]: `../../plugin/hooks/subagent/start-tdd.sh`

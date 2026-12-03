@@ -102,8 +102,8 @@ _run() {
 	[ "$output" = 'mcp__(plugin_vitest-agent_mcp|vitest-agent_mcp)__.*' ]
 	run jq -r '.hooks.PreToolUse[] | select(.bash | contains("pre-tool-use/mcp.sh")) | .matcher // "none"' "$copilot"
 	[ "$output" = none ]
-	run jq -r '.hooks.PreToolUse[] | select(.bash | contains("pre-tool-use/bash.sh")) | .matcher' "$copilot"
-	[ "$output" = Bash ]
+	run jq -r '.hooks.PreToolUse[] | select(.bash | contains("pre-tool-use/bash-tdd.sh")) | .matcher' "$copilot"
+	[ "$output" = "Bash|Edit|Write|MultiEdit" ]
 }
 
 @test "on Copilot a bare mcp- tool from another server is never auto-allowed" {

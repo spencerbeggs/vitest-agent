@@ -1,6 +1,6 @@
 /*
  * Hook-path resolution for the sidecar-family CLI subcommands
- * (`agent register-agent`, `agent end-agent`) and the native sidecar.
+ * (`agent register-agent`, `agent end-agent`).
  *
  * Formerly `@vitest-agent/cli`'s `lib/sidecar-paths.ts`, which carried its
  * own `XDG_DATA_HOME` / `homedir()` resolver. That second resolver is gone:
