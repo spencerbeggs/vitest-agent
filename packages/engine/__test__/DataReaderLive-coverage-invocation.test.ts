@@ -190,3 +190,76 @@ describe("DataReaderLive resolves per-file coverage through the invocation (#622
 		expect(report.coverage?.lowCoverage ?? []).toHaveLength(0);
 	});
 });
+
+describe("DataReaderLive answers coverage from the newest coverage run (#805)", () => {
+	it("getCoverage(project) still returns the coverage run after a later run without coverage", async () => {
+		const result = await run(
+			Effect.gen(function* () {
+				yield* seedOncePerInvocation;
+				const store = yield* DataStore;
+				// A later plain run: a test_runs row, no file_coverage, no trend.
+				yield* store.writeRun({
+					...baseRun,
+					invocationId: "inv-plain",
+					project: "beta",
+					timestamp: "2026-04-03T00:00:00.000Z",
+				});
+				const reader = yield* DataReader;
+				return yield* reader.getCoverage("beta");
+			}),
+		);
+		const coverage = Option.getOrThrow(result);
+		expect(coverage.lowCoverageFiles).toEqual(["src/shared.ts"]);
+		expect(coverage.totals.lines).toBeCloseTo(65);
+	});
+
+	it("takes the totals and the per-file rows from the same coverage run", async () => {
+		const result = await run(
+			Effect.gen(function* () {
+				yield* seedOncePerInvocation;
+				const store = yield* DataStore;
+				const ts = "2026-04-04T00:00:00.000Z";
+				// A newer coverage run with every file above the bar.
+				const newer = yield* store.writeRun({ ...baseRun, invocationId: "inv-newer", project: "beta", timestamp: ts });
+				yield* store.writeTrends("beta", newer, {
+					...trend(ts),
+					coverage: { lines: 95, branches: 90, functions: 92, statements: 94 },
+				});
+				yield* store.writeRun({
+					...baseRun,
+					invocationId: "inv-plain-2",
+					project: "beta",
+					timestamp: "2026-04-05T00:00:00.000Z",
+				});
+				const reader = yield* DataReader;
+				return yield* reader.getCoverage("beta");
+			}),
+		);
+		const coverage = Option.getOrThrow(result);
+		expect(coverage.totals.lines).toBeCloseTo(95);
+		expect(coverage.lowCoverageFiles).toEqual([]);
+	});
+
+	it("pruneRuns never removes a project's newest coverage run", async () => {
+		const result = await run(
+			Effect.gen(function* () {
+				yield* seedOncePerInvocation;
+				const store = yield* DataStore;
+				for (const day of ["06", "07", "08"]) {
+					yield* store.writeRun({
+						...baseRun,
+						invocationId: `inv-plain-${day}`,
+						project: "beta",
+						timestamp: `2026-04-${day}T00:00:00.000Z`,
+					});
+				}
+				yield* store.pruneRuns({ keepRuns: 2 });
+				const reader = yield* DataReader;
+				return yield* reader.getCoverage("beta");
+			}),
+		);
+		const coverage = Option.getOrThrow(result);
+		expect(coverage.lowCoverageFiles).toEqual(["src/shared.ts"]);
+		expect(coverage.totals.lines).toBeCloseTo(65);
+	});
+});

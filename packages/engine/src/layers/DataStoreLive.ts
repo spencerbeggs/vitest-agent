@@ -1890,7 +1890,10 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				// the tail past keepRuns plus anything past the age cutoff into a
 				// connection-local temp table: the doomed set is read by the
 				// coverage move below and by the delete, and must be the same set
-				// both times.
+				// both times. Each project's newest coverage run (the newest run
+				// with a coverage_trends row) is never doomed: coverage is an
+				// opt-in run (#805), so plain runs would otherwise push the one
+				// run the coverage readers answer from out of the window.
 				yield* sql`CREATE TEMP TABLE IF NOT EXISTS prune_doomed_runs (id INTEGER PRIMARY KEY)`;
 				yield* sql`DELETE FROM prune_doomed_runs`;
 				yield* sql`
@@ -1900,7 +1903,16 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 							ROW_NUMBER() OVER (PARTITION BY project ORDER BY timestamp DESC, id DESC) AS rn
 						FROM test_runs
 					)
-					WHERE rn > ${policy.keepRuns} OR (${cutoff} IS NOT NULL AND timestamp < ${cutoff})`;
+					WHERE (rn > ${policy.keepRuns} OR (${cutoff} IS NOT NULL AND timestamp < ${cutoff}))
+						AND id NOT IN (
+							SELECT id FROM (
+								SELECT tr.id,
+									ROW_NUMBER() OVER (PARTITION BY tr.project ORDER BY tr.timestamp DESC, tr.id DESC) AS crn
+								FROM test_runs tr
+								WHERE EXISTS (SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id)
+							)
+							WHERE crn = 1
+						)`;
 
 				// file_coverage is written once per invocation, under the first
 				// project's run (issue 622), and a reader resolves a project's rows

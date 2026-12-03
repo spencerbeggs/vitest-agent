@@ -976,18 +976,29 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			Effect.gen(function* () {
 				yield* Effect.logDebug("getCoverage").pipe(Effect.annotateLogs({ project }));
 
-				// 1. Find latest run_id for the project
-				const runs = yield* sql<{
-					id: number;
-					timestamp: string;
-				}>`SELECT id, timestamp FROM test_runs
-					WHERE project = ${project}
-					ORDER BY timestamp DESC LIMIT 1`;
+				// 1. Find the project's newest run that recorded coverage. Coverage
+				// is an opt-in run (#805), so the newest run usually has none: a
+				// coverage run followed by a plain run must still answer from the
+				// coverage run. Every unscoped coverage run writes a
+				// `coverage_trends` row under each project's run, which marks it.
+				// With no such run (a scoped coverage run writes no trend row),
+				// fall back to the newest run of the project.
+				const coverageRuns = yield* sql<{ id: number }>`SELECT tr.id FROM test_runs tr
+					WHERE tr.project = ${project}
+						AND EXISTS (SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id)
+					ORDER BY tr.timestamp DESC, tr.id DESC LIMIT 1`;
+				const runs =
+					coverageRuns.length > 0
+						? coverageRuns
+						: yield* sql<{ id: number }>`SELECT id FROM test_runs
+							WHERE project = ${project}
+							ORDER BY timestamp DESC, id DESC LIMIT 1`;
 
 				if (runs.length === 0) return Option.none();
+				const projectRunId = runs[0].id;
 				// The run carrying this invocation's per-file rows (issue #622):
-				// the latest run itself when it has them, else its sibling.
-				const runId = yield* resolveCoverageRunId(runs[0].id);
+				// the chosen run itself when it has them, else its sibling.
+				const runId = yield* resolveCoverageRunId(projectRunId);
 
 				// 2. Query file_coverage joined with files for that run_id. The
 				// reporter writes one row per file that falls below EITHER bar,
@@ -1008,7 +1019,8 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					FROM file_coverage fc JOIN files f ON f.id = fc.file_id
 					WHERE fc.run_id = ${runId}`;
 
-				// 3. Get totals from coverage_trends (most recent for this project).
+				// 3. Get totals from the chosen run's own coverage_trends row, so
+				// the totals and the per-file tiers describe one run.
 				// When file_coverage is empty (all files above threshold), trends are
 				// the only source of coverage info — fall back to a totals-only report
 				// rather than returning "no coverage data".
@@ -1019,7 +1031,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					lines: number;
 				}>`SELECT statements, branches, functions, lines
 					FROM coverage_trends
-					WHERE project = ${project}
+					WHERE run_id = ${projectRunId}
 					ORDER BY timestamp DESC LIMIT 1`;
 
 				if (fileCoverageRows.length === 0 && trendRows.length === 0) {
