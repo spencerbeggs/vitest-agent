@@ -41,11 +41,11 @@ function makeTestModule(): VitestTestModule {
 }
 
 describe("unhandledErrors surface on the rendered report instead of a silent exit-0 (#194)", () => {
-	it("threads a coverage-provider-flavored unhandled error into the UI-only rendered report", async () => {
+	it("threads a coverage-provider-flavored unhandled error into the DB-free rendered report", async () => {
 		const render = vi.fn((_input: ReporterRenderInput) => []);
 		const reporter = new AgentReporter({
 			consoleMode: "silent",
-			coverageMode: "ui-only",
+			persist: false,
 			reporter: () => ({ render }),
 		});
 		reporter.onTestRunStart([]);

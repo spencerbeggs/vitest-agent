@@ -326,7 +326,7 @@ by the exit code of the whole command, which a pipe such as `| tail`
 replaces.
 
 Use the shell only for a bats suite, or for a Vitest flag that run_tests
-does not have, such as --coverage.
+does not have. For coverage, pass coverage: true to run_tests.
 </run_tests_nudge>
 EOF
 		)

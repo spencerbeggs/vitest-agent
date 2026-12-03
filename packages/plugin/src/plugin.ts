@@ -495,8 +495,10 @@ export function AgentPlugin(options: AgentPluginConstructorOptions = {}, _layer?
 				const rawTargets = options.coverageTargets as Record<string, unknown> | undefined;
 				const coverageTargets = rawTargets ? resolveThresholds(rawTargets) : undefined;
 
-				// Resolve operating mode from Vitest's native coverage.enabled.
-				// Full when coverage.enabled !== false; UI-only otherwise.
+				// Whether this run collects coverage, from Vitest's native
+				// coverage.enabled: "full" when it does, "ui-only" when it does
+				// not. It no longer decides persistence (#805): a run without
+				// coverage is the default run and is still recorded.
 				const coverageMode: "full" | "ui-only" = coverageConfig?.enabled === false ? "ui-only" : "full";
 
 				// Issue #625: the explicit SQLite opt-out. `VITEST_AGENT_PERSIST`

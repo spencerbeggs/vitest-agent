@@ -62,12 +62,26 @@ export default defineConfig({
   test: {
     tags: [...AgentPlugin.TAGS],
     coverage: {
-      enabled: true,
       provider: "v8",
       thresholds: AgentPlugin.COVERAGE_LEVELS.standard.thresholds,
     },
   },
 });
+```
+
+Leave `coverage.enabled` unset. Coverage is an opt-in run: a plain run
+records tests only, and `vitest run --coverage` or a `run_tests` call with
+`coverage: true` collects coverage. Offer these scripts in `package.json`,
+and leave out any name the project already defines:
+
+```json
+{
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "ci:coverage": "CI=true vitest run --coverage"
+  }
+}
 ```
 
 `AgentPlugin.TAGS` defines `unit`, `int` (one minute per test) and `e2e`

@@ -50,10 +50,12 @@ export interface ResolvedReporterConfig {
 	readonly coverageThresholds?: ResolvedThresholds;
 	readonly coverageTargets?: ResolvedThresholds;
 	/**
-	 * Operating mode resolved from Vitest's native `coverage.enabled` config.
-	 * - `"full"` — coverage is enabled; all analytics and persistence run.
-	 * - `"ui-only"` — coverage is disabled (`coverage.enabled: false`); reporter
-	 *   renders output but the persistence pipeline is skipped (Phase 5).
+	 * Whether this run collects coverage, resolved from Vitest's native
+	 * `coverage.enabled` (set in the config, or by `--coverage` for one run).
+	 * - `"full"` — coverage is collected and analyzed.
+	 * - `"ui-only"` — the run collects no coverage. The name is historical:
+	 *   since plugin 7 such a run is still recorded, and only `persist`
+	 *   decides whether the database is written.
 	 *
 	 * The plugin always resolves this field in `configureVitest`.
 	 * @internal

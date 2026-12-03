@@ -63,8 +63,9 @@ export default defineConfig({
 		tags: [...AgentPlugin.TAGS],
 		pool: "forks",
 		globalSetup: ["vitest.setup.ts"],
+		// Coverage is an opt-in run (#805): `pnpm run test:coverage`, CI's
+		// `ci:test`, or `run_tests` with `coverage: true`.
 		coverage: {
-			enabled: true,
 			provider: "v8",
 			excludeAfterRemap: true,
 			thresholds: AgentPlugin.COVERAGE_LEVELS.basic.thresholds,

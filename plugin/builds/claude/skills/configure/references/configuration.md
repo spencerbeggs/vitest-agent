@@ -17,7 +17,6 @@ export default defineConfig({
   ],
   test: {
     coverage: {
-      enabled: true,
       provider: "v8",
       thresholds: AgentPlugin.COVERAGE_LEVELS.standard.thresholds,
     },
@@ -55,6 +54,16 @@ Each executor accepts its own set of modes:
 
 Every mode still records the run. The `VITEST_AGENT_CONSOLE` environment variable overrides the mode for one run.
 
+### Coverage is an opt-in run
+
+Leave `coverage.enabled` unset. The config holds the provider, the excludes and the targets, and each run decides whether to collect coverage:
+
+- `vitest run` records the tests and no coverage. It is faster to run and to save.
+- `vitest run --coverage` collects coverage, checks `coverage.thresholds` and records the coverage.
+- The `run_tests` MCP tool collects coverage only when called with `coverage: true`. It does not inherit `coverage.enabled` from the config.
+
+The script convention is `test` without coverage, and `test:coverage` and `ci:coverage` with `--coverage`.
+
 ### `coverageTargets` and thresholds
 
 Coverage is configured in two places:
@@ -84,7 +93,7 @@ The plugin warns when a `coverageTargets` metric has no matching `coverage.thres
 
 - It is never automatic. `CI=true` does not turn persistence off.
 - `VITEST_AGENT_PERSIST` overrides the option in either direction: `0`, `false` or `off` disables, and `1`, `true` or `on` enables.
-- `coverage.enabled: false` in Vitest's config also skips persistence. Use `persist: false` for a run that keeps coverage on and wants no database.
+- It is the only switch. A run without coverage is still recorded.
 
 ## Options that no longer exist
 
@@ -101,7 +110,7 @@ A quiet agent report, with strict thresholds enforced by Vitest:
 ```typescript
 export default defineConfig({
   plugins: [AgentPlugin({ coverageTargets: AgentPlugin.COVERAGE_LEVELS.strict.coverageTargets })],
-  test: { coverage: { enabled: true, thresholds: AgentPlugin.COVERAGE_LEVELS.strict.thresholds } },
+  test: { coverage: { thresholds: AgentPlugin.COVERAGE_LEVELS.strict.thresholds } },
 });
 ```
 

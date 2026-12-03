@@ -23,9 +23,11 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
 
 1. **Run tests with `run_tests`.** It returns the structured result, and every
    query tool then reads the same run. Use Bash only for a `bats` suite, or
-   for a Vitest flag that `run_tests` does not have, such as `--coverage`. A
-   Bash `vitest` run is still recorded when the project's config loads
-   `AgentPlugin`.
+   for a Vitest flag that `run_tests` does not have. A Bash `vitest` run is
+   still recorded when the project's config loads `AgentPlugin`.
+   - **Coverage is an opt-in run.** A `run_tests` call collects coverage only
+     with `coverage: true`. Ask for it on an unfiltered run, when you want
+     coverage to read back. Every other run records tests only and is faster.
 2. **`run_tests` has no `filter` parameter.** Scope with `project` (the Vitest
    project name), `files` (globs), or `tags`. An unknown key like `filter` is
    rejected with an error naming the offending key and the accepted params —
@@ -66,8 +68,8 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
      same signal.
    - A full, unfiltered run still enforces thresholds and still ratchets
      baselines.
-   - Do not pass `--coverage.enabled=false` to avoid a threshold failure on a
-     subset run.
+   - A run without `coverage: true` collects no coverage and checks no
+     thresholds.
 7. **Concurrent runs each get their own coverage directory.** Every
    `run_tests` call writes coverage to its own temporary directory. A plain
    `vitest run` does the same for the `agent` executor only: a human's

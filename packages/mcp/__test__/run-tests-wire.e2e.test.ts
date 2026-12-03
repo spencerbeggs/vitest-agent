@@ -82,8 +82,9 @@ describe("run_tests success through the wire encoder (e2e)", () => {
 		expect(structured.scope).toEqual({ project: null, files: ["leaky.test.ts"], tags: null, lastFailed: false });
 		expect(structured.report.summary.passed).toBeGreaterThan(0);
 		expect(typeof structured.classifications).toBe("object");
-		// A scoped run carries the coverage-denominator note (issue #160).
-		expect(typeof structured.scopedNote).toBe("string");
+		// The coverage-denominator note (issue #160) rides only a coverage
+		// run; this call collected none (#805).
+		expect(structured.scopedNote).toBeNull();
 		// The leak fold survives encoding (issue #263).
 		expect(structured.report.consoleLeaks?.total).toBe(2);
 		expect(structured.report.consoleLeaks?.byFile[0]?.file.endsWith("leaky.test.ts")).toBe(true);

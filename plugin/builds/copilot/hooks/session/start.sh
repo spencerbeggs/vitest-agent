@@ -176,7 +176,7 @@ preamble="<important>
 
 This project has the vitest-agent MCP server. Each Vitest run is recorded in a SQLite database: results, errors, coverage and history. The \`${mcp_prefix}*\` tools read that record.
 
-**Run tests with \`run_tests\`.** It returns the structured result, and every query tool then reads the same run. Use the shell only for a \`bats\` suite, or for a Vitest flag that \`run_tests\` does not have, such as \`--coverage\`. \`help\` lists every tool. The triage brief below pairs the most useful tools with the situations that call for them.
+**Run tests with \`run_tests\`.** It returns the structured result, and every query tool then reads the same run. Use the shell only for a \`bats\` suite, or for a Vitest flag that \`run_tests\` does not have. A run collects no coverage unless you pass \`coverage: true\`. \`help\` lists every tool. The triage brief below pairs the most useful tools with the situations that call for them.
 
 **A TDD task agent is available.** It runs a red → green → refactor loop with evidence-bound phase transitions, a commit per cycle, a recorded hypothesis before each production edit, and detection of skipped tests and snapshot edits. When the user asks for a feature, a bug fix or a behavior change that this project's Vitest suite can test, delegate with the \`/vitest-agent:tdd <goal>\` skill, which dispatches the \`vitest-agent:tdd-task\` agent. Do the work yourself only for:
 
