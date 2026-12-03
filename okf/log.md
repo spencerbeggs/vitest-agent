@@ -24,6 +24,8 @@
 * Updated pluginfinity hook latency, 2026-10-09
 * Updated vitest-agent
 * Updated vitest-agent agent plugin (Claude Code and Copilot)
+* Updated Retire the Sidecar; a Module Hook Attributes Subagent Runs
+* Updated docs (website/)
 
 ## 2026-12-02
 

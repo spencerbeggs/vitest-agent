@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-03T23:37:07Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 572e9bcca68f5cf4
+    body: 07c5a2761c986c67
 ---
 
 # @vitest-agent/sdk
@@ -208,8 +208,12 @@ by concern:
   URLs). Workspace-key normalization is `@effected/xdg`'s
   `AppDirs.segment`, called in the engine.
 - **Command and config detection** — `match-vitest-command.ts`
-  (`isVitestInvocation`, the five Vitest invocation shapes a command may
-  start with, and `detectVitestScripts`, which finds the `package.json`
+  (`isVitestInvocation`, which matches a command that starts with Vitest
+  in one of six shapes: bare `vitest`; `npx` / `pnpx` / `bunx vitest`;
+  `npm` / `pnpm` / `yarn` / `bun` `exec` / `dlx` / `x vitest`; a local bin
+  run by name, `pnpm vitest` / `yarn vitest` / `bun vitest` (not `npm
+  vitest`, which npm does not support); `node node_modules/.bin/vitest`; and
+  a package-manager run of a script that runs Vitest. It also has `detectVitestScripts`, which finds the `package.json`
   scripts that run Vitest with one hop of script indirection; the agent
   plugin's `attribute-run` hook calls both. The command rewrite itself,
   formerly `buildEnvPrefix` / `rewriteBashCommand` here, moved into that

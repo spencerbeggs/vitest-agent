@@ -36,10 +36,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-03T23:37:07Z
 x-okfit-integrity:
   generated:
-    body: cabcdeb17829c596
+    body: 08659a9be686a85d
 ---
 
 # Agent plugin hook environment contract
@@ -114,12 +114,12 @@ pluginfinity's session values directly. No hook reads it.
 
 On Claude Code the model's Bash shell already carries the session ids, so
 a Vitest run the main agent starts is attributed with no rewrite. The
-PreToolUse `attribute-run` module hook adds per-command
-`VITEST_AGENT_CONVERSATION_ID`, `VITEST_AGENT_AGENT_ID` and
+PreToolUse `attribute-run` module hook, shipped to Claude Code only, adds
+per-command `VITEST_AGENT_CONVERSATION_ID`, `VITEST_AGENT_AGENT_ID` and
 `VITEST_AGENT_PARENT_AGENT_ID` assignments in front of each Vitest command
-in two cases: a tracked subagent (matched through the state file below),
-and the main agent on a host whose shell does not see the session values
-(Copilot)[^attribute-run-ts]. A consumer may rely on an assignment the user
+a tracked subagent runs (matched through the state file
+below)[^attribute-run-ts]. The Copilot build does not ship the hook, so no
+Copilot Bash command is rewritten. A consumer may rely on an assignment the user
 wrote being left alone: a command that already names a `VITEST_AGENT_*`
 variable is not rewritten. A run with no `VITEST_AGENT_AGENT_ID` in its
 environment is attributed by the reporter to the main agent of the host

@@ -1,7 +1,7 @@
 ---
 type: Decision
-title: Retire the Sidecar; a Module Hook Attributes Subagent and Copilot Runs
-description: "The @vitest-agent/sidecar package, its four per-platform SEA children, the sdk ./dispatch entry and the CLI's agent inject-env / agent sidecar-path are deleted; a pluginfinity TypeScript module hook built on @effected/shell and @effected/env puts the agent ids in front of a Vitest command only for a tracked subagent and for the main agent on Copilot, and the reporter falls back to the main agent of the host session."
+title: Retire the Sidecar; a Module Hook Attributes Subagent Runs
+description: "The @vitest-agent/sidecar package, its four per-platform SEA children, the sdk ./dispatch entry and the CLI's agent inject-env / agent sidecar-path are deleted; a pluginfinity TypeScript module hook built on @effected/shell and @effected/env puts the agent ids in front of a Vitest command only for a tracked subagent and ships to Claude Code only, and the reporter falls back to the main agent of the host session."
 status: draft
 x-okfit-supersedes: 42-three-layer-sidecar-performance-fix.md
 tags:
@@ -11,7 +11,7 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-03T23:37:07Z
 sources:
   - id: attribute-run-hook
     resource: ../../plugin/hooks/pre-tool-use/attribute-run.ts
@@ -41,10 +41,10 @@ sources:
     resource: https://github.com/spencerbeggs/vitest-agent/issues/815
 x-okfit-integrity:
   generated:
-    body: b6c7d4bbcb88f9c9
+    body: 94c7dad839b9d332
 ---
 
-# Retire the Sidecar; a Module Hook Attributes Subagent and Copilot Runs
+# Retire the Sidecar; a Module Hook Attributes Subagent Runs
 
 ## Context
 
@@ -94,20 +94,27 @@ Attribution now works in three places:
    `plugin/hooks/pre-tool-use/attribute-run.ts` is TypeScript bundled to
    `attribute-run.mjs` and run with `node` (about 50 ms). On Claude Code its
    entry carries the `Bash(*test*)` `if` rule, so the host starts it only for
-   a command with `test` in it; Copilot has no `if` and starts it for every
-   Bash call[^pluginfinity-config]. It acts in two cases[^attribute-run-hook]:
+   a command with `test` in it. The hook ships to Claude Code only: the
+   Copilot build leaves it out, because Copilot has no `if` (the hook would
+   start `node` on every Bash call) and a Copilot session registers no
+   agent, so there are no ids to prefix[^pluginfinity-config]. The source
+   handles two cases[^attribute-run-hook]:
    - for a **tracked subagent**: the payload's `agent_id` equals the
      `hostAgentId` that `subagent/start-tdd.sh` writes into the subagent's
      state file[^start-tdd-sh]. The hook prefixes the subagent's own agent id
      and the main agent as its parent.
    - for the **main agent on a host whose shell does not see the plugin's
      session values** (Copilot). The hook prefixes the main agent's ids.
+     This branch stays in the source but does not ship, since no build
+     that needs it includes the hook.
 
    The main agent on Claude Code gets no rewrite. The rewrite itself lives in
    `plugin/hooks/lib/vitest-agent/attribute-command.ts`[^attribute-command]:
    it segments the command with `@effected/shell` and puts the assignments,
    each quoted with `@effected/env`'s `ShellExports.quote`, in front of every
-   simple command that runs Vitest. A run that is not the first command
+   simple command that runs Vitest, as `isVitestInvocation` in
+   `@vitest-agent/sdk` recognizes it (which includes a local bin run by name:
+   `pnpm vitest`, `yarn vitest`, `bun vitest`). A run that is not the first command
    (`cd pkg && pnpm vitest run`) is found, and the assignments scope to that
    one process. The hook leaves a command alone when it does not parse
    cleanly, when it already carries a `VITEST_AGENT_*` assignment, when it
@@ -133,9 +140,9 @@ calls the CLI sidecar.
   subagent from the main agent would have let the sidecar do work at last,
   but the ongoing cost stays: five published packages, four
   cross-compiled binaries per release, and a pure `./dispatch` core held
-  apart from the Effect runtime, all for a path that now runs only for
-  subagents and Copilot. A bundled `node` module hook is fast enough at
-  about 50 ms, and it is gated on Claude Code.
+  apart from the Effect runtime, all for a path that now does work only
+  for a tracked subagent. A bundled `node` module hook is fast enough at
+  about 50 ms, and on Claude Code the `if` rule gates it.
 - **Attribute after the fact from a PostToolUse hook.** The idea: let a run
   land as the main agent or `system`, then re-attribute the row once the
   Bash call returns. Rejected because it cannot handle a background run
@@ -166,13 +173,13 @@ calls the CLI sidecar.
   subagent's run there falls back to the session's main agent through the
   reporter's lookup. This gap is deliberate: the rule saves a `node` start
   on every other Bash call.
-- The Copilot branch is latent today. Copilot's SessionStart registers no
-  agent, so the conversation and main-agent ids stay unset there and the
-  hook does nothing. For the same reason the reporter's host-session lookup
-  finds no main agent, and the run is `system`; see [Limitation: Copilot
-  sessions carry no agent
+- Copilot gets no attribution from this change. The Copilot build does not
+  ship the hook, and Copilot's SessionStart registers no agent, so the
+  reporter's host-session lookup finds no main agent either and the run is
+  `system`; see [Limitation: Copilot sessions carry no agent
   attribution](../limitations/copilot-sessions-carry-no-agent-attribution.md).
-  Both paths start working once Copilot registers a main agent.
+  Once Copilot registers a main agent, shipping the hook there is a config
+  change: its Copilot branch is already in the source.
 - The hook calls no CLI, so `va_cli` resolution is off the per-Bash path.
 - A run in a shell that has neither the plugin's session values nor a host
   session variable, such as CI or a person at a terminal, is still `system`.

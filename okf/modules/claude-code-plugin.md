@@ -65,10 +65,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-03T23:37:07Z
 x-okfit-integrity:
   generated:
-    body: c659374fc6aa020b
+    body: bdca5ee1fa31aa0c
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -490,9 +490,12 @@ attribution](../limitations/copilot-sessions-carry-no-agent-attribution.md).
 bundled to `attribute-run.mjs` and run with `node`, about 50 ms per
 start. It puts the active agent's ids in front of a Vitest command so the
 reporter attributes the run to the agent that started it ([Decision
-90](../decisions/90-bash-run-attribution.md)).[^attribute-run-ts] On Claude
-Code its `Bash(*test*)` rule means the host starts it only for a Bash
-command containing `test`; on Copilot it starts on every Bash call.
+90](../decisions/90-bash-run-attribution.md)).[^attribute-run-ts] It ships
+to Claude Code only, where its `Bash(*test*)` rule means the host starts it
+only for a Bash command containing `test`. The Copilot build leaves it out:
+Copilot has no `if`, so the hook would start `node` on every Bash call, and
+a Copilot session registers no agent, so there would be no ids to
+prefix.[^pluginfinity-config]
 
 - **Gate.** A command with no `vitest` and no `npm` / `pnpm` / `yarn` /
   `bun` answers `noop` before any file is read. So does a session whose
@@ -501,12 +504,12 @@ command containing `test`; on Copilot it starts on every Bash call.
 - **Who it acts for.** A tracked subagent: the payload's `agent_id` matches
   the `hostAgentId` in a state file `subagent/start-tdd.sh` wrote under
   `<plugin data>/active-subagents/<chat_id>/`, and the hook prefixes that
-  subagent's agent id with the main agent as its parent. On a host whose
-  shell does not see the session values (Copilot), it prefixes the main
-  agent's ids. The main agent on Claude Code, or an untracked subagent
-  there, gets no rewrite: its shell already carries the session's ids.
-  Copilot registers no agent today, so that branch is latent (see the
-  Limitation linked above).
+  subagent's agent id with the main agent as its parent. The main agent,
+  or an untracked subagent, gets no rewrite: its shell already carries the
+  session's ids. The source also prefixes the main agent's ids on a host
+  whose shell does not see the session values (Copilot), but that branch
+  does not ship until Copilot registers an agent (see the Limitation linked
+  above).
 - **The rewrite.** `attributeCommand` segments the command with
   `@effected/shell` and puts `VITEST_AGENT_CONVERSATION_ID`,
   `VITEST_AGENT_AGENT_ID` and, for a subagent,
