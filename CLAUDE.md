@@ -394,10 +394,11 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
   with `--project` (shorthand `-p`) and by kind with a tag expression
   (e.g. `--tags-filter "int"`).
 - **Test file layout**: tests live in `packages/*/__test__/*.test.ts`
-  (flat). A test file is discoverable only under a workspace package's
-  `src/` or `__test__/`, anchored at the package root; only `fixtures/`,
-  `snapshots/`, and `utils/` directly under `__test__/` are excluded
-  (issue #251). The rule is `classifyTestPath` in `@vitest-agent/sdk`'s
+  (flat). Each project's `include` in `vitest.config.ts` decides what is
+  collected; this repo's projects collect `__test__/` and exclude only
+  `fixtures/`, `snapshots/`, and `utils/` directly under it (issue #251).
+  The recommended layout, which the test-location hook advises on and
+  never enforces (#801), is `classifyTestPath` in `@vitest-agent/sdk`'s
   `utils/test-location.ts`. Test kind is an authored tag: a
   `*.e2e.test.ts` file carries `@module-tag e2e` in its top comment and a
   `*.int.test.ts` file `@module-tag int`; an untagged file is a unit test.

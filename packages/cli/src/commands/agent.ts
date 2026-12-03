@@ -41,12 +41,7 @@ import {
 	resolveHookPaths,
 	resolveProjectKeyFromCwdEffect,
 } from "@vitest-agent/engine";
-import {
-	VITEST_CONFIG_FILES,
-	classifyTestPath,
-	detectNonDefaultDiscoverStrategy,
-	findOwningWorkspace,
-} from "@vitest-agent/sdk";
+import { classifyTestPath, findOwningWorkspace } from "@vitest-agent/sdk";
 import { injectEnv } from "@vitest-agent/sdk/dispatch";
 import { resolveSidecarBinaryPath } from "@vitest-agent/sidecar";
 import { Clock, Console, Effect, Option } from "effect";
@@ -264,32 +259,13 @@ function crossesNestedPackageBoundary(ownerPath: string, filePath: string): bool
 }
 
 /**
- * Reads the first Vitest/Vite config file found at `root`, returning its
- * source text, or `null` when none of sdk's `VITEST_CONFIG_FILES` (the names
- * Vitest 5 itself loads, in its order) exists
- * or the file that does exist cannot be read.
- *
- * A `null` result is deliberately indistinguishable between "no config file"
- * and "unreadable config file" — both mean the caller cannot rule out a
- * non-default `DiscoverStrategy` and must fail open (issue #230).
- * @internal
- */
-function readWorkspaceVitestConfigSource(root: string): string | null {
-	for (const candidate of VITEST_CONFIG_FILES) {
-		const candidatePath = join(root, candidate);
-		if (!existsSync(candidatePath)) continue;
-		try {
-			return readFileSync(candidatePath, "utf8");
-		} catch {
-			return null;
-		}
-	}
-	return null;
-}
-
-/**
  * The `check-test-path` verdict, or `null` when no verdict can be rendered and
  * the caller must fail open.
+ *
+ * The verdict is against the recommended layout only. Which files Vitest
+ * collects is decided by the project's own `include` globs, which this command
+ * never loads, so `invalid` means "outside the recommended layout", not
+ * "never collected" (issue #801).
  *
  * @internal
  */
@@ -298,15 +274,6 @@ function checkTestPath(path: string, from: string): ReturnType<typeof classifyTe
 
 	const root = findWorkspaceRootSync(from, nodeSyncOps);
 	if (root === null) return null;
-
-	// Loading the consumer's Vitest config to determine the discovery
-	// strategy actually in force is out of scope for this hook-hot-path
-	// command. Instead, scan the config source text lexically for markers of
-	// a non-default DiscoverStrategy and fail open when one is present, or
-	// when the config cannot be read at all — a confidently wrong deny is
-	// worse than no verdict (issue #230).
-	const configSource = readWorkspaceVitestConfigSource(root);
-	if (configSource === null || detectNonDefaultDiscoverStrategy(configSource)) return null;
 
 	// A workspace whose pnpm-workspace.yaml / package.json patterns cannot be
 	// read, parsed or compiled throws a typed error from the sync facade. This
@@ -340,7 +307,11 @@ export const checkTestPathSubcommand = Command.make("check-test-path", { path: t
 		if (classification === null) return yield* CliExit.set(1);
 		yield* CliFormat.printJson(classification, { indent: 0 });
 	}),
-).pipe(Command.withDescription("Classify a test file path as valid, excluded, or invalid for Vitest discovery"));
+).pipe(
+	Command.withDescription(
+		"Classify a test file path as valid, excluded, or invalid against the recommended test layout",
+	),
+);
 
 // agent group -----------------------------------------------------------------
 

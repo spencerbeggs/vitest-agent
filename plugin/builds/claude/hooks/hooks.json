@@ -132,7 +132,7 @@
 				]
 			},
 			{
-				"matcher": "Read|Write|Edit|MultiEdit",
+				"matcher": "Write",
 				"hooks": [
 					{
 						"type": "command",

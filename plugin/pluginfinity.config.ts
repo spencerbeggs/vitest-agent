@@ -78,7 +78,7 @@ const preToolUse = (claude: boolean): HookEntries => [
 	...mcpPreToolUse(claude),
 	{ script: "hooks/pre-tool-use/record.sh", timeout: 5 },
 	{ matcher: "Bash|Edit|Write|MultiEdit", script: "hooks/pre-tool-use/bash-tdd.sh", timeout: 5 },
-	{ matcher: "Read|Write|Edit|MultiEdit", script: "hooks/pre-tool-use/test-location.sh", timeout: 10 },
+	{ matcher: "Write", script: "hooks/pre-tool-use/test-location.sh", timeout: 10 },
 	...onlyIf(claude, BASH_IF.sidecar, { matcher: "Bash", script: "hooks/pre-tool-use/bash.sh", timeout: 5 }),
 ];
 

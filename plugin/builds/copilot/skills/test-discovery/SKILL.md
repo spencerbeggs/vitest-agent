@@ -3,75 +3,73 @@ name: test-discovery
 description: "Use when creating, moving or naming a test file, fixture or snapshot, or when a test is not collected. Applies to files matching: **/__test__/**/*, **/__fixtures__/**/*, **/__snapshots__/**/*"
 ---
 
-# Test Layout — `__test__/` Conventions
+# Where tests live, and why one is not collected
 
-Projects using this layout place tests in a `__test__/` directory that sits adjacent to `src/`. Coverage is calculated from that `src/` directory. A project's own `include` globs in the Vitest config decide what Vitest collects. This layout is the one those globs usually name.
+A project's `include` globs in the Vitest config decide which files Vitest collects. Nothing in this plugin decides it. This page gives the layout to use when the project has no convention of its own. It also gives the steps to find out why a test did not run.
 
-```text
-<project-root>/
-├── src/            source code — coverage is calculated from here
-└── __test__/       tests and test support files
-```
+**Follow the project's own layout when it has one.** Read the `include` and `exclude` of each entry under `test.projects` before you create or move a test file.
 
-Discovery recognises these two locations and no others. A `__test__/` directory anywhere else in the package tree — `lib/scripts/__test__/`, for example — is not a valid test location: Vitest will not collect it, and the tests inside it will never run. The walker also stops at a nested `package.json` boundary, so a sibling package's tests are never double-counted in a monorepo scan.
+## The recommended layout
 
-## `__test__/` Directory Structure
-
-Test files sit flat at the top level of `__test__/`; helper files go in reserved subdirectories organised by test kind.
+Put tests in a `__test__/` directory next to `src/`. Coverage is calculated from `src/`.
 
 ```text
-__test__/
-├── *.test.ts | *.unit.test.ts  unit test files
-├── fixtures/                   static files needed by unit tests
-├── snapshots/                  Vitest snapshot files for unit tests
-├── utils/                      shared helpers for unit tests
-├── integration/
-│   ├── *.int.test.ts           integration test files
-│   ├── fixtures/               static files needed by integration tests
-│   ├── snapshots/              Vitest snapshot files for integration tests
-│   └── utils/                  shared helpers for integration tests
-└── e2e/
-    ├── *.e2e.test.ts           e2e test files
-    ├── fixtures/               static files needed by e2e tests
-    ├── snapshots/              Vitest snapshot files for e2e tests
-    └── utils/                  shared helpers for e2e tests
+<package-root>/
+├── src/                 source code
+└── __test__/
+    ├── *.test.ts        test files
+    ├── fixtures/        static files the tests read
+    ├── snapshots/       Vitest snapshot files
+    └── utils/           shared helpers: mocks, extended expect, shared types
 ```
 
-## Subdirectory Rules
+A project that follows it looks like this:
 
-| Subdirectory | Coverage | Lint | Typecheck | Purpose |
-| --- | :---: | :---: | :---: | --- |
-| `fixtures/` | excluded | excluded | excluded | Static files consumed by tests (JSON, TOML, binary, etc.) |
-| `snapshots/` | excluded | excluded | excluded | Vitest snapshot output (managed automatically) |
-| `utils/` | excluded | required | required | Shared helpers — mocks, extended `expect`, shared types |
+```ts
+import { configDefaults } from "vitest/config";
 
-Fixtures and snapshots are fully excluded; place arbitrary static content there without concern for linting or types. Utils files must be valid TypeScript and pass the linter — treat them as first-class support code, just not counted toward coverage.
+{
+  extends: true,
+  test: {
+    name: "my-package",
+    include: ["packages/my-package/__test__/**/*.{test,spec}.{ts,tsx}"],
+    exclude: [...configDefaults.exclude, "packages/my-package/__test__/{fixtures,snapshots,utils}/**"],
+  },
+}
+```
 
-These three columns describe coverage, linting, and typechecking — not Vitest
-discovery, which is a separate mechanism. Discovery only ever collects
-`*.test.ts` files, so a helper in any of these directories is never collected
-wherever it sits. What discovery does exclude is a *test* file under a helper
-directory named directly beneath `__test__/` — `__test__/utils/a.test.ts` is
-not collected, while `__test__/integration/utils/a.test.ts` is an ordinary
-suite. That boundary is anchored at the test root deliberately: matching the
-helper name at any depth silently swallowed real suites (issue #251).
+- **Keep `fixtures/`, `snapshots/` and `utils/` directly under `__test__/`.** The `exclude` above names them there, so a test file inside one is not collected. A directory with the same name deeper down, such as `__test__/integration/utils/`, is an ordinary directory.
+- **Spread `configDefaults.exclude` into a custom `exclude`.** A custom `exclude` replaces Vitest's default, which is what keeps `node_modules` out.
+- **Exclude `fixtures/` and `snapshots/` from coverage, linting and typechecking.** Lint and typecheck `utils/`, but leave it out of coverage.
+- **Prefer `__test__/fixtures/` to a `__fixtures__/` directory inside `src/`.** Scattered fixture directories are hard to find.
 
-## Escape Hatch — `__fixtures__` and `__snapshots__` Anywhere
+## Naming and tagging
 
-Directories named `__fixtures__` or `__snapshots__` (double-underscore wrapping) are recognised and excluded from coverage, linting, and typechecking wherever they appear inside a project — not just under `__test__/`. This can be useful when a fixture needs to live close to the source file it supports.
+A test's kind is a tag you write. No file name sets it.
 
-Prefer the prescribed locations (`__test__/fixtures/`, `__test__/integration/fixtures/`, etc.) over this escape hatch. Scattering `__fixtures__` directories through `src/` makes test support files harder to find and the project harder to navigate.
-
-## Test File Classification
-
-The scanner classifies files by suffix; first match wins:
-
-| Suffix | Kind | Lives in |
+| Kind | File name | Tag |
 | --- | --- | --- |
-| `*.e2e.test.ts` | e2e | `__test__/e2e/` |
-| `*.int.test.ts` | int | `__test__/integration/` |
-| `*.test.ts` or `*.unit.test.ts` | unit | `__test__/` (top level) |
+| unit | `*.test.ts` | none |
+| integration | `*.int.test.ts` | `@module-tag int` in the file's top comment |
+| end-to-end | `*.e2e.test.ts` | `@module-tag e2e` in the file's top comment |
 
-## The location check knows only the default layout
+- **Tag a file when its tests need a different timeout or retry count, or when you want to run that kind alone.** The tag definitions in `test.tags` carry the timeout and the retry count. `AgentPlugin.TAGS` is a ready set of `unit`, `int` and `e2e`.
+- **Tag every test that spawns a process `e2e`.** Without the tag it gets Vitest's 5 second timeout.
+- **The suffix is a convention for readers.** Renaming a file to `*.e2e.test.ts` changes nothing until the tag is in its top comment.
+- **Run one kind with a tag filter:** `vitest --tags-filter "e2e or int"`.
 
-A hook checks the location of each test file you create against the default layout above, and it stays silent for a project whose Vitest config sets a custom `discoverStrategy` or adds a project with `addProject`. If it denies a path that your project's config does collect, set `VITEST_AGENT_TEST_LOCATION_HOOK=off` in the environment (`0` and `false` also work), which turns the check off.
+## When to add a project
+
+Add a project when a set of tests needs its own environment, setup files, pool settings or `include` root. One project per workspace package is the usual split. Do not add a project only to separate unit tests from end-to-end tests: a tag does that.
+
+## When a test is not collected
+
+1. Run `vitest list <path-to-file>`. A file that a project collects is printed with its project name.
+2. If nothing is printed, compare the path with each project's `include`. A relative glob resolves from the root config's directory.
+3. Check each project's `exclude`. A file under an excluded helper directory is skipped.
+4. Check the file name against the glob's suffix: `a.tests.ts` does not match `*.test.ts`.
+5. Fix the path or the glob, then run `vitest list` again.
+
+## The location note
+
+No hook checks where you create a test file. Run `vitest list` to check that a project collects a new file.

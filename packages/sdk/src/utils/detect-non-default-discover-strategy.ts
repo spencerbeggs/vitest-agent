@@ -53,6 +53,10 @@ const IMPLEMENTS_STRATEGY_RE = /\bimplements\s+DiscoverStrategy\b/;
  * comment-stripping pass. That is intentional — this function only ever
  * decides whether to fail open, so a false positive is harmless while a
  * false negative would produce a confidently wrong deny.
+ *
+ * @deprecated `DiscoverStrategy` and `AgentPlugin.discover()` were removed in
+ * `@vitest-agent/plugin` 7, so no config carries these markers and nothing in
+ * the family calls this. It will be removed in the next major.
  * @public
  */
 export function detectNonDefaultDiscoverStrategy(source: string): boolean {

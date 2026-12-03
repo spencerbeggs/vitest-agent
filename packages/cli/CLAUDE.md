@@ -110,7 +110,9 @@ never `process.stdout` / `process.stderr` writes.
 - [`okf/decisions/72-adopt-the-effected-front-end-kit.md`](../../okf/decisions/72-adopt-the-effected-front-end-kit.md)
   — why `main.ts` runs on `@effected/cli-kit`'s `CliRuntime.main`.
 - [`okf/decisions/61-fail-open-on-non-default-discovery-via-lexical-config-detection.md`](../../okf/decisions/61-fail-open-on-non-default-discovery-via-lexical-config-detection.md)
-  — why `check-test-path` exits 1 with no verdict rather than denying.
+  — history: `check-test-path` once failed open on discovery markers in the
+  config. Since #801 it never reads the config, its verdict is against the
+  recommended layout only, and the hook that calls it only advises.
 - [`okf/limitations/spawn-sync-e2e-gap.md`](../../okf/limitations/spawn-sync-e2e-gap.md)
   — the `agent record session-start/turn/session-end` path has no spawned
   e2e.

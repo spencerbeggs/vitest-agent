@@ -1,11 +1,11 @@
 #!/usr/bin/env bats
-# test-location.bats — the invalid-test-location PreToolUse hook
+# test-location.bats — the test-location advice PreToolUse hook
 # (hooks/pre-tool-use/test-location.sh), on both targets.
 #
-# The hook must be silent for anything that is not a discoverable test file,
-# must deny only the creation of a new test at an invalid path, and must fail
-# open on every error path. The fail-open cases are the load-bearing ones: a
-# detector that cannot reason must never block work.
+# The hook must be silent for anything that is not the creation of a new test
+# file, must never deny (issue #801: a project's own include globs decide what
+# is collected, and the hook does not read them), and must fail open on every
+# error path.
 
 load common
 
@@ -52,48 +52,41 @@ _run() {
 	done
 }
 
-@test "denies creating a new test at an invalid location, naming the layout and the opt-out" {
+@test "advises, never denies, when a new test is created outside the recommended layout" {
 	_stub "$INVALID"
-	for t in "${VA_TARGETS[@]}"; do
-		_run "$t" Write '{"file_path":"/repo/lib/scripts/__test__/a.test.ts","content":""}'
-		[ "$(va_decision "$t")" = deny ]
-		[[ "$(va_reason "$t")" == *"default discovery layout"* ]]
-		[[ "$(va_reason "$t")" == *"VITEST_AGENT_TEST_LOCATION_HOOK=off"* ]]
-		[[ "$(va_reason "$t")" == *"/repo/__test__/a.test.ts"* ]]
-	done
+	_run claude Write '{"file_path":"/repo/lib/scripts/__test__/a.test.ts","content":""}'
+	[ "$(va_decision claude)" = none ]
+	[[ "$(va_context claude)" == "<test_location_note>"*"</test_location_note>" ]]
+	[[ "$(va_context claude)" == *"recommended test layout"* ]]
+	[[ "$(va_context claude)" == *"You may continue"* ]]
+	[[ "$(va_context claude)" == *"vitest list /repo/lib/scripts/__test__/a.test.ts"* ]]
+	[[ "$(va_context claude)" == *"/repo/__test__/a.test.ts"* ]]
+	# The note does not claim to know what Vitest collects.
+	[[ "$(va_context claude)" != *"never"* ]]
 }
 
-@test "advises rather than denies for an existing misplaced test (context on Claude Code; Copilot has no PreToolUse context)" {
-	local existing
+@test "is silent on Copilot, which shows no PreToolUse context, without asking the CLI" {
+	_stub "$INVALID"
+	_run copilot Write '{"path":"/repo/lib/scripts/__test__/b.test.ts","file_text":""}'
+	assert_hook_noop
+	[ "$(va_argv_count)" -eq 0 ]
+}
+
+@test "is silent for an existing test and for every tool but Write, without asking the CLI" {
+	local existing tool
 	existing="$(va_project)/lib/a.test.ts"
 	mkdir -p "$(dirname "$existing")"
 	touch "$existing"
 	_stub "$INVALID"
-	for tool in Write Edit MultiEdit Read; do
-		_run claude "$tool" "$(jq -nc --arg p "$existing" '{file_path: $p}')"
-		[ "$(va_decision claude)" = none ]
-		[[ "$(va_context claude)" == *"default discovery layout"* ]]
-		[[ "$(va_context claude)" == "<test_location_note>"*"</test_location_note>" ]]
-		va_argv_reset
-		_run copilot "$tool" "$(jq -nc --arg p "$existing" '{file_path: $p}')"
-		assert_hook_noop
-		# The advice cannot be shown there, so the CLI is not asked.
-		[ "$(va_argv_count)" -eq 0 ]
-	done
-}
-
-@test "advises on Read of a misplaced test that does not exist on disk" {
-	_stub "$INVALID"
-	_run claude Read '{"file_path":"/repo/lib/missing.test.ts"}'
-	[ "$(va_decision claude)" = none ]
-	[[ "$(va_context claude)" == *"never runs"* ]]
-}
-
-@test "reads Copilot's own tool_input key for the path" {
-	_stub "$INVALID"
 	for t in "${VA_TARGETS[@]}"; do
-		_run "$t" Write '{"path":"/repo/lib/scripts/__test__/b.test.ts","file_text":""}'
-		[ "$(va_decision "$t")" = deny ]
+		va_argv_reset
+		_run "$t" Write "$(jq -nc --arg p "$existing" '{file_path: $p}')"
+		assert_hook_noop
+		for tool in Edit MultiEdit Read; do
+			_run "$t" "$tool" '{"file_path":"/repo/lib/missing.test.ts"}'
+			assert_hook_noop
+		done
+		[ "$(va_argv_count)" -eq 0 ]
 	done
 }
 
@@ -147,8 +140,7 @@ _run() {
 
 @test "does not opt out for an unrecognized VITEST_AGENT_TEST_LOCATION_HOOK value" {
 	_stub "$INVALID"
-	for t in "${VA_TARGETS[@]}"; do
-		_run "$t" Write '{"file_path":"/repo/lib/scripts/__test__/a.test.ts"}' VITEST_AGENT_TEST_LOCATION_HOOK=nope
-		[ "$(va_decision "$t")" = deny ]
-	done
+	_run claude Write '{"file_path":"/repo/lib/scripts/__test__/a.test.ts"}' VITEST_AGENT_TEST_LOCATION_HOOK=nope
+	[ "$(va_decision claude)" = none ]
+	[[ "$(va_context claude)" == *"recommended test layout"* ]]
 }
