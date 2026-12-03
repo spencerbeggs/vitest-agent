@@ -7,7 +7,7 @@ resource: ../..
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-01T04:19:38Z
+  at: 2026-12-03T05:56:47Z
 tags:
   - architecture
   - dx
@@ -16,7 +16,7 @@ tags:
   - deps
 x-okfit-integrity:
   generated:
-    body: 064cbff799607d25
+    body: cac8481cfda542a4
 ---
 
 # workspace
@@ -72,11 +72,17 @@ published packages write their runtime Effect and kit edges
 `packages/plugin/__test__/kit-closure-pins.test.ts` (see [Invariant: kit
 closure pins](../invariants/kit-closure-pins.md)).
 
-The workspace has no root `.pnpmfile.cjs`: the build toolchain runs on the
-same Effect 4.1 line as the runtime packages, and the lockfile resolves one
-`effect` version. The catalog plugin's overrides pin only the kit packages'
-own Effect edges, not the whole graph, so nothing forces that: a second
-`effect` version in the lockfile is a dependency bringing its own copy, and
+The workspace has no root `.pnpmfile.cjs`: the build toolchain
+(`@effected/plugin`) resolves the same `effect` version as the workspace's
+own packages, the one `catalog:effected` serves. The catalog plugin's
+overrides pin only the kit packages' own Effect edges, not the whole graph,
+so a dependency that brings its own `effect` keeps it. After a kit upgrade
+the lockfile therefore also holds the previous `effect` version, inside the
+closures of published dev tools still on the previous kit release (okfit's
+`@okfit/*`, pluginfinity, silk's `@savvy-web/*`, tsdoctor's `@tsdoctor/*`,
+`rolldown-pnpm-config`, `rspress-plugin-api-extractor`); that is expected,
+needs no override bridge, and clears as each tool republishes on the new
+kit. A second `effect` version reaching one of the workspace's own packages
 is drift to investigate.
 
 ## Layering
@@ -119,7 +125,8 @@ workspace link resolves to the package's source: each source
 `package.json`'s `exports` point at `src/*.ts` (for example
 `packages/sdk/package.json`'s `".": "./src/index.ts"`). That is why the
 workspace runs every pnpm-started process under tsx (above), and why each
-`tsconfig.json` extends `@effected/plugin/tsconfig/ecma.json`. A process
+`tsconfig.json` extends `@effected/plugin/tsconfig/ecma.json` (and, beside
+it, `@effected/plugin/tsconfig/effect.json`; see the typecheck below). A process
 pnpm did not start loads tsx itself: the carrier bins
 `packages/plugin/src/bin/vitest-agent.ts` and `vitest-agent-mcp.ts`
 register tsx through a dynamic import when they run from `.ts` source, and
@@ -144,6 +151,14 @@ package whose `effected.toml` sets `localPaths` declares that
 task's cache `inputs` include `effected.toml` (package and root) and
 `.changeset/**`, and exclude `__test__/**`, `CHANGELOG.md`, `CLAUDE.md`, and
 `CLAUDE.local.md`.
+
+The typecheck runs on the Effect language service: every
+`packages/*/package.json` defines `types:check` as
+`effect-tsgo tsc --noEmit`, and every `packages/*/tsconfig.json`, plus
+`playground/tsconfig.json`, extends both
+`@effected/plugin/tsconfig/ecma.json` and
+`@effected/plugin/tsconfig/effect.json`. An Effect rule at error severity
+fails the typecheck; a warning does not.
 
 ## Commands
 

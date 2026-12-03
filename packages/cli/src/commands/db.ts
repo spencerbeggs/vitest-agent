@@ -4,7 +4,7 @@ import { layer as sqliteClientLayer } from "@effect/sql-sqlite-node/SqliteClient
 import { Cancelled, CliExit, CliInteractive, Fmt } from "@effected/cli-kit";
 import { ConfigLive, DataStore, VitestAgentConfigFile, resolveDataPath } from "@vitest-agent/engine";
 import { RunRetentionPolicy, VitestAgentConfig } from "@vitest-agent/sdk";
-import { Console, Effect, FileSystem, Layer, Option, Schema } from "effect";
+import { Console, Effect, FileSystem, Layer, Option, Schema, String as Str } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { SqlClient } from "effect/sql/SqlClient";
 import { ProjectDataLive, ProjectDir } from "../layers/project-data.js";
@@ -187,7 +187,7 @@ const sqlArg = Argument.String("sql").pipe(
 
 const queryCommand = Command.make("query", { sql: sqlArg, format: queryFormatOption }, ({ sql, format }) =>
 	Effect.gen(function* () {
-		if (sql.trim().length === 0) {
+		if (!Str.hasNonWhitespace(sql)) {
 			yield* Console.error("db query: missing sql");
 			return yield* CliExit.set(2);
 		}

@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-03
+
+* Updated Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package
+* Updated The lockfile's effect@4.0.7 was a deliberate toolchain bridge, not drift
+* Updated workspace
+
 ## 2026-12-02
 
 * Updated A long-running vitest-agent MCP server keeps old modules after a relink or reinstall

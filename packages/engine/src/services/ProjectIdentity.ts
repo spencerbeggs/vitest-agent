@@ -1,7 +1,7 @@
 import { AppDirs } from "@effected/xdg";
 import type { ProjectIdentityError } from "@vitest-agent/sdk";
 import type { Effect } from "effect";
-import { Context, Result } from "effect";
+import { Context, Result, String as Str } from "effect";
 import { identityProjectKey, repositoryIdentityOf } from "../utils/repository-identity.js";
 
 /**
@@ -51,7 +51,7 @@ export interface ResolveProjectIdentityOptions {
 	readonly projectId?: string;
 }
 
-const isUseful = (value: string | undefined): value is string => value !== undefined && value.trim().length > 0;
+const isUseful = (value: string | undefined): value is string => value !== undefined && Str.hasNonWhitespace(value);
 
 /**
  * The project key a name maps to: `@effected/xdg`'s `AppDirs.segment`, the

@@ -6,7 +6,7 @@ import { AppDirs } from "@effected/xdg";
 import type { ProjectIdentityCandidate, ProjectIdentityError } from "@vitest-agent/sdk";
 import { ProjectIdentityNotResolvableError, ProjectIdentitySourceError, VitestAgentConfig } from "@vitest-agent/sdk";
 import type { Path } from "effect";
-import { Effect, FileSystem, Layer, Option, Result } from "effect";
+import { Effect, FileSystem, Layer, Option, Result, String as Str } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { VitestAgentConfigFile } from "../services/Config.js";
 import type { ProjectIdentityCandidates, ResolvedIdentity } from "../services/ProjectIdentity.js";
@@ -160,7 +160,7 @@ const collectCandidates = (
 		if (options.projectId !== undefined) candidates.explicit = options.projectId;
 		// A blank key is unset, as `resolveDataPath` and the resolver's own
 		// candidate filter treat it, so it falls through to the next source.
-		if (tomlConfig.projectKey !== undefined && tomlConfig.projectKey.trim() !== "") {
+		if (tomlConfig.projectKey !== undefined && Str.hasNonWhitespace(tomlConfig.projectKey)) {
 			// A configured key that maps to `.` or `..` would name a directory
 			// outside the data root. It is the operator's explicit choice, so it
 			// fails loudly rather than falling through to another source.
