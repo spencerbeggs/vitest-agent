@@ -1,6 +1,6 @@
 {
 	"name": "@vitest-agent/sidecar-win32-x64",
-	"version": "2.2.26",
+	"version": "2.2.27",
 	"private": true,
 	"description": "win32-x64 prebuilt binary for vitest-agent-sidecar.",
 	"repository": {
