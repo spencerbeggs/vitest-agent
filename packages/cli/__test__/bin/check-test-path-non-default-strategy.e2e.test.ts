@@ -5,6 +5,8 @@
  * actually in force is out of scope for a hook hot path — instead the CLI
  * scans the config file's source text for lexical markers and fails open
  * (exit 1, no stdout) when one is present, or when the config cannot be read.
+ *
+ * @module-tag e2e
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";

@@ -10,6 +10,8 @@
  * unit tests under packages/mcp/__test__/run-tests.test.ts (the schema
  * round trip and composer cover the wire-level contract; the actual
  * Vitest spawn is verified by manual smoke run).
+ *
+ * @module-tag int
  */
 
 import { DataStore } from "@vitest-agent/engine";

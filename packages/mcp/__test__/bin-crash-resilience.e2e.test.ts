@@ -20,6 +20,8 @@
  *   runs, so the process never serves and never opens `data.db`.
  * - `load:unhandledRejection`: `onRejection: "log"` logs it and the guard
  *   goes on to call `load()`, so the server serves normally.
+ *
+ * @module-tag e2e
  */
 
 import { existsSync, rmSync } from "node:fs";

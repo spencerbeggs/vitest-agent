@@ -6,6 +6,8 @@
  * `Command.run`. The carrier (`@vitest-agent/plugin`) calls the same
  * `main()` with its own `distribution`, which `--version` appends as
  * ` via <name> <version>`. Spawns the built output.
+ *
+ * @module-tag e2e
  */
 
 import { writeFileSync } from "node:fs";

@@ -1,5 +1,29 @@
 import { AgentPlugin } from "@vitest-agent/plugin";
-import { defineConfig } from "vitest/config";
+import type { TestProjectInlineConfiguration } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
+
+/** Test file names, as Vitest's own default spells them for TypeScript. */
+const TEST_FILES = "*.{test,spec}.{ts,tsx}";
+
+type ProjectTest = NonNullable<TestProjectInlineConfiguration["test"]>;
+
+/**
+ * One Vitest project for one workspace package: its tests live under
+ * `__test__/`, and `fixtures/`, `snapshots/` and `utils/` directly under it
+ * hold support files, some of them test files a fixture runs for itself.
+ *
+ * A custom `exclude` replaces Vitest's default, so the default is restated.
+ */
+const packageProject = (name: string, dir: string, test: ProjectTest = {}): TestProjectInlineConfiguration => ({
+	extends: true,
+	test: {
+		name,
+		environment: "node",
+		include: [`${dir}/__test__/**/${TEST_FILES}`],
+		exclude: [...configDefaults.exclude, `${dir}/__test__/{fixtures,snapshots,utils}/**`],
+		...test,
+	},
+});
 
 // Issue #626: the pure-tier packages share no module-level state across test
 // files, so they skip per-file worker isolation and reuse each fork's module
@@ -9,49 +33,54 @@ import { defineConfig } from "vitest/config";
 // cross-file leaks), and the others spawn processes or built bins.
 const noIsolation = { isolate: false } as const;
 
-export default async () => {
-	const { projects, tags } = await AgentPlugin.discover({
-		configure: {
-			"@vitest-agent/sdk": noIsolation,
-			"@vitest-agent/engine": noIsolation,
-			"@vitest-agent/ui": noIsolation,
-			"@vitest-agent/reporter": noIsolation,
-		},
-	});
-	return defineConfig({
-		plugins: [
-			AgentPlugin({
-				console: {
-					human: "stream",
-					agent: "agent",
-				},
-				coverageTargets: AgentPlugin.COVERAGE_LEVELS.basic.coverageTargets,
-			}),
-		],
-		test: {
-			...(projects ? { projects } : {}),
-			tags,
-			pool: "forks",
-			globalSetup: ["vitest.setup.ts"],
-			coverage: {
-				enabled: true,
-				provider: "v8",
-				excludeAfterRemap: true,
-				thresholds: AgentPlugin.COVERAGE_LEVELS.basic.thresholds,
-				exclude: [
-					"**/*.{test,spec}.ts",
-					"**/cli/src/bin.ts",
-					"**/cli/src/index.ts",
-					"**/cli/src/main.ts",
-					"**/reporter/src/index.ts",
-					"**/plugin/src/index.ts",
-					"**/cli/src/commands/**",
-					"**/cli/src/layers/**",
-					"**/engine/src/services/*.ts",
-					"**/engine/src/migrations/**",
-					"**/engine/src/layers/OutputPipelineLive.ts",
-				],
+const projects: TestProjectInlineConfiguration[] = [
+	packageProject("@vitest-agent/sdk", "packages/sdk", noIsolation),
+	packageProject("@vitest-agent/engine", "packages/engine", noIsolation),
+	packageProject("@vitest-agent/ui", "packages/ui", noIsolation),
+	packageProject("@vitest-agent/reporter", "packages/reporter", noIsolation),
+	packageProject("@vitest-agent/cli", "packages/cli"),
+	packageProject("@vitest-agent/mcp", "packages/mcp"),
+	packageProject("@vitest-agent/plugin", "packages/plugin"),
+	packageProject("@vitest-agent/sidecar", "packages/sidecar"),
+	// The playground keeps its tests beside the source they exercise.
+	packageProject("playground", "playground", { include: [`playground/src/**/${TEST_FILES}`] }),
+];
+
+export default defineConfig({
+	plugins: [
+		AgentPlugin({
+			console: {
+				human: "stream",
+				agent: "agent",
 			},
+			coverageTargets: AgentPlugin.COVERAGE_LEVELS.basic.coverageTargets,
+		}),
+	],
+	test: {
+		projects,
+		// A test carries a tag because its file says so: `@module-tag e2e` at the
+		// top of a `*.e2e.test.ts`, `@module-tag int` in a `*.int.test.ts`.
+		tags: [...AgentPlugin.TAGS],
+		pool: "forks",
+		globalSetup: ["vitest.setup.ts"],
+		coverage: {
+			enabled: true,
+			provider: "v8",
+			excludeAfterRemap: true,
+			thresholds: AgentPlugin.COVERAGE_LEVELS.basic.thresholds,
+			exclude: [
+				"**/*.{test,spec}.ts",
+				"**/cli/src/bin.ts",
+				"**/cli/src/index.ts",
+				"**/cli/src/main.ts",
+				"**/reporter/src/index.ts",
+				"**/plugin/src/index.ts",
+				"**/cli/src/commands/**",
+				"**/cli/src/layers/**",
+				"**/engine/src/services/*.ts",
+				"**/engine/src/migrations/**",
+				"**/engine/src/layers/OutputPipelineLive.ts",
+			],
 		},
-	});
-};
+	},
+});

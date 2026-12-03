@@ -8,6 +8,8 @@
  * `.e2e.test.ts`: runs a real nested Vitest instance in-process against a
  * tiny isolated fixture project — see `run-tests-console-leaks.e2e.test.ts`
  * for the same pattern.
+ *
+ * @module-tag e2e
  */
 
 import { mkdtempSync, rmSync } from "node:fs";

@@ -24,41 +24,27 @@ import type {
 	Transport,
 	VitestAgentReporterFactory,
 } from "@vitest-agent/sdk";
-import {
-	AgentConsoleMode,
-	CiConsoleMode,
-	CoverageLevel,
-	HumanConsoleMode,
-	SRC_DIR,
-	TEST_DIR,
-	isTestFileName,
-} from "@vitest-agent/sdk";
+import { AgentConsoleMode, CiConsoleMode, CoverageLevel, HumanConsoleMode } from "@vitest-agent/sdk";
 import { Effect, Layer, Option, Result } from "effect";
-import type { TestProjectInlineConfiguration, TestTagDefinition } from "vitest/config";
+import type { TestTagDefinition } from "vitest/config";
 import type { VitestPluginContext } from "vitest/node";
 import { ConfigValidationLive } from "./layers/ConfigValidationLive.js";
 import { AgentReporter } from "./reporter.js";
 import { ConfigValidation } from "./services/ConfigValidation.js";
-import { buildModuleInfo } from "./utils/build-module-info.js";
 import { publishConfigSuggestedActions, suggestedActionsFromValidation } from "./utils/config-suggested-actions.js";
 import { ConfigurationError } from "./utils/configuration-error.js";
-import type { DiscoverProjectsOptions, ProjectConfigureMap } from "./utils/discover-projects.js";
-import { discoverProjects } from "./utils/discover-projects.js";
-import type { DiscoverStrategy } from "./utils/discover-strategy.js";
-import { DefaultDiscoverStrategy } from "./utils/discover-strategy.js";
 import { ensureGithubActionsReporter } from "./utils/ensure-github-reporter.js";
-import type { InjectTagsResult } from "./utils/inject-tags.js";
-import { injectTags } from "./utils/inject-tags.js";
 import { isBenignViteSourceMapWarning } from "./utils/is-benign-vite-source-map-warning.js";
 import { assertFlatScope } from "./utils/report-writer.js";
 import { resolveCoverageDirIsolation } from "./utils/resolve-coverage-dir-isolation.js";
 import { PERSIST_ENV_VAR, resolvePersistence } from "./utils/resolve-persistence.js";
 import { resolveThresholds } from "./utils/resolve-thresholds.js";
 import { runScriptOptions, shellCommand } from "./utils/run-script-lock.js";
+import { runsInCi } from "./utils/runs-in-ci.js";
 import type { StrayOutputLogger } from "./utils/stray-output-capture.js";
 import { installStrayOutputCapture } from "./utils/stray-output-capture.js";
 import { stripConsoleReporters } from "./utils/strip-console-reporters.js";
-import { makeTagCacheKeyGenerator } from "./utils/tag-cache-key.js";
+import { tagPresets } from "./utils/tag-presets.js";
 import { readVitestVersion, vitestPeerVersionMismatchMessage } from "./utils/vitest-peer-version-mismatch-error.js";
 
 /**
@@ -89,17 +75,6 @@ export interface AgentPluginConstructorOptions extends AgentPluginOptions {
 	 * here. Throwing taps are caught and logged to stderr.
 	 */
 	onRunEvent?: (event: RunEvent) => void;
-	/**
-	 * Controls the Vite transform hook that prepends a tag prelude to each
-	 * classified test file, applying filename-derived tags at collection
-	 * time so every declaration form inherits them. Pass a DiscoverStrategy
-	 * instance to customize classification, or false to disable the
-	 * transform entirely.
-	 *
-	 * Defaults to a fresh DefaultDiscoverStrategy (unit / int / e2e by
-	 * filename suffix).
-	 */
-	discoverStrategy?: DiscoverStrategy | false;
 }
 
 /**
@@ -210,19 +185,6 @@ function ownsStdout(mode: ConsoleMode): boolean {
 const aggregatedReporterByVitest = new WeakSet<object>();
 
 /**
- * Per-project guard for the `fsModuleCache` cache-key generator. Vitest keeps
- * one generator set per project's resolved config (`ctx.defineCacheKeyGenerator`
- * registers against `ctx.project.config`), so the generator must be registered
- * once for every project, not once per Vitest instance: a project without it
- * gets no tag material in its cache key (issue #736). Keyed on the config
- * object, so a repeated `configureVitest` call for the same project does not
- * add a second copy.
- *
- * @internal
- */
-const cacheKeyGeneratorByProjectConfig = new WeakSet<object>();
-
-/**
  * Guards the coverage.reportsDirectory isolation decision (issue #194) to
  * run at most once per Vitest run — `configureVitest` fires once per
  * project, but `coverage.reportsDirectory` is root-level config shared by
@@ -249,15 +211,6 @@ const reportedConfigDiagnosticsByVitest = new WeakMap<object, Set<string>>();
 
 // Defined in `version.ts` so the bin shim can read it without the plugin graph.
 export { CURRENT_PLUGIN_VERSION } from "./version.js";
-
-// Both halves of the layout rule come from @vitest-agent/sdk's test-location
-// module rather than being re-spelled here: `isTestFileName` for the extension
-// set, SRC_DIR / TEST_DIR for the two recognized directories. This gate only
-// decides whether to inject the tag prelude into a module Vitest already
-// collected, so it is deliberately loose about anchoring — but it must not be a
-// second, drifting copy of the rule.
-const TEST_FILE_DIR_RE = new RegExp(`/(?:${SRC_DIR}|${TEST_DIR})/`);
-const isTestFile = (id: string): boolean => isTestFileName(id) && TEST_FILE_DIR_RE.test(id);
 
 /**
  * Minimal Vite `Logger` shape this plugin depends on. Only `warn` is
@@ -341,21 +294,6 @@ export function AgentPlugin(options: AgentPluginConstructorOptions = {}, _layer?
 			}
 		: (..._args: unknown[]) => {};
 
-	const discoverStrategyResolved =
-		options.discoverStrategy === false ? null : (options.discoverStrategy ?? new DefaultDiscoverStrategy());
-
-	// Single source of truth for the per-id tag decision. The `transform`
-	// hook rewrites a file only when this returns a tag list, and
-	// `configureVitest` folds the same list into Vitest 5's fsModuleCache
-	// key, so the cached prelude and the transform can never disagree.
-	const classifyForCache = (id: string): ReadonlyArray<string> | undefined => {
-		if (!discoverStrategyResolved) return undefined;
-		const cleanId = id.split("?")[0] ?? id;
-		if (!isTestFile(cleanId)) return undefined;
-		const tags = discoverStrategyResolved.classify({ module: buildModuleInfo(cleanId) });
-		return tags.length === 0 ? undefined : tags;
-	};
-
 	const pluginObj: {
 		name: "vitest-agent";
 		// Inline structural type (not a named export) so api-extractor's public
@@ -364,7 +302,6 @@ export function AgentPlugin(options: AgentPluginConstructorOptions = {}, _layer?
 		// installViteSourceMapWarningFilter.
 		configResolved: (resolvedConfig: { logger: { warn: (msg: string, options?: unknown) => void } }) => void;
 		configureVitest(ctx: VitestPluginContext): Promise<void>;
-		transform?: (code: string, id: string) => InjectTagsResult | null;
 	} = {
 		name: "vitest-agent",
 
@@ -396,21 +333,6 @@ export function AgentPlugin(options: AgentPluginConstructorOptions = {}, _layer?
 				// no-stack, no-issue-banner branch in the catch below.
 				if (typeof ctx.defineCacheKeyGenerator !== "function") {
 					throw new ConfigurationError(vitestPeerVersionMismatchMessage(readVitestVersion(vitest)));
-				}
-
-				// Vitest's fsModuleCache keys transformed modules on file
-				// content and environment config alone — it cannot see that the
-				// injected tag prelude comes from a filesystem scan. Fold the
-				// tag set into the key so a changed classification invalidates
-				// the cached prelude.
-				// Vitest keeps one generator set per project config, so every
-				// project registers its own. A context without a project config
-				// (never real Vitest) falls back to the Vitest instance.
-				const cacheKeyOwner = (project?.config ?? vitest) as object;
-				if (discoverStrategyResolved && !cacheKeyGeneratorByProjectConfig.has(cacheKeyOwner)) {
-					cacheKeyGeneratorByProjectConfig.add(cacheKeyOwner);
-					ctx.defineCacheKeyGenerator(makeTagCacheKeyGenerator(classifyForCache));
-					log("registered fsModuleCache tag cache-key generator | project:", project?.name ?? "(root)");
 				}
 
 				// Auto-detect the environment, then map to the executor slot.
@@ -722,14 +644,6 @@ export function AgentPlugin(options: AgentPluginConstructorOptions = {}, _layer?
 		},
 	};
 
-	if (discoverStrategyResolved) {
-		pluginObj.transform = (code, id) => {
-			const tags = classifyForCache(id);
-			if (tags === undefined) return null;
-			return injectTags(code, [...tags]);
-		};
-	}
-
 	return pluginObj;
 }
 
@@ -781,81 +695,9 @@ const buildPreset = (
 		coverageTargets: Object.freeze(PRESET_METRICS(targetsLevel)),
 	});
 
-// ── DiscoverBuilder ────────────────────────────────────────────────────────────
-
-/**
- * An entry added via {@link DiscoverBuilder.addProject}.
- * @public
- */
-export interface AddProjectInput {
-	readonly name: string;
-	readonly path: string;
-}
-
-/**
- * The resolved result of a {@link DiscoverBuilder} — a drop-in replacement for
- * the old `DiscoverProjectsResult` on the public surface.
- * @public
- */
-export interface DiscoverResult {
-	readonly projects: TestProjectInlineConfiguration[] | undefined;
-	readonly tags: TestTagDefinition[];
-}
-
-/**
- * Thenable builder returned by `AgentPlugin.discover`. Calling `.then()`
- * (or `await`-ing) materializes the discovery: workspace packages + added
- * entries are each run through the active strategy's `buildProject`, with
- * conflict detection on `name` or normalized path collisions.
- *
- * The builder is **immutable** — each `.addProject()` call returns a new
- * builder; the original is unchanged.
- *
- * @public
- */
-export interface DiscoverBuilder extends PromiseLike<DiscoverResult> {
-	addProject(input: AddProjectInput): DiscoverBuilder;
-}
-
-/**
- * Create a concrete {@link DiscoverBuilder} for the given strategy and
- * accumulated additional entries. Calling `.then()` triggers `discoverProjects`
- * with all accumulated options.
- *
- * Process-level cache rule (spec §3.3): caching fires only when no explicit
- * `strategy` is provided AND `additionalEntries` is empty. Any `.addProject()`
- * chain or explicit strategy bypasses the cache.
- *
- * Every option — including the `fs` / `syncOps` filesystem ports that
- * `AgentPlugin.discover` never sets — is forwarded unchanged to
- * `discoverProjects`, so tests can drive the builder over a virtual volume.
- * Exported for tests only; not part of the package barrel.
- *
- * @internal
- */
-export function makeDiscoverBuilder(options: DiscoverProjectsOptions): DiscoverBuilder {
-	return {
-		addProject(input: AddProjectInput): DiscoverBuilder {
-			// Immutable: return a fresh builder with the entry appended.
-			return makeDiscoverBuilder({
-				...options,
-				additionalEntries: [...(options.additionalEntries ?? []), { name: input.name, path: input.path }],
-			});
-		},
-
-		// biome-ignore lint/suspicious/noThenProperty: intentional PromiseLike thenable for DiscoverBuilder
-		then<TResult1 = DiscoverResult, TResult2 = never>(
-			onFulfilled?: ((value: DiscoverResult) => TResult1 | PromiseLike<TResult1>) | null | undefined,
-			onRejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null | undefined,
-		): Promise<TResult1 | TResult2> {
-			return discoverProjects(options).then(onFulfilled, onRejected) as Promise<TResult1 | TResult2>;
-		},
-	};
-}
-
 /**
  * Static namespace attached to the `AgentPlugin` factory function.
- * Exposes coverage-level preset maps, auto-update tolerance functions, and the `discover` thenable builder.
+ * Exposes coverage-level preset maps, auto-update tolerance functions, the tag presets and `runScript`.
  * @public
  */
 export namespace AgentPlugin {
@@ -910,71 +752,23 @@ export namespace AgentPlugin {
 	});
 
 	/**
-	 * Discover Vitest project configs and tag definitions from the workspace layout.
-	 * Returns a thenable {@link DiscoverBuilder} that supports `.addProject()` for
-	 * non-package folders that hold tests.
+	 * Tag definitions for the three usual kinds of test: `unit`, `int` (one
+	 * minute per test) and `e2e` (two minutes, and two retries in CI). Spread
+	 * them into `test.tags` beside the project's own tags.
 	 *
-	 * Awaiting (or calling `.then`) materializes the result. Each `.addProject()`
-	 * returns a new immutable builder; the original is unchanged.
-	 *
-	 * Process-level cache: only the no-arg, no-added-projects call path caches by
-	 * workspace root. Any `.addProject()` chain or explicit strategy bypasses it.
-	 *
-	 * ```ts
-	 * export default async () => {
-	 *   const { projects, tags } = await AgentPlugin.discover()
-	 *     .addProject({ name: "integration", path: "./test-only" });
-	 *   return defineConfig({
-	 *     plugins: [AgentPlugin()],
-	 *     test: { ...(projects ? { projects } : {}), tags },
-	 *   });
-	 * };
-	 * ```
-	 *
-	 * Per-project `test` overrides ride the options object's `configure` map,
-	 * keyed by project name and shallow-merged over the generated project's
-	 * `test` block (`name` is never replaced); an unknown key throws. The
-	 * typical use is per-package pool scheduling (issue #626):
+	 * Vitest applies a tag's options to every test that carries the tag, and
+	 * nothing here applies a tag for you. A test carries one because its file
+	 * says so: a `tags` option on the test or suite, or a `@module-tag` JSDoc
+	 * line at the top of the file for every test in it.
 	 *
 	 * ```ts
-	 * const { projects, tags } = await AgentPlugin.discover({
-	 *   configure: { "@acme/pure-lib": { isolate: false } },
+	 * defineConfig({
+	 *   plugins: [AgentPlugin()],
+	 *   test: { tags: [...AgentPlugin.TAGS, { name: "slow", timeout: 300_000 }] },
 	 * });
 	 * ```
-	 *
-	 * @param strategy - Optional strategy or options object
-	 *   `{ strategy?, cwd?, maxDepth?, configure? }`.
-	 *   Pass a {@link DiscoverStrategy} directly, or an options object to also
-	 *   specify a custom workspace root via `cwd`, deeper package traversal via
-	 *   `maxDepth`, and per-project `test` overrides via `configure`.
 	 */
-	export function discover(
-		strategy?:
-			| DiscoverStrategy
-			| { strategy?: DiscoverStrategy; cwd?: string; maxDepth?: number; configure?: ProjectConfigureMap },
-	): DiscoverBuilder {
-		if (strategy === undefined) {
-			return makeDiscoverBuilder({});
-		}
-		// Duck-type: a DiscoverStrategy has buildProject + tags + classify methods.
-		// An options object has at most strategy/cwd/maxDepth keys (no buildProject directly).
-		if (typeof (strategy as DiscoverStrategy).buildProject === "function") {
-			return makeDiscoverBuilder({ strategy: strategy as DiscoverStrategy });
-		}
-		// Options object form: { strategy?, cwd?, maxDepth?, configure? }
-		const opts = strategy as {
-			strategy?: DiscoverStrategy;
-			cwd?: string;
-			maxDepth?: number;
-			configure?: ProjectConfigureMap;
-		};
-		return makeDiscoverBuilder({
-			...(opts.strategy !== undefined ? { strategy: opts.strategy } : {}),
-			...(opts.cwd !== undefined ? { cwd: opts.cwd } : {}),
-			...(opts.maxDepth !== undefined ? { maxDepth: opts.maxDepth } : {}),
-			...(opts.configure !== undefined ? { configure: opts.configure } : {}),
-		});
-	}
+	export const TAGS: ReadonlyArray<Readonly<TestTagDefinition>> = tagPresets(runsInCi());
 
 	/**
 	 * Run a build step once, suppressing all output unless it fails. Designed

@@ -104,6 +104,7 @@ Hooks log through pluginfinity's log library to `${XDG_STATE_HOME:-~/.local/stat
 | `ci-caching` | both | Persisting Vitest's fs module cache in GitHub Actions |
 | `setup` | both | User-invoked: add `AgentPlugin` to the current project's `vitest.config.ts` |
 | `configure` | both | User-invoked: view the resolved `@vitest-agent/plugin` configuration (read-only); its reference page is the `AgentPlugin` option reference |
+| `eject` | both | User-invoked: migrate a config off the removed `AgentPlugin.discover()` to explicit projects and authored tags |
 
 Invoke a skill directly as `/vitest-agent:<skill>`: `/vitest-agent:tdd <goal>` launches a TDD session (Claude Code), `/vitest-agent:setup` wires the plugin into your Vitest config. (These were the `/tdd`, `/setup` and `/configure` commands before the pluginfinity migration.)
 

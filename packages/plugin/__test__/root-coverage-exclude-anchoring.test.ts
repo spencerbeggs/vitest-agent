@@ -8,7 +8,9 @@ const ROOT_CONFIG = join(HERE, "..", "..", "..", "vitest.config.ts");
 
 function readExcludeEntries(): string[] {
 	const source = readFileSync(ROOT_CONFIG, "utf8");
-	const start = source.indexOf("exclude: [");
+	// The projects carry an `exclude` of their own, so read the one inside `coverage`.
+	const coverage = source.indexOf("coverage: {");
+	const start = coverage === -1 ? -1 : source.indexOf("exclude: [", coverage);
 	if (start === -1) throw new Error("coverage.exclude array not found in vitest.config.ts");
 	const end = source.indexOf("]", start);
 	const body = source.slice(start + "exclude: [".length, end);

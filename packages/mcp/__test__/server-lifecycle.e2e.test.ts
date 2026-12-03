@@ -7,6 +7,8 @@
  * and is silent for a clean session, and stdin EOF ends the process with
  * exit 0 promptly (a client disconnect is the ordinary end of every session,
  * not a crash — without a custom teardown `runMain` would report 130).
+ *
+ * @module-tag e2e
  */
 
 import { rmSync, writeFileSync } from "node:fs";

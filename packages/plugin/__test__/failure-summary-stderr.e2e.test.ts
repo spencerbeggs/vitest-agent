@@ -3,6 +3,8 @@
  * with one failing test, console mode `agent` (the plugin owns stdout). The
  * failure detail must also reach stderr, as the last lines written, so
  * `vitest doctor` (which tails a trial run's stderr) can show it.
+ *
+ * @module-tag e2e
  */
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -39,7 +41,6 @@ describe("stderr failure summary (e2e)", () => {
 		process.stdout.write = (() => true) as typeof process.stdout.write;
 		try {
 			const plugin = AgentPlugin({
-				discoverStrategy: false,
 				persist: false,
 				console: { human: "agent", agent: "agent", ci: "ci-annotations" },
 			});

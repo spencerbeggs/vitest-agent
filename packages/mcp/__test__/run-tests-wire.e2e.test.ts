@@ -6,6 +6,8 @@
  * that encoder, so this is the guard that `RunTestsOk` (report, scope,
  * classifications, scopedNote, consoleLeaks) stays encodable — the failure
  * class that bit the tdd_goal / tdd_behavior envelopes.
+ *
+ * @module-tag e2e
  */
 
 import { mkdtempSync, rmSync } from "node:fs";

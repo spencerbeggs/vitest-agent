@@ -215,7 +215,7 @@ export const formatTrendLine = (trend: TrendSummary | null): string | null => {
 
 /**
  * The two cells of one project's row: the status glyph with the name, then
- * the counts, duration and (for a multi-tag project) the tag counts. The
+ * the counts, duration and the tag counts, when they tell tests apart. The
  * glyph is `✓` for a clean project and `✗` for one carrying failures or
  * timeouts.
  */
@@ -228,15 +228,22 @@ const projectCells = (project: ProjectSummary): readonly [string, string] => {
 	if (project.failCount > 0) countParts.push(`${project.failCount} failed`);
 	if (timeoutCount > 0) countParts.push(`${timeoutCount} timed out`);
 	const counts = failing ? countParts.join(", ") : `${project.passCount} passed`;
-	const tagSuffix = formatTagCountSuffix(project.tagCounts);
+	const tagSuffix = formatTagCountSuffix(project.tagCounts, total);
 	const base = `${counts} (${formatDisplayDuration(project.durationMs)})`;
 	return [`${glyph} ${project.name}`, tagSuffix.length === 0 ? base : `${base}  ${tagSuffix}`];
 };
 
-const formatTagCountSuffix = (tagCounts: Record<string, number> | undefined): string => {
+/**
+ * `tag:count` for each tag in a project, in name order. Empty when the counts
+ * say nothing: no tag at all, or one tag that every test carries. A lone tag
+ * on some of the tests is shown, because tags are authored per file and the
+ * untagged rest carry none.
+ */
+const formatTagCountSuffix = (tagCounts: Record<string, number> | undefined, total: number): string => {
 	if (tagCounts === undefined) return "";
 	const entries = Object.entries(tagCounts);
-	if (entries.length <= 1) return "";
+	if (entries.length === 0) return "";
+	if (entries.length === 1 && (entries[0]?.[1] ?? 0) >= total) return "";
 	const sorted = [...entries].sort(([a], [b]) => a.localeCompare(b));
 	return sorted.map(([tag, count]) => `${tag}:${count}`).join("  ");
 };

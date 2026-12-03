@@ -631,9 +631,6 @@ importers:
       '@effected/walker':
         specifier: catalog:effected:exact
         version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
-      '@effected/workspaces':
-        specifier: catalog:effected:exact
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@vitest-agent/cli':
         specifier: workspace:*
         version: link:../cli
@@ -652,13 +649,13 @@ importers:
       effect:
         specifier: catalog:effected:exact
         version: 4.2.0
-      magic-string:
-        specifier: ^1.4.5
-        version: 1.4.5
     devDependencies:
       '@effected/memfs':
         specifier: catalog:effected
         version: 0.31.0(effect@4.2.0)
+      '@effected/workspaces':
+        specifier: catalog:effected
+        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11

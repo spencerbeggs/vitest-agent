@@ -3,6 +3,8 @@
  * nothing on stdout,
  * and the `VITEST_REPORTER_LOG_FILE` sink keeps its tail because the handler
  * succeeds and the run ends normally (issue #675).
+ *
+ * @module-tag e2e
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

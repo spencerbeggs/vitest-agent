@@ -14,6 +14,8 @@
  * human audience with a terminal on stdin and stdout. An audience flag
  * recomputes it, so `--human` under `CLAUDECODE=1` on a pty reaches the
  * prompt (verified by hand; there is no pty driver in this suite).
+ *
+ * @module-tag e2e
  */
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

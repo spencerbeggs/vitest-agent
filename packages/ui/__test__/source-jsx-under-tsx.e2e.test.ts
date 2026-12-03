@@ -6,6 +6,8 @@
  * `@jsxRuntime automatic` pragma each Ink module carries, they compile to
  * `React.createElement` and the live view stops with "React is not defined",
  * which only a TTY run shows.
+ *
+ * @module-tag e2e
  */
 
 import { spawnSync } from "node:child_process";

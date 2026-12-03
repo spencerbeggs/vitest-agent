@@ -192,48 +192,6 @@ describe("RunTestsResult schema with no-match", () => {
 	});
 });
 
-// Behavior 2 (TDD): discoveryLastScannedAt reflects when discovery last scanned disk.
-describe("RunTestsResult discoveryLastScannedAt (issue #100)", () => {
-	const minimalReport = {
-		timestamp: "2026-05-15T00:00:00.000Z",
-		reason: "passed" as const,
-		summary: { total: 0, passed: 0, failed: 0, skipped: 0, duration: 0 },
-		failed: [],
-		unhandledErrors: [],
-		failedFiles: [],
-	};
-
-	it("should round-trip a string discoveryLastScannedAt on the ok variant", () => {
-		const payload: RunTestsResultType = {
-			kind: "ok",
-			projectRoot: "/repo",
-			scope: { project: null, files: [], tags: null, lastFailed: false },
-			report: minimalReport,
-			classifications: {},
-			discoveryLastScannedAt: "2026-07-01T04:00:00.000Z",
-		};
-		const encoded = Schema.encodeUnknownSync(RunTestsResult)(payload);
-		const decoded = Schema.decodeUnknownSync(RunTestsResult)(encoded);
-		expect(decoded.kind).toBe("ok");
-		if (decoded.kind !== "ok") return;
-		expect(decoded.discoveryLastScannedAt).toBe("2026-07-01T04:00:00.000Z");
-	});
-
-	it("should accept null discoveryLastScannedAt when discovery has not scanned yet", () => {
-		const decoded = Schema.decodeUnknownSync(RunTestsResult)({
-			kind: "ok",
-			projectRoot: "/repo",
-			scope: { project: null, files: [], tags: null, lastFailed: false },
-			report: minimalReport,
-			classifications: {},
-			discoveryLastScannedAt: null,
-		});
-		expect(decoded.kind).toBe("ok");
-		if (decoded.kind !== "ok") return;
-		expect(decoded.discoveryLastScannedAt).toBeNull();
-	});
-});
-
 describe("coerceErrors", () => {
 	it("extracts message from Error-like objects", () => {
 		const result = coerceErrors([new Error("boom")]);

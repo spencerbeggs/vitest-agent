@@ -1,3 +1,6 @@
+/**
+ * @module-tag int
+ */
 import { DataStore } from "@vitest-agent/engine";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";

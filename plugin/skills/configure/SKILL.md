@@ -19,9 +19,9 @@ at the project root. If none exists, stop and point the user at
 
 ## 2. Parse the `AgentPlugin({ ... })` call
 
-Read the `AgentPlugin()` call from the `plugins` array. Extract the eight
+Read the `AgentPlugin()` call from the `plugins` array. Extract the seven
 options: `console`, `coverageTargets`, `transport`, `report`, `persist`,
-`reporter`, `onRunEvent` and `discoverStrategy`. Any option not present in
+`reporter` and `onRunEvent`. Any option not present in
 the call is at its default. The defaults and accepted values are in
 [`AgentPlugin` options](references/configuration.md).
 
@@ -47,7 +47,6 @@ example:
 | persist          | true (default)                                               |
 | reporter         | (default: the built-in reporter)                             |
 | onRunEvent       | (default: none)                                              |
-| discoverStrategy | (default: DefaultDiscoverStrategy)                           |
 
 ## Vitest coverage (test.coverage)
 

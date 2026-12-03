@@ -56,6 +56,21 @@ describe("formatProjectsTable", () => {
 		expect(row).toContain("3/5 passed, 2 timed out");
 	});
 
+	it("shows a lone tag's count when only some of the project's tests carry it", () => {
+		const [, row] = formatProjectsTable([baseProject({ passCount: 10, tagCounts: { e2e: 4 } })]);
+		expect(row).toContain("e2e:4");
+	});
+
+	it("hides a lone tag that every test in the project carries", () => {
+		const [, row] = formatProjectsTable([baseProject({ passCount: 10, tagCounts: { unit: 10 } })]);
+		expect(row).not.toContain("unit:");
+	});
+
+	it("lists several tags in name order", () => {
+		const [, row] = formatProjectsTable([baseProject({ passCount: 10, tagCounts: { int: 2, e2e: 4 } })]);
+		expect(row).toContain("e2e:4  int:2");
+	});
+
 	it("aligns the counts column by display width, not UTF-16 length", () => {
 		const lines = formatProjectsTable([baseProject({ name: "日本語" }), baseProject({ name: "abcdef" })]);
 		const counted = lines.slice(1).map((line) => Fmt.width(line.slice(0, line.indexOf("3 passed"))));

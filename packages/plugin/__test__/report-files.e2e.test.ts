@@ -8,6 +8,8 @@
  * Runs in the fixture directory rather than a temp copy so
  * `@vitest-agent/plugin` resolves through the workspace's node_modules;
  * `.vitest/` is removed in `afterAll`.
+ *
+ * @module-tag e2e
  */
 
 import { execFileSync } from "node:child_process";

@@ -5,6 +5,8 @@
  * Vitest's Logger, and none of it reaches this process's stdout, the MCP
  * server's JSON-RPC channel: the nested Vitest's Logger streams are the
  * server's null sink, and the plugin's capture forwards there.
+ *
+ * @module-tag e2e
  */
 
 import { mkdtempSync, rmSync } from "node:fs";
