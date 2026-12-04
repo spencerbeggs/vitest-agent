@@ -2,7 +2,7 @@
 type: Runbook
 title: Upgrade a consumer from the 6.x family to 7.0
 description: "How a project on @vitest-agent/plugin 6 moves to 7: run the /vitest-agent:eject skill to replace AgentPlugin.discover() with explicit projects and authored tags, then one step per breaking change (coverage presets, opt-in coverage, native thresholds, the sidecar and sdk ./dispatch, the run_tests result), and the checks that show the upgrade worked."
-status: draft
+status: stable
 resource: ../../plugin/skills/eject/SKILL.md
 tags: [release, compat, dx, testing]
 generated:
@@ -27,6 +27,13 @@ sources:
 x-okfit-integrity:
   generated:
     body: f938e92f805c9e91
+  verified:
+    by: human:spencer
+    at: 2026-12-04T21:02:51Z
+    content: 9aecdb91ad576d83
+verified:
+  - by: human:spencer
+    at: 2026-12-04T21:02:51Z
 ---
 
 # Upgrade a consumer from the 6.x family to 7.0

@@ -22,13 +22,15 @@ verified:
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2026-11-29T22:13:54Z
+  - by: human:spencer
+    at: 2026-12-04T21:03:02Z
 x-okfit-integrity:
   generated:
     body: a07f8deb9d46614a
   verified:
     by: human:spencer
-    at: 2026-11-29T22:13:54Z
-    content: 32b99b8c13ba233a
+    at: 2026-12-04T21:03:02Z
+    content: b49cce00a0996db5
 ---
 
 # Sidecar CLI over mcp_tool Hooks

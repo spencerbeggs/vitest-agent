@@ -2,7 +2,7 @@
 type: Decision
 title: CI run records are imported into their own tables, as an experiment
 description: "run.json names its origin and each report's projectKey. vitest-agent db import loads records written on another machine into imported_runs and imported_test_failures, apart from test_runs, because a record lists failures only. test_history reports them under ci. The surface is experimental in 7.0."
-status: draft
+status: stable
 tags: [architecture, ci, mcp, testing]
 generated:
   by: okfit/claude-code
@@ -47,6 +47,13 @@ sources:
 x-okfit-integrity:
   generated:
     body: 8fda9b1d70cbbc79
+  verified:
+    by: human:spencer
+    at: 2026-12-04T21:02:50Z
+    content: 930e9799d10243d2
+verified:
+  - by: human:spencer
+    at: 2026-12-04T21:02:50Z
 ---
 
 # CI run records are imported into their own tables, as an experiment

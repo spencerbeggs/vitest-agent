@@ -2,7 +2,7 @@
 type: Decision
 title: Coverage is an opt-in run, and a run without it is still recorded
 description: "A plain run records the tests and collects no coverage. vitest run --coverage, or run_tests with coverage: true, collects and records coverage too. Coverage off no longer skips the database: the persist option and VITEST_AGENT_PERSIST are the only switches, and run_tests does not inherit coverage.enabled from the project config."
-status: draft
+status: stable
 x-okfit-supersedes: ./38-coverage-policy-presets-configvalidation-full-and-ui-only-modes.md
 tags: [architecture, testing, mcp, dx]
 generated:
@@ -42,6 +42,13 @@ sources:
 x-okfit-integrity:
   generated:
     body: b43a256ca5c016cd
+  verified:
+    by: human:spencer
+    at: 2026-12-04T21:02:47Z
+    content: 148765411f9c8431
+verified:
+  - by: human:spencer
+    at: 2026-12-04T21:02:47Z
 ---
 
 # Coverage is an opt-in run, and a run without it is still recorded

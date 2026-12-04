@@ -2,7 +2,7 @@
 type: Decision
 title: A shell Vitest run and run_tests are both first class; only the TDD agent is gated
 description: "The agent plugin no longer tells an agent to run tests through the run_tests MCP tool. A shell vitest run and run_tests are both recorded and attributed to the session, and run_tests is offered for its structured result. Inside the tdd-task agent the flag denies and the run_tests reminder stay, because phase evidence depends on them."
-status: draft
+status: stable
 tags: [architecture, tdd, dx, mcp]
 generated:
   by: okfit/claude-code
@@ -35,6 +35,13 @@ sources:
 x-okfit-integrity:
   generated:
     body: 2835c6b0696060a7
+  verified:
+    by: human:spencer
+    at: 2026-12-04T21:02:48Z
+    content: 9c4fa3d7c2c5a266
+verified:
+  - by: human:spencer
+    at: 2026-12-04T21:02:48Z
 ---
 
 # A shell Vitest run and run_tests are both first class; only the TDD agent is gated

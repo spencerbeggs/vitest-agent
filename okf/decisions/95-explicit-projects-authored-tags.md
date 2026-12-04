@@ -2,7 +2,7 @@
 type: Decision
 title: A config lists its projects and a test file states its own tags
 description: "Plugin 7 removes AgentPlugin.discover(), DiscoverStrategy and the transform that tagged a test by its filename. A config writes test.projects and test.tags itself, AgentPlugin.TAGS exports the unit, int and e2e definitions, test kind is an authored @module-tag, the test-location hook advises and never denies, and the eject skill is the migration path."
-status: draft
+status: stable
 x-okfit-supersedes:
   - ./39-unified-discoverstrategy-discoverbuilder.md
   - ./61-fail-open-on-non-default-discovery-via-lexical-config-detection.md
@@ -45,6 +45,13 @@ sources:
 x-okfit-integrity:
   generated:
     body: 93120adde4e9c3a9
+  verified:
+    by: human:spencer
+    at: 2026-12-04T21:02:45Z
+    content: 86f312b17da28e5b
+verified:
+  - by: human:spencer
+    at: 2026-12-04T21:02:45Z
 ---
 
 # A config lists its projects and a test file states its own tags
