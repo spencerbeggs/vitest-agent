@@ -1,5 +1,91 @@
 # @vitest-agent/cli
 
+## 5.0.0
+
+### Breaking Changes
+
+#### `agent inject-env` and `agent sidecar-path` are removed
+
+- The two commands served the per-command environment rewrite, which the agent plugin now does itself in a bundled hook. `@vitest-agent/cli` no longer depends on `@vitest-agent/sidecar`, so installing the CLI or `@vitest-agent/plugin` installs no platform binary.
+
+- A hook or script that called `vitest-agent agent inject-env` has nothing to call. Update the agent plugin, whose `attribute-run` hook replaces it.
+
+- `vitest-agent agent sidecar-path` has no replacement: there is no binary to find. [#820][#820]
+
+### Features
+
+#### `vitest-agent coverage check`
+
+- Reads the newest recorded coverage and exits 1 when a total fell below the scope's baseline or a coverage target is missed. It runs no tests, so a CI job can run it as its own step and report coverage apart from the test result.
+
+```bash
+vitest run --coverage
+vitest-agent coverage check
+```
+
+| Flag | Effect |
+| :-- | :-- |
+| `--scope <key>` | Check one scope, such as `projects=app` or `tags=!e2e`. Default: the whole workspace |
+| `--tolerance strict\|standard\|lenient` | How far below the baseline a total may sit. Default `standard` |
+| `--allow-regression` | Report a regression without failing on it |
+| `--allow-missed-targets` | Report a missed target without failing on it |
+| `--format markdown\|json` | Output format |
+
+- The baseline lives in the project database. On a runner that starts with an empty database, the coverage run writes the first baseline from its own totals, so the check holds against itself and only the targets can fail it. Keep the database between runs to gate on a regression. A scope with no recorded coverage fails the check.
+
+#### `vitest-agent coverage rebaseline`
+
+- Sets a scope's baseline to its newest recorded totals. The baseline only moves up by itself, so run this after a deliberate drop, such as deleting well-tested code. It is for a person: it exits 4 in an agent context, as `db reset` does. [#826][#826]
+
+#### `vitest-agent db import` loads run records from CI
+
+- `db import <path...>` reads run records (`run.json`) written on another machine into the local database. A path is a record, or a directory searched at any depth for `run.json`, which is the layout `gh run download` leaves.
+
+```bash
+gh run download --name vitest-agent-run-record --dir ci-records
+vitest-agent db import ci-records
+```
+
+- Importing a record twice writes it once.
+
+- `--origin ci` or `--origin local` says where a record ran when the record does not, as with one written before plugin 7.
+
+- A path that cannot be imported is named on stderr and the command exits 1. The other paths are still imported.
+
+- `--format json` prints the counts.
+
+- Imported runs are kept apart from the project's own runs. Each project keeps its newest 200.
+
+- This command is experimental in 7.0. Its flags and the shape of what it stores may change in a minor release. [#829][#829]
+
+### Bug Fixes
+
+- `vitest-agent agent check-test-path` no longer reads the Vitest config. It used to exit 1 with no verdict when the config had no file or carried a `discoverStrategy` or `.addProject(` marker. It now renders a verdict in both cases. The verdict is against the recommended layout only: `invalid` means the path is outside `src/` and `__test__/`, not that Vitest never collects it. [#818][#818]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sidecar | dependency | removed | 2.2.28 | — |
+| @effected/cli-kit | dependency | updated | 0.35.0 | 0.36.0 |
+| @effected/env | dependency | updated | 0.13.0 | 0.14.0 |
+| @vitest-agent/engine | dependency | updated | 4.1.0 | 4.2.0 |
+| @vitest-agent/sdk | dependency | updated | 9.3.2 | 10.0.0 |
+
+[#820][#820]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#818]: https://github.com/spencerbeggs/vitest-agent/pull/818
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#826]: https://github.com/spencerbeggs/vitest-agent/pull/826
+
+[#829]: https://github.com/spencerbeggs/vitest-agent/pull/829
+
 ## 4.1.29
 
 ### Dependencies

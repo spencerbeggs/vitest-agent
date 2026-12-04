@@ -1,5 +1,51 @@
 # @vitest-agent/ui
 
+## 6.2.0
+
+### Features
+
+#### Reports state the coverage verdict
+
+- The agent output, the stream view, the GitHub Actions log group and the step summary now print coverage against `coverageTargets` as its own line, apart from the test counts. A missed target names each metric with its total and its target.
+
+- The line also appears under a failing run.
+
+- `Coverage: all metrics meet thresholds` prints only when the config sets a native threshold.
+
+- `synthesizeFromAgentReport` and `SynthesizedCoverage` carry the new `targets` and `filesBelowTarget` fields. [#821][#821]
+
+### Bug Fixes
+
+#### The filtered-coverage note no longer says thresholds were skipped
+
+- `formatScopedCoverageNote` returns `Coverage is from a filtered run (2 of 47 test files)`. The earlier text said coverage thresholds were skipped, which is no longer true: Vitest applies its native check to a filtered coverage run.
+
+- A report for a filtered run now lists the threshold violations and glob shortfalls it has, the same as a whole run. [#823][#823]
+
+* The per-project line of the run summary and the tag columns of the live `stream` view now show a lone tag's count when only some of the tests carry it, for example `e2e:4`. A single tag that every test carries is still hidden. Before, a workspace with one tag never showed it, which hid authored tags. [#814][#814]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 9.3.2 | 10.0.0 |
+| @effected/cli-kit | peerDependency | updated | ^0.35.0 | ^0.36.0 |
+| @effected/env | peerDependency | updated | ^0.13.0 | ^0.14.0 |
+
+[#820][#820]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#814]: https://github.com/spencerbeggs/vitest-agent/pull/814
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#823]: https://github.com/spencerbeggs/vitest-agent/pull/823
+
 ## 6.1.5
 
 ### Dependencies

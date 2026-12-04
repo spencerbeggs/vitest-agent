@@ -1,5 +1,201 @@
 # @vitest-agent/plugin
 
+## 7.0.0
+
+### Breaking Changes
+
+#### The coverage level presets are removed
+
+- `AgentPlugin.COVERAGE_LEVELS`, `AgentPlugin.COVERAGE_LEVELS_PER_FILE`, their standalone exports and the `CoverageLevelPreset` type are gone. So are the `CoverageLevel`, `CoverageLevelName`, `CoverageInput`, `resolveCoverageInput` and `validateCoverageConfig` re-exports. Write the numbers:
+
+```ts
+export default defineConfig({
+  plugins: [AgentPlugin({ coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 } })],
+  test: { coverage: { provider: "v8" } },
+});
+```
+
+- Replace `COVERAGE_LEVELS.<level>.coverageTargets` with the numbers you want as targets. The old levels were `basic` 50 for every metric, `standard` 70 with branches 65, `strict` 80 with branches 75, and `full` 90 with branches 85. A level's `coverageTargets` half held the numbers of the next level up.
+- Remove `coverage.thresholds: COVERAGE_LEVELS.<level>.thresholds` unless you want a run to fail on coverage. If you do, write the numbers there too. Vitest's `autoUpdate` can then raise them in your config file, which it could not do through a preset.
+- `AgentPlugin.COVERAGE_AUTOUPDATE` stays.
+
+#### A target with no threshold raises no warning
+
+- The `TARGET_WITHOUT_THRESHOLD` warning is removed. `coverageTargets` with no `coverage.thresholds` is the recommended setup. A target set below a threshold you did configure is still an error.
+
+#### Automatic configuration is removed
+
+- `AgentPlugin.discover()` and everything behind it are gone, along with the Vite transform that tagged each test file by its filename suffix. A Vitest config that still calls them no longer loads. Write `test.projects` and `test.tags` yourself.
+
+- Removed from the public API:
+
+- `AgentPlugin.discover()`, `DiscoverBuilder`, `DiscoverResult`, `AddProjectInput`
+
+- `discoverProjects`, `applyProjectOverrides`, `DiscoverProjectsOptions`, `DiscoverProjectsResult`, `ProjectConfigureMap`, `ProjectTestOverrides`
+
+- `DiscoverStrategy`, `DefaultDiscoverStrategy` and their option and input types
+
+- `classifyByDirectory`, `classifyByFilename`, `combineClassifiers`, `findTestFiles`
+
+- `Tag`, `TagOptions`, `InjectTagsResult`
+
+- the `WalkerSyncOps` type re-export
+
+- the `discoverStrategy` option of `AgentPlugin()`
+
+#### Tests are no longer tagged by filename
+
+- A test carries a tag only because its file says so: `@module-tag e2e` in a comment at the top of the file, or a `tags` option on a test or suite. An untagged `*.e2e.test.ts` now gets Vitest's default 5 s timeout and no retries.
+
+- **Migration:** write the projects and tags into your config, then tag each file that relied on its suffix. The agent plugin's `/vitest-agent:eject` skill does the rewrite for you.
+
+```ts
+import { AgentPlugin } from "@vitest-agent/plugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+	plugins: [AgentPlugin()],
+	test: {
+		tags: [...AgentPlugin.TAGS],
+	},
+});
+```
+
+#### The reporter no longer switches off native thresholds on a filtered run
+
+- A filtered coverage run used to have Vitest's `coverage.thresholds` check turned off for it, and turned back on for the next run. That code is removed. Vitest now applies its own check to every coverage run, so a filtered coverage run in a project that sets `coverage.thresholds` fails it.
+
+- Coverage is an opt-in run, so this reaches only a run started with `--coverage` and a filter. Collect coverage on an unfiltered run, or leave `coverage.thresholds` unset and rely on `coverageTargets`, which never fail a run.
+
+#### A run without coverage is recorded
+
+- A run with coverage off used to skip the database: no results, no history and no classifications were saved. It is now recorded like any other run, with no coverage rows. Coverage becomes an opt-in run:
+
+```ts
+export default defineConfig({
+  plugins: [AgentPlugin({ coverageTargets: { lines: 70, functions: 70, branches: 65, statements: 70 } })],
+  test: {
+    // No `enabled: true`. `vitest run --coverage` turns coverage on for one run.
+    coverage: { provider: "v8" },
+  },
+});
+```
+
+- Remove `coverage.enabled: true` from your config and add `--coverage` to the scripts that need coverage, such as `test:coverage` and `ci:coverage`. A config that keeps `enabled: true` still works and collects coverage on every shell run.
+- If you set `coverage.enabled: false` to keep a run out of the database, set `AgentPlugin({ persist: false })` or `VITEST_AGENT_PERSIST=0` instead. They are now the only switches.
+- The stored settings of a run name a coverage provider only when that run collected coverage, so the `configure` MCP tool's `coverageEnabled` is now true for coverage runs alone. [#819][#819]
+
+### Features
+
+#### Coverage against targets is its own verdict
+
+- A run now reports two results: the tests, and coverage against `coverageTargets`. Coverage below a target never fails the run, so a run with passing tests exits 0 and says which targets it missed:
+
+```text
+Coverage targets: missed (lines 62.5% of 70%). 3 files are below target. This does not fail the run.
+```
+
+- A filtered run reports `Coverage targets: not evaluated (filtered run).`, because its totals cover only the files that ran.
+- `Coverage: all metrics meet thresholds` now prints only when the config sets a native threshold. [#821][#821]
+
+#### `AgentPlugin.TAGS`
+
+- `AgentPlugin.TAGS` (also the named export `TAGS`) holds the definitions for the three usual kinds of test: `unit`, `int` (60 s timeout) and `e2e` (120 s timeout, 2 retries in CI). Spread it into `test.tags` beside your own tags. [#814][#814]
+
+#### Coverage is recorded per scope
+
+- A coverage run with a project or tag filter builds its own trend and baseline, apart from the whole workspace's. A run narrowed by a file filter, a test-name pattern or a watch rerun of some files prints its coverage and saves none of it. [#823][#823]
+
+#### The coverage baseline is no longer capped at the target
+
+- Each coverage run advances the baseline of its scope in the project database. The baseline is now the highest totals the scope has recorded. Before, it stopped at `coverageTargets`, so a drop from 95% to 75% under a 70% target left no trace. `vitest-agent coverage check` and the `test_coverage` tool judge a run against it.
+
+- No config file is rewritten. `AgentPlugin.COVERAGE_AUTOUPDATE` stays for projects that opt in to Vitest's native `coverage.thresholds.autoUpdate`. [#826][#826]
+
+#### `run.json` says where the run executed
+
+- The run record gains an optional `origin` object, so a record uploaded as a CI artifact describes itself once it leaves the runner.
+
+| Field | Holds |
+| :-- | :-- |
+| `kind` | `ci` or `local` |
+| `provider` | the CI system, for example `github-actions` |
+| `runId`, `attempt`, `job` | the CI run's coordinates |
+| `commit`, `ref` | the commit and the branch or tag the run tested |
+
+- A local run writes `{ "kind": "local" }`. The published `schemas/5.0/run.json` document declares the field. `@vitest-agent/sdk` exports the `RunOrigin` schema, and `ReporterRenderInput` carries `origin` for a custom reporter.
+
+#### Every project report names the project it is recorded under
+
+- A report in `run.json` gains `projectKey`: the Vitest project name, or `default` for an unnamed project. A single-project run leaves `project` out, so until now its record could not say which project it belonged to. `projectKey` is always written.
+
+- A CI job that sets `VITEST_AGENT_PERSIST=0` skips the database and still writes `.vitest/vitest-agent/run.json`, which is the file to upload. [#829][#829]
+
+#### A run is attributed by its host session when no agent is named
+
+- A Vitest run started from an agent's shell is now attributed to that session's main agent even when the shell carries no `VITEST_AGENT_AGENT_ID`. The reporter reads the host's own session variable, `CLAUDE_CODE_SESSION_ID` on Claude Code or `COPILOT_AGENT_SESSION_ID` on GitHub Copilot CLI, and looks up the agent registered for it.
+
+- `VITEST_AGENT_AGENT_ID` still wins when it is set.
+
+- A session with no registered agent, and a run outside an agent host, are recorded as `system`, as before.
+
+#### No platform binary is installed
+
+- `@vitest-agent/plugin` no longer brings `@vitest-agent/sidecar` and its per-platform binary into an install. [#820][#820]
+
+#### A run's scope is recorded, not inferred
+
+- Each run is recorded with its scope: the project filter and the tag expression, plus the filters a later run cannot repeat. A run with `--tags-filter "!slow"` is a named slice, and every such run has the same scope key in the database. A run with a file filter, a test name pattern, `--changed`, `--related`, `--shard` or `--last-failed`, and a watch rerun of some files, is marked not repeatable.
+
+- The reporter no longer compares how many test files started with how many exist. A run is narrowed only when a filter says so.
+
+- Coverage on a run that is not the whole suite is unchanged: native thresholds are skipped and the targets verdict is `not-evaluated`. [#822][#822]
+
+#### A run suggests the slow and flaky tags it has evidence for
+
+- After a run is recorded, the reporter checks the history of the run's projects. When a test looks slow or flaky and lacks the tag, or carries `slow` and no longer needs it, the run's suggested actions say so, with one example and its evidence. `run_tests` returns the same actions.
+
+- The suggestion appears only for a tag the project defines in `test.tags`. A project with no `slow` or `flaky` tag sees nothing new. No test file is edited. [#828][#828]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/workspaces | dependency | removed | catalog:effected:exact | — |
+| magic-string | dependency | removed | ^1.4.5 | — |
+| @effected/cli-kit | dependency | updated | 0.35.0 | 0.36.0 |
+| @effected/env | dependency | updated | 0.13.0 | 0.14.0 |
+| @vitest-agent/cli | dependency | updated | 4.1.29 | 5.0.0 |
+| @vitest-agent/engine | dependency | updated | 4.1.0 | 4.2.0 |
+| @vitest-agent/mcp | dependency | updated | 6.4.5 | 7.0.0 |
+| @vitest-agent/reporter | dependency | updated | 6.2.5 | 6.3.0 |
+| @vitest-agent/sdk | dependency | updated | 9.3.2 | 10.0.0 |
+| @effected/workspaces | devDependency | added | — | catalog:effected |
+
+[#820][#820]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#814]: https://github.com/spencerbeggs/vitest-agent/pull/814
+
+[#819]: https://github.com/spencerbeggs/vitest-agent/pull/819
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#822]: https://github.com/spencerbeggs/vitest-agent/pull/822
+
+[#823]: https://github.com/spencerbeggs/vitest-agent/pull/823
+
+[#826]: https://github.com/spencerbeggs/vitest-agent/pull/826
+
+[#828]: https://github.com/spencerbeggs/vitest-agent/pull/828
+
+[#829]: https://github.com/spencerbeggs/vitest-agent/pull/829
+
 ## 6.3.4
 
 ### Dependencies

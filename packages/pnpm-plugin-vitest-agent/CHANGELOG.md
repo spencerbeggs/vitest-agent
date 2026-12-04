@@ -1,5 +1,33 @@
 # @vitest-agent/pnpm-plugin-vitest-agent
 
+## 1.0.0
+
+### Breaking Changes
+
+#### `catalog:vitest-agent` no longer serves `@vitest-agent/sidecar`
+
+- The sidecar package is retired, so the catalog and its `:peers` twin drop the entry. A manifest that still names `@vitest-agent/sidecar` with `catalog:vitest-agent` fails to install.
+
+- Remove the dependency. Nothing replaces it: `@vitest-agent/plugin` no longer uses a platform binary. [#820][#820]
+
+### Maintenance
+
+#### Updates 7 catalog:vitest-agent versions
+
+- `@vitest-agent/cli` ^4.1.29 -> ^5.0.0 (peer ^5.0.0)
+- `@vitest-agent/engine` ^4.1.0 -> ^4.2.0 (peer ^4.2.0)
+- `@vitest-agent/mcp` ^6.4.5 -> ^7.0.0 (peer ^7.0.0)
+- `@vitest-agent/plugin` ^6.3.4 -> ^7.0.0 (peer ^7.0.0)
+- `@vitest-agent/reporter` ^6.2.5 -> ^6.3.0 (peer ^6.3.0)
+- `@vitest-agent/sdk` ^9.3.2 -> ^10.0.0 (peer ^10.0.0)
+- `@vitest-agent/ui` ^6.1.5 -> ^6.2.0 (peer ^6.2.0)
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) and [@spencerbeggs\[bot\]](<[@spencerbeggs[bot]](https://github.com/spencerbeggs%5Bbot%5D)>) for their contributions!
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
 ## 0.1.7
 
 ### Maintenance

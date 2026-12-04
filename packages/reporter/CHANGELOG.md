@@ -1,5 +1,59 @@
 # @vitest-agent/reporter
 
+## 6.3.0
+
+### Features
+
+#### Reports state the coverage verdict
+
+- The agent output, the stream view, the GitHub Actions log group and the step summary now print coverage against `coverageTargets` as its own line, apart from the test counts. A missed target names each metric with its total and its target.
+
+- The line also appears under a failing run.
+
+- `Coverage: all metrics meet thresholds` prints only when the config sets a native threshold.
+
+- `synthesizeFromAgentReport` and `SynthesizedCoverage` carry the new `targets` and `filesBelowTarget` fields. [#821][#821]
+
+#### `run.json` says where the run executed
+
+- The run record gains an optional `origin` object, so a record uploaded as a CI artifact describes itself once it leaves the runner.
+
+| Field | Holds |
+| :-- | :-- |
+| `kind` | `ci` or `local` |
+| `provider` | the CI system, for example `github-actions` |
+| `runId`, `attempt`, `job` | the CI run's coordinates |
+| `commit`, `ref` | the commit and the branch or tag the run tested |
+
+- A local run writes `{ "kind": "local" }`. The published `schemas/5.0/run.json` document declares the field. `@vitest-agent/sdk` exports the `RunOrigin` schema, and `ReporterRenderInput` carries `origin` for a custom reporter.
+
+#### Every project report names the project it is recorded under
+
+- A report in `run.json` gains `projectKey`: the Vitest project name, or `default` for an unnamed project. A single-project run leaves `project` out, so until now its record could not say which project it belonged to. `projectKey` is always written.
+
+- A CI job that sets `VITEST_AGENT_PERSIST=0` skips the database and still writes `.vitest/vitest-agent/run.json`, which is the file to upload. [#829][#829]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 9.3.2 | 10.0.0 |
+| @vitest-agent/ui | dependency | updated | 6.1.5 | 6.2.0 |
+| @effected/cli-kit | peerDependency | updated | ^0.35.0 | ^0.36.0 |
+| @effected/env | peerDependency | updated | ^0.13.0 | ^0.14.0 |
+
+[#820][#820]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#829]: https://github.com/spencerbeggs/vitest-agent/pull/829
+
 ## 6.2.5
 
 ### Dependencies

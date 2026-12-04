@@ -1,5 +1,138 @@
 # @vitest-agent/sdk
 
+## 10.0.0
+
+### Breaking Changes
+
+#### The `CoverageLevel` module is removed
+
+- `CoverageLevel`, `CoverageLevelName`, `CoverageInput`, `resolveCoverageInput` and `validateCoverageConfig` are gone. They existed for the plugin's coverage level presets, which are removed: coverage targets are plain objects of numbers.
+
+#### The `./dispatch` entry is removed
+
+- `@vitest-agent/sdk/dispatch` existed for the sidecar binary, which is retired. `dispatch`, `injectEnv`, `exitCodeForTag` and the `DispatchIo`, `DispatchResult` and `InjectEnvInput` types are gone with it.
+
+#### `buildEnvPrefix` and `rewriteBashCommand` are removed
+
+- The main entry no longer exports the two command-rewriting helpers. `isVitestInvocation` and `detectVitestScripts` stay.
+
+- To put environment assignments in front of a Vitest command, segment the command with a shell parser first: the removed helpers matched only a command that started with Vitest, so `cd pkg && vitest run` went unmatched.
+
+### Features
+
+#### `CoverageVerdict` judges coverage against targets
+
+- `coverageVerdict(report)` and `coverageVerdictOfState(state.coverage)` return a `CoverageVerdict`: `met`, `missed` with each metric below its target, or `not-evaluated` with the reason (`no-coverage`, `no-targets` or `scoped`). `formatCoverageVerdict` states it in one line, and `hasNativeThreshold` says whether the project also set a native gate. A custom reporter can use them to report coverage apart from the test result.
+
+#### The coverage event carries the targets
+
+- The `CoverageReady` run event and `RenderState.coverage` have three new optional fields, `targets`, `filesBelowTarget` and `gated`, so a renderer can judge coverage from the render state alone. [#821][#821]
+
+#### `isVitestInvocation` matches a local bin run by name
+
+- `pnpm vitest`, `yarn vitest` and `bun vitest` now count as Vitest runs. `npm vitest` does not: npm has no such form. [#820][#820]
+
+#### Coverage judged against its recorded baseline
+
+- `coverageRegression` judges a coverage report against the baseline it carries, the highest totals its scope has recorded. It answers `held`, `regressed` with the metrics that fell, or `no-baseline`. A tolerance sets how far below the baseline a total may sit:
+
+| Tolerance | A total passes when it reaches |
+| :-- | :-- |
+| `strict` | the baseline itself |
+| `standard` (default) | the baseline rounded down to a whole percent |
+| `lenient` | two points below that |
+
+```ts
+import { coverageRegression, formatCoverageRegression } from "@vitest-agent/sdk";
+
+const judged = coverageRegression(report, "standard");
+console.log(formatCoverageRegression(judged));
+// Coverage baseline: regressed (lines 78.4% is below 80%).
+```
+
+- `judgeCoverageRegression` and `coverageBaselineFloor` do the same from bare totals, and the `CoverageRegression`, `CoverageTolerance` and `RegressedCoverageMetric` schemas describe the result. [#826][#826]
+
+#### `run.json` says where the run executed
+
+- The run record gains an optional `origin` object, so a record uploaded as a CI artifact describes itself once it leaves the runner.
+
+| Field | Holds |
+| :-- | :-- |
+| `kind` | `ci` or `local` |
+| `provider` | the CI system, for example `github-actions` |
+| `runId`, `attempt`, `job` | the CI run's coordinates |
+| `commit`, `ref` | the commit and the branch or tag the run tested |
+
+- A local run writes `{ "kind": "local" }`. The published `schemas/5.0/run.json` document declares the field. `@vitest-agent/sdk` exports the `RunOrigin` schema, and `ReporterRenderInput` carries `origin` for a custom reporter.
+
+#### Every project report names the project it is recorded under
+
+- A report in `run.json` gains `projectKey`: the Vitest project name, or `default` for an unnamed project. A single-project run leaves `project` out, so until now its record could not say which project it belonged to. `projectKey` is always written.
+
+- A CI job that sets `VITEST_AGENT_PERSIST=0` skips the database and still writes `.vitest/vitest-agent/run.json`, which is the file to upload. [#829][#829]
+
+#### `RunScope` says what a run covered
+
+- A new `RunScope` schema records what a run was asked to cover. The project filter and the tag expression are the scope, and `key` is that pair as one string: `all` for the whole suite, else `projects=<a>,<b>;tags=<expression>`. Two runs with the same projects and tag expression have the same key. Any other filter (files, a test name pattern, changed, related, a shard, last-failed, a watch rerun) is listed in `filters` and sets `repeatable` to `false`.
+
+- `makeRunScope`, `runScopeKey`, `isWholeRun` and `formatRunScope` build, identify, test and describe a scope.
+
+- `AgentReport` has a new optional `scope` field, and the hosted `run.json` schema has it too. [#822][#822]
+
+#### Tag suggestions judged from a test's recorded results
+
+- `summarizeTestSeries` folds a test's recorded results into its median and longest duration, its passes, failures and retries. `suggestTags` judges a set of them:
+
+- A test is slow when its median duration reaches `slowThresholdMs` over at least `minRuns` timed results.
+
+- A slow-tagged test is no longer slow only when every recorded duration is below the threshold and its file no longer runs long as a whole.
+
+- A test is flaky when a failure follows a pass, or a pass needed a retry.
+
+```ts
+import { suggestTags } from "@vitest-agent/sdk";
+
+const { addSlow, addFlaky, removeSlow } = suggestTags(series, { slowThresholdMs: 2000 });
+```
+
+- `RunDiagnostics` gains an optional `tagSuggestions` list, and `suggestedActionsFromRunDiagnostics` turns each entry into an `info` action. `tagSuggestionNotices` builds that list and leaves out any tag the project does not define. [#828][#828]
+
+### Bug Fixes
+
+#### The filtered-coverage note no longer says thresholds were skipped
+
+- `formatScopedCoverageNote` returns `Coverage is from a filtered run (2 of 47 test files)`. The earlier text said coverage thresholds were skipped, which is no longer true: Vitest applies its native check to a filtered coverage run.
+
+- A report for a filtered run now lists the threshold violations and glob shortfalls it has, the same as a whole run. [#823][#823]
+
+### Documentation
+
+- `classifyTestPath` and `TestPathVerdict` are documented as a verdict against the recommended layout, not a statement of what Vitest collects [#818][#818]
+
+### Maintenance
+
+- `detectNonDefaultDiscoverStrategy` is deprecated. `DiscoverStrategy` and `AgentPlugin.discover()` were removed in `@vitest-agent/plugin` 7, so no config carries the markers it looks for. It will be removed in the next major.
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#818]: https://github.com/spencerbeggs/vitest-agent/pull/818
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#822]: https://github.com/spencerbeggs/vitest-agent/pull/822
+
+[#823]: https://github.com/spencerbeggs/vitest-agent/pull/823
+
+[#826]: https://github.com/spencerbeggs/vitest-agent/pull/826
+
+[#828]: https://github.com/spencerbeggs/vitest-agent/pull/828
+
+[#829]: https://github.com/spencerbeggs/vitest-agent/pull/829
+
 ## 9.3.2
 
 ### Dependencies

@@ -1,5 +1,96 @@
 # @vitest-agent/engine
 
+## 4.2.0
+
+### Features
+
+#### Coverage check and rebaseline programs
+
+- `coverageCheckEffect` reads the newest recorded coverage of one scope and judges it against the scope's baseline and the coverage targets. Its `ok` field is what a caller turns into an exit code. `coverageRebaselineEffect` sets a scope's baseline to its newest totals, for a deliberate drop.
+
+#### The run a coverage read came from
+
+- `DataReader.getCoverageSource(project, scopeKey?)` returns the run `getCoverage` answers from: its id, time, scope, commit, branch and checkout. Coverage is an opt-in run, so this is often not the project's newest run. [#826][#826]
+
+#### Coverage is stored per scope
+
+- Migration `0010_coverage_scope` adds a `scope_key` column to `coverage_trends`, `file_coverage` and `coverage_baselines`. Existing rows are backfilled as the whole-workspace scope, `all`.
+
+- `writeCoverage`, `writeTrends` and `writeBaselines` take an optional scope key. Each trend series is one project in one scope, with its own 50-entry window.
+
+- `getTrends`, `getBaselines` and `getCoverage` take an optional scope key and answer for the whole workspace without one.
+
+- `DataReader.getCoverageScopes(project)` lists the scopes a project has a trend in.
+
+- Run retention keeps the newest coverage run of every scope, not only the newest of the project. [#823][#823]
+
+#### Imported run records have their own tables
+
+- Migration `0011_imported_runs` adds `imported_runs` and `imported_test_failures`. `DataStore.importRuns` writes run records from another machine into them, once per record, and keeps the newest 200 runs of each project and origin. `DataReader.getImportedHistory` answers which tests failed in them. `importRunRecordsEffect` reads the files, and `importedRunsOf` maps one record to rows.
+
+- No reader of `test_runs` or `test_history` sees an imported run. [#829][#829]
+
+#### `DataReader.getMainAgentForChat`
+
+- Returns the main agent registered for a host session id, with its conversation, as an `Option`. The reporter uses it to attribute a run whose environment names the session and not the agent. [#820][#820]
+
+```ts
+const agent = yield* reader.getMainAgentForChat(chatId);
+```
+
+#### Runs record their scope
+
+- Migration `0009_run_scope` adds five `scope_*` columns to `test_runs`. Existing full runs are backfilled as the whole-suite scope. An existing partial run keeps an empty scope key, because the filter that narrowed it was never stored.
+
+- `TestRunInput` takes a `scope`, and `getLatestRun` and `getRunsByProject` return it.
+
+- `DataReader.getRunScopes(project)` lists the scopes a project has runs in.
+
+- `getHistory` takes a `scopeKey` and keeps only that scope's repeatable runs. [#822][#822]
+
+#### `DataReader.getTestSeriesStats` reads each test's recorded statistics
+
+- The new read returns one entry per test: durations, passes, failures, retries and the tags of its newest recorded result. `tags` is `null` when that run is no longer kept. Pass `project` to narrow it. [#828][#828]
+
+### Bug Fixes
+
+- `DataReader.getCoverage` now answers from a project's newest run that recorded coverage, and takes the totals and the per-file rows from that one run. Before, it read the newest run of any kind, so a run without coverage after a coverage run returned old totals with no per-file gaps.
+- `DataStore.pruneRuns` never removes a project's newest coverage run, so runs without coverage cannot push it out of the retention window. [#819][#819]
+
+#### `./testing` exports `MainAgentRef`
+
+- The `@vitest-agent/engine/testing` entry named the `MainAgentRef` type in its `DataReader` surface without exporting it. It is exported now. [#821][#821]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | dependency | updated | 0.35.0 | 0.36.0 |
+| @effected/env | dependency | updated | 0.13.0 | 0.14.0 |
+| @vitest-agent/sdk | dependency | updated | 9.3.2 | 10.0.0 |
+
+[#820][#820]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#819]: https://github.com/spencerbeggs/vitest-agent/pull/819
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#822]: https://github.com/spencerbeggs/vitest-agent/pull/822
+
+[#823]: https://github.com/spencerbeggs/vitest-agent/pull/823
+
+[#826]: https://github.com/spencerbeggs/vitest-agent/pull/826
+
+[#828]: https://github.com/spencerbeggs/vitest-agent/pull/828
+
+[#829]: https://github.com/spencerbeggs/vitest-agent/pull/829
+
 ## 4.1.0
 
 ### Features
