@@ -194,7 +194,7 @@ export interface TagSuggestions {
 	readonly addSlowFiles: ReadonlyArray<SlowFileEvidence>;
 	/** Flaky tests that lack the flaky tag, most failures and retries first. */
 	readonly addFlaky: ReadonlyArray<FlakyTestEvidence>;
-	/** Tests that carry the slow tag and never reached the threshold, fastest first. */
+	/** Tests that carry the slow tag, never reached the threshold and sit in a file that is not slow as a whole, fastest first. */
 	readonly removeSlow: ReadonlyArray<SlowTestEvidence>;
 	/** Tests left out of the judgement, and why. */
 	readonly notJudged: {
@@ -214,7 +214,9 @@ const positive = (value: number | undefined, fallback: number): number =>
  * A test is slow when its median recorded duration reaches the threshold
  * over at least `minRuns` timed results. A slow-tagged test is no longer
  * slow only when every recorded duration is below the threshold, so one
- * fast run never suggests removing the tag. A test is flaky when its
+ * fast run never suggests removing the tag, and only when its file's tests
+ * together stay under the file threshold: a file tagged because it runs
+ * long as a whole is made of quick tests. A test is flaky when its
  * results oscillate (a failure at or after its earliest pass) or a pass
  * needed a retry.
  *
@@ -231,7 +233,7 @@ export function suggestTags(
 	const minRuns = Math.max(1, Math.floor(positive(options.minRuns, DEFAULT_TAG_SUGGESTION_MIN_RUNS)));
 
 	const addSlow: SlowTestEvidence[] = [];
-	const removeSlow: SlowTestEvidence[] = [];
+	const removeCandidates: Array<{ readonly fileKey: string; readonly evidence: SlowTestEvidence }> = [];
 	const addFlaky: FlakyTestEvidence[] = [];
 	const files = new Map<
 		string,
@@ -285,8 +287,14 @@ export function suggestTags(
 			lastTimestamp: s.lastTimestamp,
 		};
 		if (!tagged && s.medianMs >= slowThresholdMs) addSlow.push(evidence);
-		else if (tagged && s.maxMs < slowThresholdMs) removeSlow.push(evidence);
+		else if (tagged && s.maxMs < slowThresholdMs) removeCandidates.push({ fileKey, evidence });
 	}
+
+	// A quick test in a file that still runs long as a whole keeps the tag:
+	// that file is what `addSlowFiles` asks to be tagged in the first place.
+	const removeSlow = removeCandidates
+		.filter((c) => (files.get(c.fileKey)?.total ?? 0) < slowFileThresholdMs)
+		.map((c) => c.evidence);
 
 	const byName = (a: { modulePath: string; fullName: string }, b: { modulePath: string; fullName: string }): number =>
 		a.modulePath.localeCompare(b.modulePath) || a.fullName.localeCompare(b.fullName);

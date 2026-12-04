@@ -80,7 +80,7 @@ export const TagSuggestionsResult = Schema.Struct({
 	}),
 	removeSlow: Schema.Array(SlowTestRow).annotate({
 		description:
-			"Tests that carry `slowTag` and whose every recorded duration is below `slowThresholdMs`, fastest first. The tag may no longer be needed.",
+			"Tests that carry `slowTag` and whose every recorded duration is below `slowThresholdMs`, fastest first. The tag may no longer be needed. A test in a file whose tests together still reach `slowFileThresholdMs` is left out.",
 	}),
 	totals: Schema.Struct({
 		addSlow: Schema.Finite,
@@ -208,7 +208,7 @@ export const handleTagSuggestions = (
  */
 export const tagSuggestionsTool = Tool.make("tag_suggestions", {
 	description:
-		"Use to ask which tests should be tagged slow or flaky, judged from recorded runs. Returns ranked lists in structuredContent, each row with its evidence: addSlow[] (median duration at or above slowThresholdMs, no slow tag), addSlowFiles[] (files whose tests together run long), addFlaky[] (failed at or after a pass, or passed only on a retry, no flaky tag) and removeSlow[] (tagged slow, every recorded duration below the threshold). History keeps the newest 10 results of each test. Read-only: it never edits a test file. Optional project, slowThresholdMs (default 1000), slowFileThresholdMs (default 10000), minRuns (default 3), slowTag, flakyTag, limit (default 25 rows per list; totals has the full counts).",
+		"Use to ask which tests should be tagged slow or flaky, judged from recorded runs. Returns ranked lists in structuredContent, each row with its evidence: addSlow[] (median duration at or above slowThresholdMs, no slow tag), addSlowFiles[] (files whose tests together run long), addFlaky[] (failed at or after a pass, or passed only on a retry, no flaky tag) and removeSlow[] (tagged slow, every recorded duration below the threshold, in a file that no longer runs long as a whole). History keeps the newest 10 results of each test. Read-only: it never edits a test file. Optional project, slowThresholdMs (default 1000), slowFileThresholdMs (default 10000), minRuns (default 3), slowTag, flakyTag, limit (default 25 rows per list; totals has the full counts).",
 	parameters: TagSuggestionsInput,
 	success: TagSuggestionsResult,
 	dependencies: [DataReader],

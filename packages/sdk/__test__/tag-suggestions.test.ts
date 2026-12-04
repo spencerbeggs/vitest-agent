@@ -135,6 +135,16 @@ describe("suggestTags", () => {
 			{ project: "app", modulePath: "src/heavy.test.ts", totalMedianMs: 10_800, testCount: 12, untaggedCount: 12 },
 		]);
 	});
+
+	it("keeps the tag on quick tests whose file still runs long as a whole", () => {
+		const taggedFile = Array.from({ length: 12 }, (_, i) =>
+			timed(`s${i}`, [900, 900, 900], ["slow"], "src/tagged.test.ts"),
+		);
+		const result = suggestTags([...taggedFile, timed("quick now", [5, 5, 5], ["slow"], "src/light.test.ts")]);
+		expect(result.addSlowFiles).toEqual([]);
+		expect(result.removeSlow.map((t) => t.fullName)).toEqual(["quick now"]);
+		expect(tagSuggestionNotices(result, ["slow"]).map((n) => n.count)).toEqual([1]);
+	});
 });
 
 describe("tagSuggestionNotices", () => {

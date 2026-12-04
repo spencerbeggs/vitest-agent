@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T19:24:04Z
 x-okfit-integrity:
   generated:
-    body: 18b6c6fca9c82ba1
+    body: 4c736d0443876ff6
 ---
 
 # @vitest-agent/engine
@@ -455,6 +455,15 @@ to read, because both go through the private `findCoverageRun` in
 `DataReaderLive.ts`: the project's newest run with a `coverage_trends` row
 in that scope, falling back to the project's newest run for `all` only.
 `CoverageRunSource` is also re-exported from `./testing`.
+
+`DataReader.getTestSeriesStats({ project? })` feeds the sdk's
+`suggestTags` (issue #803). It reads `test_history`, which keeps the
+newest 10 results of each test, groups the rows per (project,
+`module_path`, `full_name`), and returns one sdk `TestSeriesStats` per
+test. A test's tags come from the `test_cases` row of its newest run,
+found through `test_modules.relative_module_id`. `tags` is `null` when
+that row's `test_history.run_id` is NULL because the run was pruned, so
+the caller can tell unknown tags from none.
 
 `programs/coverage-check.ts` holds the two coverage-gate programs the CLI's
 `coverage` commands wrap (issue 808, [Decision

@@ -1,7 +1,7 @@
 ---
 type: Interface
 title: "MCP tool and prompt surface"
-description: "The 30 action-keyed tools and six framing prompts @vitest-agent/mcp serves over stdio: families, discriminators, strictness, the TDD error envelope, and what stays stable across a minor."
+description: "The 31 action-keyed tools and six framing prompts @vitest-agent/mcp serves over stdio: families, discriminators, strictness, the TDD error envelope, and what stays stable across a minor."
 x-okfit-kind: mcp
 resource: ../../packages/mcp/src/tools
 status: stable
@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:35:45Z
+  at: 2026-12-04T19:24:04Z
 x-okfit-integrity:
   generated:
-    body: 87c0e559bfb72700
+    body: 9eac226d4094d1d2
 ---
 
 # MCP tool and prompt surface
@@ -26,7 +26,7 @@ the stateless `2026-07-28` (no `initialize`; `server/discover` plus a
 per-request protocol `_meta`, every result wrapped in the stateless frame)
 or the stateful `2025-11-25` / `2025-06-18` (opened with `initialize`) —
 receives the same `instructions` orientation on either handshake, and sees
-30 tools plus six prompts. On the stateless revision, `tools/list` and
+31 tools plus six prompts. On the stateless revision, `tools/list` and
 `prompts/list` carry a one-hour private cache hint. Invalid params surface as an `isError` result
 on the two newer revisions and as a JSON-RPC `-32602` error on
 `2025-06-18`, for every tool alike — the seven action-keyed tools included
@@ -77,7 +77,7 @@ of the carrier package that launched the bin (`@vitest-agent/plugin`), or
 
 ## Tool families
 
-The 30 tools group by shape, not by table:
+The 31 tools group by shape, not by table:
 
 - **Meta.** `ping`, `help` — `help` is the orientation surface listing
   every family and its discriminator values; a client should call it
@@ -87,7 +87,8 @@ The 30 tools group by shape, not by table:
   `test_overview`, `test_coverage`, `file_coverage`, `test_history`,
   `test_trends`, `test_errors`, `cache_health`, `settings_list`,
   `turn_search`, `failure_signature_get`, `acceptance_metrics`,
-  `commit_changes`, `configure`. `test_coverage` returns
+  `commit_changes`, `configure`, `tag_suggestions` (see *Tag suggestions*
+  below). `test_coverage` returns
   `{ dataAvailable, project, coverage, verdict, baseline, source?,
   freshness? }`, where `verdict` is the same `CoverageVerdict` `run_tests`
   returns: coverage judged against `coverageTargets`, apart from the test
@@ -157,6 +158,28 @@ The 30 tools group by shape, not by table:
   (cite one in `hypothesis`). `retried` honors `testName` / `modulePath`.
   Both are additive output fields; the `why-flaky` prompt tells the agent
   to read them.
+- **Tag suggestions.** `tag_suggestions` (issue #803) reports which tests
+  the recorded history says should gain or lose the `slow` and `flaky`
+  tags. It is read-only and never edits a test file. Every input is
+  optional: `project` (omit to judge every project), `slowThresholdMs`
+  (default 1000), `slowFileThresholdMs` (default 10000), `minRuns`
+  (default 3), `slowTag` (default `slow`), `flakyTag` (default `flaky`)
+  and `limit` (default 25 rows per list). The result carries four ranked
+  lists, each row with its evidence: `addSlow[]` (median duration at or
+  above the threshold over at least `minRuns` timed results, no slow
+  tag), `addSlowFiles[]` (files whose tests' medians together reach
+  `slowFileThresholdMs` with some tests untagged), `addFlaky[]` (a
+  failure at or after the earliest pass, or a pass that needed a retry,
+  no flaky tag) and `removeSlow[]` (tagged slow, every recorded duration
+  below the threshold). `totals` holds each list's size before the
+  `limit` cap, `notJudged` counts the tests skipped (`unknownTags`: the
+  newest run was pruned, so its tags are unknown; `tooFewRuns`: fewer
+  than `minRuns` timed results), `hasData` is `false` when no history is
+  recorded, and `note` says how to act. The result also echoes the
+  resolved `project` (`null` for every project), tags and thresholds.
+  History keeps the newest 10 results of each test. `run_tests` carries
+  the same judgement as `runDiagnostics.tagSuggestions` notices when the
+  project's `test.tags` defines `slow` or `flaky`.
 - **History scope and size.** Every checkout and git worktree of a
   repository shares one `data.db`, so `test_history` reads one checkout by
   default. Its `worktree` input takes an absolute worktree root, or `"all"`
