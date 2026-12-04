@@ -51,7 +51,7 @@ describe("McpToolAudit over the served listing", () => {
 		["2026-07-28", { stateless: true }],
 	] as const)("%s: every tool serves an object-rooted outputSchema, a title and all four hints", async (_, options) => {
 		const tools = await listAllTools(options);
-		expect(tools).toHaveLength(30);
+		expect(tools).toHaveLength(31);
 		expect(
 			McpToolAudit.check(tools, {
 				input: "any",
@@ -65,7 +65,7 @@ describe("McpToolAudit over the served listing", () => {
 });
 
 describe("served input schemas are strict at every object level", () => {
-	it("lists exactly the 30 served tools", async () => {
+	it("lists exactly the 31 served tools", async () => {
 		const names = (await listAllTools()).map((t) => t.name);
 		expect([...names].sort()).toEqual(
 			[
@@ -77,6 +77,7 @@ describe("served input schemas are strict at every object level", () => {
 				"test_history",
 				"test_trends",
 				"test_errors",
+				"tag_suggestions",
 				"file_coverage",
 				"settings_list",
 				"cache_health",
@@ -156,6 +157,7 @@ const cases: ReadonlyArray<[label: string, tool: string, validArgs: Record<strin
 	["test_history", "test_history", { project: "x" }],
 	["test_trends", "test_trends", { project: "x" }],
 	["test_errors", "test_errors", { project: "x" }],
+	["tag_suggestions", "tag_suggestions", {}],
 	["test (list)", "test", { action: "list" }],
 	["test (annotations)", "test", { action: "annotations", fullName: "x" }],
 	["test (artifacts)", "test", { action: "artifacts", fullName: "x", maxBytes: 0 }],

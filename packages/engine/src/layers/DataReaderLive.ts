@@ -13,6 +13,7 @@ import type {
 	ModuleCacheStat,
 	RunScope,
 	StrayOutput,
+	TestSeriesStats,
 	TraceStep,
 	TrendRecord,
 } from "@vitest-agent/sdk";
@@ -22,6 +23,7 @@ import {
 	StrayOutputSample,
 	WHOLE_SCOPE_KEY,
 	extractSqlReason,
+	summarizeTestSeries,
 } from "@vitest-agent/sdk";
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
@@ -3433,6 +3435,100 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				Effect.mapError((e) => new DataStoreError({ operation: "read", table: "tags", reason: extractSqlReason(e) })),
 			);
 
+		const getTestSeriesStats = (options?: {
+			readonly project?: string;
+		}): Effect.Effect<ReadonlyArray<TestSeriesStats>, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("getTestSeriesStats").pipe(Effect.annotateLogs({ project: options?.project }));
+				const project = options?.project ?? null;
+				// History keeps the newest 10 results of each test, so the whole
+				// table is a bounded window and the median is taken in memory.
+				const rows = yield* sql<{
+					project: string;
+					module_path: string;
+					full_name: string;
+					timestamp: string;
+					state: string;
+					duration: number | null;
+					flaky: number | null;
+					retry_count: number | null;
+					run_id: number | null;
+				}>`SELECT project, module_path, full_name, timestamp, state, duration, flaky, retry_count, run_id
+					FROM test_history
+					WHERE state IN ('passed', 'failed')
+						AND (${project} IS NULL OR project = ${project})
+					ORDER BY project, module_path, full_name, timestamp`;
+				// Rows arrive grouped by test and ordered by time, so each group's
+				// last row is that test's newest result.
+				const groups: Array<typeof rows> = [];
+				let start = 0;
+				while (start < rows.length) {
+					const first = rows[start];
+					let end = start + 1;
+					while (
+						end < rows.length &&
+						rows[end].project === first.project &&
+						rows[end].module_path === first.module_path &&
+						rows[end].full_name === first.full_name
+					) {
+						end += 1;
+					}
+					groups.push(rows.slice(start, end));
+					start = end;
+				}
+
+				// A test's tags are read from its newest result. That run's row
+				// may have been pruned, and the tags are then unknown.
+				const runIds = [
+					...new Set(groups.map((g) => g[g.length - 1].run_id).filter((id): id is number => id !== null)),
+				];
+				const seriesKey = (runId: number, modulePath: string, fullName: string): string =>
+					`${runId}\u0000${modulePath}\u0000${fullName}`;
+				const tagsByResult = new Map<string, string[]>();
+				for (let i = 0; i < runIds.length; i += 500) {
+					const tagRows = yield* sql<{
+						run_id: number;
+						module_path: string;
+						full_name: string;
+						tag: string;
+					}>`SELECT tm.run_id AS run_id, tm.relative_module_id AS module_path, tc.full_name AS full_name, t.name AS tag
+						FROM test_modules tm
+						JOIN test_cases tc ON tc.module_id = tm.id
+						JOIN test_case_tags tct ON tct.test_case_id = tc.id
+						JOIN tags t ON t.id = tct.tag_id
+						WHERE tm.run_id IN ${sql.in(runIds.slice(i, i + 500))}`;
+					for (const r of tagRows) {
+						const key = seriesKey(r.run_id, r.module_path, r.full_name);
+						const list = tagsByResult.get(key);
+						if (list === undefined) tagsByResult.set(key, [r.tag]);
+						else list.push(r.tag);
+					}
+				}
+
+				return groups.map((group) => {
+					const newest = group[group.length - 1];
+					const tags =
+						newest.run_id === null
+							? null
+							: (tagsByResult.get(seriesKey(newest.run_id, newest.module_path, newest.full_name)) ?? []).sort();
+					return summarizeTestSeries(
+						{ project: newest.project, modulePath: newest.module_path, fullName: newest.full_name },
+						group.map((r) => ({
+							timestamp: r.timestamp,
+							state: r.state as "passed" | "failed",
+							durationMs: r.duration,
+							retried: r.flaky === 1 || (r.retry_count ?? 0) > 0,
+						})),
+						tags,
+					);
+				});
+			}).pipe(
+				Effect.annotateLogs("service", "DataReader"),
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "read", table: "test_history", reason: extractSqlReason(e) }),
+				),
+			);
+
 		return {
 			getLatestRun,
 			getRunsByProject,
@@ -3494,6 +3590,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			getLatestTestCaseForSession,
 			listTagInventory,
 			listTestsForTag,
+			getTestSeriesStats,
 		};
 	}),
 );

@@ -88,7 +88,7 @@ Six primary capabilities:
    91](okf/decisions/91-coverage-target-verdict.md).
 5. **MCP server** -- Effect-native: `effect/ai`'s `McpServer` over
    stdio through the `@effected/mcp-kit` kit (`McpToolkit` + `McpStdio`), no MCP
-   SDK, no tRPC, no zod. 30 tools (23 `Tool.make`, seven union-parameter
+   SDK, no tRPC, no zod. 31 tools (24 `Tool.make`, seven union-parameter
    `Tool.dynamic`; one file per tool in `packages/mcp/src/tools/`) gathered
    into one `Toolkit` and six
    framing-only prompts (`McpServer.prompt`). Action-keyed surface:

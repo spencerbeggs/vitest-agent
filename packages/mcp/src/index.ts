@@ -2,7 +2,7 @@
  * `@vitest-agent/mcp`
  *
  * Model Context Protocol server for vitest-agent, built on Effect's
- * native `McpServer` (`effect/ai`). Exposes 30 tools (one
+ * native `McpServer` (`effect/ai`). Exposes 31 tools (one
  * tool per file under `tools/`, assembled in `toolkit.ts` and registered
  * strict-by-default through `@effected/mcp-kit`'s `McpToolkit.layer`)
  * plus six framing prompts (`prompts/layer.ts`) over stdio, giving agents
@@ -84,6 +84,13 @@ export type { SettingsListResultType } from "./tools/settings-list.js";
 export { SettingsListResult, handleSettingsList, settingsListTool } from "./tools/settings-list.js";
 export type { TestStatusInputType, TestStatusResultType } from "./tools/status.js";
 export { TestStatusInput, TestStatusResult, handleTestStatus, testStatusTool } from "./tools/status.js";
+export type { TagSuggestionsInputType, TagSuggestionsResultType } from "./tools/tag-suggestions.js";
+export {
+	TagSuggestionsInput,
+	TagSuggestionsResult,
+	handleTagSuggestions,
+	tagSuggestionsTool,
+} from "./tools/tag-suggestions.js";
 export type { TddArtifactListInputType, TddArtifactListResultType } from "./tools/tdd-artifact.js";
 export {
 	TddArtifactListInput,

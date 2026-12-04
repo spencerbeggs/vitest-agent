@@ -15,6 +15,7 @@ import type {
 	ModuleCacheStat,
 	RunScope,
 	StrayOutput,
+	TestSeriesStats,
 	TraceStep,
 	TrendRecord,
 } from "@vitest-agent/sdk";
@@ -799,5 +800,14 @@ export class DataReader extends Context.Service<
 			tag: string,
 			options?: { readonly project?: string },
 		) => Effect.Effect<ReadonlyArray<TestListEntry>, DataStoreError>;
+		/**
+		 * What the recorded history says about each test: durations, passes,
+		 * failures, retries, and the tags of its newest recorded result.
+		 * `tags` is `null` for a test whose newest run is no longer kept.
+		 * The input to `suggestTags` in `@vitest-agent/sdk` (issue 803).
+		 */
+		readonly getTestSeriesStats: (options?: {
+			readonly project?: string;
+		}) => Effect.Effect<ReadonlyArray<TestSeriesStats>, DataStoreError>;
 	}
 >()("vitest-agent/DataReader") {}

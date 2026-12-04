@@ -2,7 +2,7 @@
 
 The Model Context Protocol server (`vitest-agent-mcp` bin) that serves the
 action-keyed tool surface to LLM agents over stdio. Effect's native
-`McpServer` (`effect/ai`) through the `@effected/mcp-kit` kit: 30 tools (23
+`McpServer` (`effect/ai`) through the `@effected/mcp-kit` kit: 31 tools (24
 `Tool.make`, seven union-parameter `Tool.dynamic`) in one `Toolkit`,
 registered strict-by-default with `McpToolkit.layer`, plus six framing-only
 prompts, served as one Effect `Layer` over `McpStdio.layer`. No MCP SDK, no
@@ -24,7 +24,7 @@ src/
                        server graph dynamically
   index.ts          -- side-effect-free barrel; never imports main.ts
   server.ts         -- ServerLayer({ version }) + SERVER_INSTRUCTIONS
-  toolkit.ts        -- Kit (the 30 tools) + makeToolHandlers(store) (the
+  toolkit.ts        -- Kit (the 31 tools) + makeToolHandlers(store) (the
                        record; write tools wrapped once via replayWith) +
                        toolHandlers (Effect.map(makeReplayStore, ...)) +
                        ToolsLayer = Kit.toLayer(toolHandlers)
@@ -127,7 +127,7 @@ need the spawned bin (`*.e2e.test.ts`), which `vitest.setup.ts` builds first. De
   registration, `run_tests` root handling, tag filtering, idempotent replay,
   session recovery, crash resilience, the testing surface.
 - [`okf/interfaces/mcp-tools.md`](../../okf/interfaces/mcp-tools.md) — the
-  30 tools and six prompts from the consumer's side; what stays stable.
+  31 tools and six prompts from the consumer's side; what stays stable.
 - [`okf/runbooks/add-an-mcp-tool.md`](../../okf/runbooks/add-an-mcp-tool.md)
 - [`okf/models/sqlite-schema.md`](../../okf/models/sqlite-schema.md) — the
   `mcp_idempotent_responses` replay table and the TDD goal/behavior tables.

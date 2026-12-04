@@ -48,6 +48,7 @@ import type {
 	RunEvent,
 	StrayOutput,
 	SuggestedActionRecord,
+	TagSuggestionNotice,
 	TestClassification,
 	TraceStep,
 	Transport,
@@ -56,6 +57,8 @@ import type {
 	VitestTestModule,
 } from "@vitest-agent/sdk";
 import {
+	DEFAULT_FLAKY_TAG,
+	DEFAULT_SLOW_TAG,
 	RunRetentionPolicy,
 	VitestAgentConfig,
 	buildAgentReport,
@@ -68,7 +71,9 @@ import {
 	isTimeoutError,
 	isWholeRun,
 	normalizeTraceSteps,
+	suggestTags,
 	suggestedActionsFromRunDiagnostics,
+	tagSuggestionNotices,
 } from "@vitest-agent/sdk";
 import type { LogLevel } from "effect";
 import { Effect, Layer, Option, PubSub } from "effect";
@@ -248,6 +253,20 @@ function computeUpdatedBaselines(
 }
 
 /**
+ * Names of the tags the Vitest config defines in `test.tags`.
+ *
+ * @internal
+ */
+const definedTagNames = (vitest: unknown): ReadonlyArray<string> => {
+	const tags = (vitest as { config?: { tags?: unknown } } | null)?.config?.tags;
+	if (!Array.isArray(tags)) return [];
+	return tags.flatMap((tag) => {
+		const name = (tag as { name?: unknown } | null)?.name;
+		return typeof name === "string" ? [name] : [];
+	});
+};
+
+/**
  * The output of the persist phase of `onTestRunEnd`, consumed by the
  * always-runs render phase. On a persist failure (including a migration
  * failure that disables persistence entirely), the render phase falls
@@ -265,6 +284,8 @@ interface PersistResult {
 		runCount: number;
 		firstMetric?: { name: string; from: number; to: number; target?: number };
 	};
+	/** Tags the recorded history suggests adding or removing (issue #803). */
+	tagSuggestions?: ReadonlyArray<TagSuggestionNotice>;
 }
 
 /**
@@ -3175,6 +3196,23 @@ export class AgentReporter {
 				}
 			}
 
+			// Tag suggestions (issue #803), read back after the run is written.
+			// Only for a tier the project defines in `test.tags`: a project with
+			// no `slow` tag is not asked to adopt one after every run. A read
+			// failure drops the notice and nothing else.
+			let tagSuggestions: ReadonlyArray<TagSuggestionNotice> | undefined;
+			const definedTags = definedTagNames(stashedVitest);
+			if (definedTags.includes(DEFAULT_SLOW_TAG) || definedTags.includes(DEFAULT_FLAKY_TAG)) {
+				const series = yield* Effect.forEach(Array.from(projectGroups.keys()), (project) =>
+					reader.getTestSeriesStats({ project }),
+				).pipe(
+					Effect.map((perProject) => perProject.flat()),
+					Effect.catch(() => Effect.succeed([])),
+				);
+				const notices = tagSuggestionNotices(suggestTags(series), definedTags);
+				if (notices.length > 0) tagSuggestions = notices;
+			}
+
 			if (wantsRunEvents && trendSummary !== undefined) {
 				emitEvent({
 					_tag: "TrendComputed",
@@ -3204,7 +3242,12 @@ export class AgentReporter {
 				Effect.annotateLogs({ count: reports.length, projects: Array.from(projectGroups.keys()).join(", ") }),
 			);
 
-			return { reports, classifications, ...(trendSummary !== undefined && { trendSummary }) };
+			return {
+				reports,
+				classifications,
+				...(trendSummary !== undefined && { trendSummary }),
+				...(tagSuggestions !== undefined && { tagSuggestions }),
+			};
 		});
 
 		let persistFailure: string | undefined;
@@ -3236,6 +3279,9 @@ export class AgentReporter {
 						...(persistDisabled !== undefined && migrationFailed && { migrationFailed: true }),
 					},
 		);
+		if (runDiagnostics !== undefined && persistResult?.tagSuggestions !== undefined) {
+			runDiagnostics = { ...runDiagnostics, tagSuggestions: persistResult.tagSuggestions };
+		}
 		const suggestedActions = suggestedActionsFor(runDiagnostics);
 
 		const renderInputData: PersistResult = persistResult ?? {

@@ -193,3 +193,56 @@ describe("AgentReporter run diagnostics (#544)", () => {
 		expect(second.persistence?.ok).toBe(true);
 	});
 });
+
+describe("AgentReporter tag suggestions (#803)", () => {
+	const slowModule = (): VitestTestModule => {
+		const base = module("crawl");
+		const test: VitestTestCase = {
+			type: "test",
+			name: "crawls the site",
+			fullName: "crawls the site",
+			tags: [],
+			result: () => ({ state: "passed" }),
+			diagnostic: () => ({ duration: 2500, flaky: false, slow: true }),
+		};
+		return {
+			...base,
+			children: {
+				*allTests() {
+					yield test;
+				},
+				*allSuites() {},
+			},
+		};
+	};
+
+	/** Three runs, each with its own timestamp, so the test has three history rows. */
+	const runThrice = async (vitest: object): Promise<ReporterRenderInput | undefined> => {
+		const { reporter, inputs } = makeReporter();
+		await reporter.onInit(vitest);
+		for (let i = 0; i < 3; i++) {
+			reporter.onTestRunStart([]);
+			await reporter.onTestRunEnd([slowModule()], [], "passed");
+			await new Promise((resolve) => setTimeout(resolve, 5));
+		}
+		return inputs[inputs.length - 1];
+	};
+
+	it("suggests the slow tag after a run once the project defines it", async () => {
+		const input = await runThrice({ config: { tags: [{ name: "slow" }] } });
+
+		expect(input?.runDiagnostics?.tagSuggestions).toEqual([
+			{ kind: "add", tag: "slow", count: 1, example: "crawls the site", evidence: "median 2.5s over 3 runs" },
+		]);
+		expect(input?.suggestedActions).toContainEqual(
+			expect.objectContaining({ severity: "info", title: "1 test may belong under the `slow` tag" }),
+		);
+	});
+
+	it("stays quiet when the project defines no slow or flaky tag", async () => {
+		const input = await runThrice({ config: { tags: [{ name: "e2e" }] } });
+
+		expect(input?.runDiagnostics).toBeDefined();
+		expect(input?.runDiagnostics !== undefined && "tagSuggestions" in input.runDiagnostics).toBe(false);
+	});
+});

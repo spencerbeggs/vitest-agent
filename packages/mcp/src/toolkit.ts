@@ -32,6 +32,7 @@ import { handleRegisterAgent, registerAgentTool } from "./tools/register-agent.j
 import { handleRunTests, runTestsTool } from "./tools/run-tests.js";
 import { handleSettingsList, settingsListTool } from "./tools/settings-list.js";
 import { handleTestStatus, testStatusTool } from "./tools/status.js";
+import { handleTagSuggestions, tagSuggestionsTool } from "./tools/tag-suggestions.js";
 import { handleTddArtifactList, tddArtifactListTool } from "./tools/tdd-artifact.js";
 import { TddBehaviorResult, handleTddBehavior, tddBehaviorTool } from "./tools/tdd-behavior.js";
 import { TddGoalResult, handleTddGoal, tddGoalTool } from "./tools/tdd-goal.js";
@@ -58,6 +59,7 @@ export const Kit = Toolkit.make(
 	testHistoryTool,
 	testTrendsTool,
 	testErrorsTool,
+	tagSuggestionsTool,
 	fileCoverageTool,
 	settingsListTool,
 	cacheHealthTool,
@@ -102,6 +104,7 @@ export const makeToolHandlers = (store: ToolReplayStore) => {
 		test_history: handleTestHistory,
 		test_trends: handleTestTrends,
 		test_errors: handleTestErrors,
+		tag_suggestions: handleTagSuggestions,
 		file_coverage: handleFileCoverage,
 		settings_list: handleSettingsList,
 		cache_health: handleCacheHealth,

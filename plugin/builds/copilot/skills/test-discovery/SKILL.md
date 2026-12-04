@@ -57,6 +57,7 @@ A test's kind is a tag you write. No file name sets it.
 - **Tag every test that spawns a process `e2e`.** Without the tag it gets Vitest's 5 second timeout.
 - **The suffix is a convention for readers.** Renaming a file to `*.e2e.test.ts` changes nothing until the tag is in its top comment.
 - **Run one kind with a tag filter:** `vitest --tags-filter "e2e or int"`.
+- **Ask the record which tests belong under `slow` or `flaky`.** The `tag_suggestions` MCP tool ranks them from recorded runs, with the durations and failures behind each. It also lists tests tagged `slow` that no longer are. It suggests only. You add the tag.
 
 ## When to add a project
 

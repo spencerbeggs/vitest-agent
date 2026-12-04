@@ -1037,6 +1037,29 @@
 			"required": ["ok"],
 			"additionalProperties": true
 		},
+		"TagSuggestionNotice": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"enum": ["add", "remove"]
+				},
+				"tag": {
+					"type": "string"
+				},
+				"count": {
+					"type": "number"
+				},
+				"example": {
+					"type": "string"
+				},
+				"evidence": {
+					"type": "string"
+				}
+			},
+			"required": ["kind", "tag", "count", "example", "evidence"],
+			"additionalProperties": true
+		},
 		"RunDiagnostics": {
 			"type": "object",
 			"properties": {
@@ -1051,6 +1074,12 @@
 				},
 				"persistence": {
 					"$ref": "#/$defs/PersistenceStatus"
+				},
+				"tagSuggestions": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/TagSuggestionNotice"
+					}
 				}
 			},
 			"required": ["performanceHints"],
