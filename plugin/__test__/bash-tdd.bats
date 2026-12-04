@@ -122,6 +122,9 @@ _run() {
 	for t in "${VA_TARGETS[@]}"; do
 		_run "$t" 'vitest run --update' ''
 		assert_hook_noop
+		# Issue #812: a shell run outside TDD gets no corrective context.
+		_run "$t" 'pnpm vitest run src/a.test.ts' ''
+		assert_hook_noop
 	done
 }
 

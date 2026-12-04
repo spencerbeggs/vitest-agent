@@ -2,7 +2,7 @@
 
 ## When to use
 
-You want to run the Vitest suite, or part of it, from an agent. Run tests with `run_tests`. It returns the structured result, and every query tool then reads the same run. Use Bash only for a `bats` suite, or for a Vitest flag that `run_tests` does not have. A Bash `vitest` run is still recorded when the project's config loads `AgentPlugin`.
+You want to run the Vitest suite, or part of it, from an agent. `run_tests` returns the structured result, and every query tool then reads the same run. A shell `vitest` run is recorded too, when the project's config loads `AgentPlugin`. Use the shell when it fits better: a flag `run_tests` does not have, or a command the user gave you. A `bats` suite always runs from the shell.
 
 ## Scoping a run — there is no `filter` parameter
 
