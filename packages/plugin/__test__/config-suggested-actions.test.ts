@@ -42,14 +42,14 @@ describe("suggestedActionsFromValidation", () => {
 	it("keeps the detail to the message when a warning has no remediation, and maps info entries to info actions", () => {
 		const actions = suggestedActionsFromValidation({
 			errors: [],
-			warnings: [{ code: "TARGET_WITHOUT_THRESHOLD", message: "lines is set but no threshold." }],
+			warnings: [{ code: "PERFILE_ON_TARGETS", message: "perFile is set on targets." }],
 			info: [{ code: "NOTE", message: "fyi" }],
 		});
 		expect(actions).toEqual([
 			{
 				severity: "warn",
-				title: "Coverage config: TARGET_WITHOUT_THRESHOLD",
-				detail: "lines is set but no threshold.",
+				title: "Coverage config: PERFILE_ON_TARGETS",
+				detail: "perFile is set on targets.",
 			},
 			{ severity: "info", title: "Coverage config: NOTE", detail: "fyi" },
 		]);
@@ -142,10 +142,14 @@ describe("ConfigValidation warnings reach the rendered agent output (issue #544)
 		stdoutWrite.mockRestore();
 	});
 
-	async function runWith(vitest: ReturnType<typeof mockVitest>) {
+	// A top-level `perFile` on coverageTargets is the config warning these
+	// tests ride on.
+	const WARNING_TARGETS = { lines: 80, perFile: true } as never;
+
+	async function runWith(vitest: ReturnType<typeof mockVitest>, coverageTargets: never = WARNING_TARGETS) {
 		// agent-shell → executor agent → consoleMode "agent": the default
 		// reporter renders the one-shot agent frame to stdout.
-		const plugin = AgentPlugin({ coverageTargets: { lines: 80 } }, EnvironmentDetectorTest.layer("agent-shell"));
+		const plugin = AgentPlugin({ coverageTargets }, EnvironmentDetectorTest.layer("agent-shell"));
 		await callConfigureVitest(plugin, vitest);
 		const reporter = vitest.config.reporters.find((r) => r instanceof AgentReporter) as AgentReporter;
 		expect(reporter).toBeDefined();
@@ -154,40 +158,40 @@ describe("ConfigValidation warnings reach the rendered agent output (issue #544)
 		return reporter;
 	}
 
-	it("a coverageTargets metric with no coverage.thresholds floor yields a suggested action in the agent output and keeps the stderr line", async () => {
+	it("a coverageTargets config warning yields a suggested action in the agent output and keeps the stderr line", async () => {
 		const vitest = mockVitest(/* no thresholds */);
 		await runWith(vitest);
 
 		const out = stdoutText();
 		expect(out).toContain("Actions:");
-		expect(out).toContain("Coverage config: TARGET_WITHOUT_THRESHOLD");
-		expect(out).toContain("coverage.thresholds.lines is not configured");
+		expect(out).toContain("Coverage config: PERFILE_ON_TARGETS");
+		expect(out).toContain("should not be set inside coverageTargets");
 
 		// The human audience still gets the stderr diagnostic.
-		expect(stderrText()).toContain("[vitest-agent:plugin] warning TARGET_WITHOUT_THRESHOLD");
+		expect(stderrText()).toContain("[vitest-agent:plugin] warning PERFILE_ON_TARGETS");
 
 		// And the MCP handshake slot carries the same action.
 		const published = (vitest as unknown as Record<symbol, unknown>)[CONFIG_SUGGESTED_ACTIONS_SYMBOL];
 		expect(published).toEqual([
-			expect.objectContaining({ severity: "warn", title: "Coverage config: TARGET_WITHOUT_THRESHOLD" }),
+			expect.objectContaining({ severity: "warn", title: "Coverage config: PERFILE_ON_TARGETS" }),
 		]);
 	});
 
-	it("a matching coverage.thresholds floor yields no suggested action, no Actions trailer and no stderr warning", async () => {
-		const vitest = mockVitest({ lines: 80 });
-		await runWith(vitest);
+	it("targets with no coverage.thresholds yield no suggested action, no Actions trailer and no stderr warning (#806)", async () => {
+		const vitest = mockVitest(/* no thresholds */);
+		await runWith(vitest, { lines: 80 } as never);
 
 		const out = stdoutText();
 		expect(out).not.toBe("");
 		expect(out).not.toContain("Actions:");
-		expect(stderrText()).not.toContain("warning TARGET_WITHOUT_THRESHOLD");
+		expect(stderrText()).not.toContain("[vitest-agent:plugin] warning");
 		expect((vitest as unknown as Record<symbol, unknown>)[CONFIG_SUGGESTED_ACTIONS_SYMBOL]).toBeUndefined();
 	});
 
 	it("a custom reporter receives the actions on ReporterRenderInput.suggestedActions", async () => {
 		const render = vi.fn(() => []);
 		const plugin = AgentPlugin(
-			{ coverageTargets: { lines: 80 }, reporter: () => ({ render }) },
+			{ coverageTargets: WARNING_TARGETS, reporter: () => ({ render }) },
 			EnvironmentDetectorTest.layer("agent-shell"),
 		);
 		const vitest = mockVitest();
@@ -201,8 +205,8 @@ describe("ConfigValidation warnings reach the rendered agent output (issue #544)
 		expect(input.suggestedActions).toEqual([
 			{
 				severity: "warn",
-				title: "Coverage config: TARGET_WITHOUT_THRESHOLD",
-				detail: expect.stringContaining("coverage.thresholds.lines is not configured"),
+				title: "Coverage config: PERFILE_ON_TARGETS",
+				detail: expect.stringContaining("should not be set inside coverageTargets"),
 			},
 		]);
 	});

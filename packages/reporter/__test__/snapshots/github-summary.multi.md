@@ -21,15 +21,14 @@
 
 ### Coverage
 
-5 file(s) below target.
+Coverage targets: missed (lines 82.75% of 90%). 2 files are below target. This does not fail the run.
+
+2 file(s) below target.
 
 | File | Coverage |
 | --- | --- |
 | src/math.ts | stmts 49.75%, branches 38.5%, funcs 53.5%, lines 48.5% |
 | src/strings.ts | stmts 62.25%, branches 51%, funcs 66%, lines 61% |
-| src/a.ts | stmts 11.25%, branches 0%, funcs 15%, lines 10% |
-| src/b.ts | stmts 21.25%, branches 10%, funcs 25%, lines 20% |
-| src/c.ts | stmts 31.25%, branches 20%, funcs 35%, lines 30% |
 
 ### Trend
 

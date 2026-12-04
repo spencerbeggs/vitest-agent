@@ -10,7 +10,7 @@ A run with coverage off used to skip the database: no results, no history and no
 
 ```ts
 export default defineConfig({
-  plugins: [AgentPlugin({ coverageTargets: AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets })],
+  plugins: [AgentPlugin({ coverageTargets: { lines: 70, functions: 70, branches: 65, statements: 70 } })],
   test: {
     // No `enabled: true`. `vitest run --coverage` turns coverage on for one run.
     coverage: { provider: "v8" },

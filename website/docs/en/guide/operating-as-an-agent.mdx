@@ -17,11 +17,12 @@ cost trial-and-error.
 2. **`run_tests` has no `filter` parameter, and a wrong key is now an error.** Scope a run with `project` (the Vitest project name), `files` (globs), or `tags`. Every served tool input rejects unknown keys with a message naming the offending key and the accepted params, so a typo fails the call instead of quietly running the whole workspace. On success the `ok` result echoes `scope: { project, files, tags }` — the filter set the run actually used — so you can confirm the run was as narrow as you asked without inferring it from the counts.
 3. **From a git worktree, name the tree you mean with `projectRoot`.** Without `projectRoot`, the run anchors at the directory of the vitest config found by walking up from where the MCP server booted, so a run started from a second checkout of the same repository executes in the first one and reports those results as yours — a green run against code you did not write. Pass `projectRoot` on `run_tests` to override it for that call. The path is validated against `ctx.cwd` (same repository, existing directory) and a mismatch errors instead of falling back. Both the `ok` and `no-match` results echo the resolved `projectRoot` unconditionally, so check that line whenever a count looks wrong.
 4. **Narrow `test_history` when you can.** Alongside `project` it takes `testName` (exact full name), `modulePath` (one file), and `limit` (runs kept per test, default 20). An unnarrowed call on a large project returns the whole history and burns context for no reason.
-5. **Subset runs "fail" coverage thresholds by design.** A single-file run that
-   exits with `ERROR: Coverage … does not meet global threshold` is expected.
-   There is no per-run coverage toggle in `run_tests`; it inherits your
-   `vitest.config`. For isolated inspection use
-   `vitest run <file> --coverage.enabled=false`.
+5. **Read the two verdicts apart.** The `ok` result carries
+   `verdicts: { tests, coverage }`. `tests` is `passed` or `failed`.
+   `coverage` is coverage against the project's `coverageTargets`: `met`,
+   `missed`, or `not-evaluated`. A missed target never fails the run.
+   Coverage is judged only when the call passes `coverage: true` and is not
+   filtered; a subset run reports `not-evaluated` with reason `scoped`.
 6. **Stray `console.*` is surfaced by `run_tests` as a signal, not raw logs.**
    The `ok` result carries `report.consoleLeaks` — writes by file with counts,
    optional per-test attribution, and a truncated sample. `run_tests` still

@@ -10,9 +10,10 @@ import { ToolOutputSchema } from "@effected/mcp-kit";
 import { StdioCapture } from "@effected/mcp-kit/node";
 import { Walker } from "@effected/walker";
 import { DataReader, DataStore } from "@vitest-agent/engine";
-import type { AgentReport, ConsoleLeakTask, VitestModuleError } from "@vitest-agent/sdk";
+import type { AgentReport, ConsoleLeakTask, CoverageVerdict, VitestModuleError } from "@vitest-agent/sdk";
 import {
 	AgentReport as AgentReportSchema,
+	CoverageVerdict as CoverageVerdictSchema,
 	RunDiagnostics,
 	SuggestedActionRecord,
 	VITEST_CONFIG_FILES,
@@ -72,6 +73,16 @@ const RunTestsOk = Schema.Struct({
 	classifications: Schema.Record(Schema.String, Schema.String).annotate({
 		description: "Per-test classification labels: stable, new-failure, persistent, flaky, recovered.",
 	}),
+	verdicts: Schema.Struct({
+		tests: Schema.Literals(["passed", "failed"]).annotate({
+			description:
+				"`failed` when a test failed or timed out, or the run raised an unhandled error. Coverage never changes it.",
+		}),
+		coverage: CoverageVerdictSchema,
+	}).annotate({
+		description:
+			"The run's two verdicts (issue #806). `tests` is the test result. `coverage` is coverage against the project's coverageTargets: a signal that never fails the run and says nothing about a native `coverage.thresholds` gate the project may also set, and `not-evaluated` unless the call passed `coverage: true` unfiltered and the project sets targets.",
+	}),
 	scopedNote: Schema.optional(Schema.NullOr(Schema.String)).annotate({
 		description:
 			"Set (issue #160) when this call collected coverage (`coverage: true`) and was scoped to a subset of the " +
@@ -82,8 +93,8 @@ const RunTestsOk = Schema.Struct({
 	suggestedActions: Schema.optionalKey(Schema.Array(SuggestedActionRecord)).annotate({
 		description:
 			"Run-level suggested actions the plugin raised at config time (issue #544): one entry per coverage-config " +
-			"diagnostic the plugin's ConfigValidation reported, such as a coverageTargets metric with no matching " +
-			"coverage.thresholds floor (severity warn). The same entries print on the plugin's stderr for a human and in " +
+			"diagnostic the plugin's ConfigValidation reported, such as a top-level perFile set on coverageTargets " +
+			"(severity warn). The same entries print on the plugin's stderr for a human and in " +
 			"the rendered report's Actions trailer. Absent when the project's config validated clean or does not load " +
 			"the plugin. Includes the actions derived from `runDiagnostics`, after the config ones.",
 	}),
@@ -237,6 +248,24 @@ export function readRunDiagnostics(vitest: object): RunDiagnostics | undefined {
 	const value = (vitest as Record<symbol, unknown>)[RUN_DIAGNOSTICS_SYMBOL];
 	if (value === undefined || value === null) return undefined;
 	const decoded = Schema.decodeUnknownResult(RunDiagnostics)(value);
+	return Result.isSuccess(decoded) ? decoded.success : undefined;
+}
+
+// Same handshake for the coverage verdict (issue #806): the plugin reporter
+// publishes it on the Vitest instance under this key on every run.
+const COVERAGE_VERDICT_SYMBOL = Symbol.for("vitest-agent:coverage-verdict");
+
+/**
+ * Reads the coverage verdict the plugin published on a Vitest instance.
+ * `undefined` when none was published (no plugin) or the slot holds a
+ * foreign shape.
+ *
+ * @internal
+ */
+export function readCoverageVerdict(vitest: object): CoverageVerdict | undefined {
+	const value = (vitest as Record<symbol, unknown>)[COVERAGE_VERDICT_SYMBOL];
+	if (value === undefined || value === null) return undefined;
+	const decoded = Schema.decodeUnknownResult(CoverageVerdictSchema)(value);
 	return Result.isSuccess(decoded) ? decoded.success : undefined;
 }
 
@@ -858,6 +887,8 @@ export function toOkPayload(args: {
 	readonly suggestedActions?: ReadonlyArray<SuggestedActionRecord>;
 	/** Run diagnostics the plugin published (issue #544); their actions follow the config actions. */
 	readonly runDiagnostics?: RunDiagnostics;
+	/** The coverage verdict the plugin published (issue #806); `not-evaluated` when absent. */
+	readonly coverageVerdict?: CoverageVerdict;
 }): RunTestsOkType {
 	const { scope } = args;
 	const suggestedActions = [
@@ -876,6 +907,18 @@ export function toOkPayload(args: {
 		},
 		report: args.report,
 		classifications: args.classifications ? Object.fromEntries(args.classifications) : {},
+		verdicts: {
+			tests:
+				args.report.summary.failed > 0 || args.report.unhandledErrors.length > 0 || args.report.failedFiles.length > 0
+					? ("failed" as const)
+					: ("passed" as const),
+			coverage: args.coverageVerdict ?? {
+				status: "not-evaluated" as const,
+				reason: "no-coverage" as const,
+				missed: [],
+				filesBelowTarget: 0,
+			},
+		},
 		scopedNote: args.scopedNote,
 		...(suggestedActions.length > 0 ? { suggestedActions } : {}),
 		...(args.runDiagnostics !== undefined && { runDiagnostics: args.runDiagnostics }),
@@ -1100,6 +1143,7 @@ const runVitest = (args: {
 		const configSuggestedActions = readConfigSuggestedActions(vitest);
 		// The plugin's run diagnostics (issue #544), published the same way.
 		const runDiagnostics = readRunDiagnostics(vitest);
+		const coverageVerdict = readCoverageVerdict(vitest);
 		const report = {
 			...baseReport,
 			...(leaks !== undefined && { consoleLeaks: leaks }),
@@ -1162,6 +1206,7 @@ const runVitest = (args: {
 			scopedNote,
 			...(configSuggestedActions !== undefined && { suggestedActions: configSuggestedActions }),
 			...(runDiagnostics !== undefined && { runDiagnostics }),
+			...(coverageVerdict !== undefined && { coverageVerdict }),
 		});
 	});
 

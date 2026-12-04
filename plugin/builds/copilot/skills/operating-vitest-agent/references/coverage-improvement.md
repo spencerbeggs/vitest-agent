@@ -7,9 +7,10 @@ MCP tools.
 
 Use `test_coverage` to see project-wide coverage gaps:
 
-- Files below threshold with exact uncovered line ranges
+- Files below target with exact uncovered line ranges
 - Per-metric values (statements, branches, functions, lines)
-- Current thresholds and targets
+- The project's targets, and its native thresholds if it sets any
+- `verdict`: whether the project totals meet `coverageTargets`, and which metrics miss
 
 For a specific file, use `file_coverage({ filePath: "src/foo.ts" })`
 to get per-metric values and uncovered line ranges.
@@ -33,14 +34,18 @@ Focus on the uncovered lines from step 1:
 ## Step 4: Verify Improvement
 
 1. Use `file_coverage` to check the file's updated coverage
-2. Use `test_coverage` to verify project-wide improvement
+2. Run `run_tests({ coverage: true })` with no filter, then use
+   `test_coverage` to verify project-wide improvement. A filtered run
+   leaves the coverage verdict `not-evaluated`
 3. Use `test_trends` to confirm coverage direction is improving
 
 ## Prioritization
 
-Focus on files with the largest coverage gaps first. Files near
-the threshold ("at-risk" files) are the highest priority since
-a small regression could push them below the threshold.
+Focus on the metrics the coverage verdict lists as missed, and on the
+files with the largest gaps. A missed target is a goal to close, not a
+failed run. When the project also sets native thresholds, files just
+above a threshold come first: a small regression there fails the
+build.
 
 ## Recording Progress
 

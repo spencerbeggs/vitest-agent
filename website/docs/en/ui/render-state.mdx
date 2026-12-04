@@ -97,7 +97,7 @@ const RenderState = Schema.Struct({
 
 **`totals`** (`RenderTotals`) carries `passCount`, `failCount`, `skipCount`, `timeoutCount`, and `durationMs` accumulated as `ModuleFinished` events arrive and reconciled against the `RunFinished` event's authoritative counts.
 
-**`coverage`** is `null` until `CoverageReady` arrives. It carries the coverage metrics, configured thresholds, per-file gaps, and accumulated threshold violations.
+**`coverage`** is `null` until `CoverageReady` arrives. It carries the coverage metrics, configured thresholds, per-file gaps, and accumulated threshold violations. It also carries the project's `targets` (absent when none are set) and `filesBelowTarget`. A missed target is a signal, never a violation.
 
 **`failures`** is an ordered list of `FailureRecord` entries. A failure record may exist before its classification arrives — `FailureClassified` is emitted from a separate pipeline, so `classification` is nullable.
 
@@ -111,7 +111,7 @@ const RenderState = Schema.Struct({
 
 **`FailureRecord`** — one row in the failure list. Carries `modulePath`, `testName`, `suitePath`, optional `error` and `timedOut` flag, and a nullable `classification`.
 
-**`CoverageRenderState`** — coverage block populated only after `CoverageReady`. Carries coverage `metrics`, configured `thresholds`, per-file `gaps`, and accumulated `violations`.
+**`CoverageRenderState`** — coverage block populated only after `CoverageReady`. Carries coverage `metrics`, configured `thresholds`, per-file `gaps`, accumulated `violations`, and the optional `targets` and `filesBelowTarget`.
 
 ## Initial state
 

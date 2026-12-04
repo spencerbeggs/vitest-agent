@@ -10,7 +10,7 @@ Vitest plugin that turns your test suite into a live data source for LLM coding 
 
 - **`AgentPlugin`** — drop into `vitest.config.ts`; auto-detects human, agent and CI executors and adapts console output accordingly
 - **Tag presets** — `AgentPlugin.TAGS` defines `unit`, `int` (one minute per test) and `e2e` (two minutes, retried in CI), ready to spread into `test.tags`; your config states its own projects, and a test carries a tag because its file says so
-- **Coverage presets** — `COVERAGE_LEVELS` and `COVERAGE_LEVELS_PER_FILE` return dual-output `{ thresholds, coverageTargets }` objects; `COVERAGE_AUTOUPDATE` tolerance functions plug into Vitest's native `autoUpdate`
+- **Coverage targets** — `coverageTargets` is a plain object of numbers. Coverage below a target is reported as its own verdict and never fails the run. For a hard gate, set Vitest's native `coverage.thresholds` as literal numbers; `COVERAGE_AUTOUPDATE` tolerance functions plug into its `autoUpdate`
 - **Failure classification** — persists per-test errors, computes failure signatures, classifies tests as stable, new-failure, persistent, flaky or recovered across runs
 - **Custom reporters** — pass any `VitestAgentReporterFactory` as the `reporter` option; the default wires `DefaultVitestAgentReporter` from `@vitest-agent/reporter`
 - **`onRunEvent` tap** — optional read-only callback receiving every `RunEvent` in parallel with the renderer, safe to throw from
@@ -31,18 +31,21 @@ pnpm add -D @vitest-agent/plugin
 import { AgentPlugin } from "@vitest-agent/plugin";
 import { defineConfig } from "vitest/config";
 
-const coverage = AgentPlugin.COVERAGE_LEVELS.standard;
-
 export default defineConfig({
-  plugins: [AgentPlugin({ console: { human: "stream", agent: "agent" }, coverageTargets: coverage.coverageTargets })],
+  plugins: [
+    AgentPlugin({
+      console: { human: "stream", agent: "agent" },
+      coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 },
+    }),
+  ],
   test: {
     tags: [...AgentPlugin.TAGS],
-    coverage: { provider: "v8", thresholds: coverage.thresholds },
+    coverage: { provider: "v8" },
   },
 });
 ```
 
-Coverage is an opt-in run: `vitest run` records the tests alone, and `vitest run --coverage` (or the `run_tests` MCP tool with `coverage: true`) collects and records coverage too.
+Coverage is an opt-in run: `vitest run` records the tests alone, and `vitest run --coverage` (or the `run_tests` MCP tool with `coverage: true`) collects and records coverage too. A coverage run reports two verdicts: the test result, and coverage against your targets. A missed target never fails the run.
 
 Tag a test file by putting `@module-tag e2e` in a comment at its top, or a single test with `test("…", { tags: ["e2e"] }, …)`.
 

@@ -41,6 +41,8 @@ describe("StreamApp — workspace shape", () => {
 				metrics: { lines: 90, branches: 90, functions: 90, statements: 90 },
 				thresholds: {},
 				gaps: [],
+				targets: { lines: 95 },
+				filesBelowTarget: 1,
 			},
 			{ _tag: "TrendComputed", direction: "stable", runCount: 5 },
 			{
@@ -56,7 +58,9 @@ describe("StreamApp — workspace shape", () => {
 		]);
 		const { frame } = await renderInk(<StreamApp state={state} frameIndex={0} nowMs={NOW} />, 80);
 		expect(frame).toContain("961✓");
-		expect(frame).toContain("Coverage:");
+		// No threshold is configured, so only the target verdict shows (#806).
+		expect(frame).toContain("Coverage targets: ⚠ missed (lines 90% of 95%). 1 file is below target.");
+		expect(frame).not.toContain("meet thresholds");
 		expect(frame).toContain("Trend: stable (5 runs)");
 		expect(frame).toContain("Total:");
 		// The old `RunSummary` "Tests:" line is gone.

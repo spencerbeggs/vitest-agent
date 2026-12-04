@@ -24,6 +24,7 @@ import type {
 	TestRecord,
 	TrendSummary,
 } from "@vitest-agent/sdk";
+import { coverageVerdictOfState, formatCoverageVerdict } from "@vitest-agent/sdk";
 import { formatTotalsLine } from "../counts.js";
 import { formatDisplayDuration } from "../format-duration.js";
 import { statusGlyph } from "../theme.js";
@@ -169,7 +170,8 @@ export const formatGlobShortfallLines = (
  * for a clean run, `Coverage: ✗ <N> files below minimum thresholds (...)`
  * for a per-file violation, `Coverage: ✗ <N> glob aggregates below
  * threshold` when only glob aggregate shortfalls exist. Returns `null`
- * when the run carries no coverage block.
+ * when the run carries no coverage block, or when no threshold is
+ * configured and nothing fell short.
  */
 export const formatCoverageJudgmentLine = (state: RenderState): string | null => {
 	const cov = state.coverage;
@@ -179,6 +181,9 @@ export const formatCoverageJudgmentLine = (state: RenderState): string | null =>
 		if (shortfallCount > 0) {
 			return `Coverage: ${statusGlyph("failure")} ${Fmt.plural(shortfallCount, "glob aggregate")} below threshold`;
 		}
+		// No threshold is configured, so there is nothing to meet: the
+		// recommended setup holds coverage to `coverageTargets` alone (#806).
+		if (!hasConfiguredThreshold(cov)) return null;
 		return `Coverage: ${statusGlyph("success")} all metrics meet thresholds`;
 	}
 	// A threshold violation is a `failure` (✗); only a target shortfall is a warning.
@@ -188,14 +193,48 @@ export const formatCoverageJudgmentLine = (state: RenderState): string | null =>
 };
 
 /**
+ * Whether the project configures a native `coverage.thresholds` gate. A
+ * producer that knows sets `gated`, which counts glob entries too; an older
+ * one leaves it unset, and the project-wide numbers decide.
+ */
+export const hasConfiguredThreshold = (cov: NonNullable<RenderState["coverage"]>): boolean =>
+	cov.gated ??
+	(cov.thresholds.lines !== undefined ||
+		cov.thresholds.functions !== undefined ||
+		cov.thresholds.branches !== undefined ||
+		cov.thresholds.statements !== undefined);
+
+/**
+ * The coverage verdict against `coverageTargets`, as one line. `null` when
+ * the run collected no coverage or the project sets no targets. A missed
+ * target is a `warning`: it never fails a run.
+ */
+export const formatCoverageTargetLine = (state: RenderState): string | null => {
+	const verdict = coverageVerdictOfState(state.coverage);
+	const gated =
+		state.coverage !== null &&
+		(hasConfiguredThreshold(state.coverage) ||
+			state.coverage.violations.length > 0 ||
+			(state.coverage.globShortfalls?.length ?? 0) > 0);
+	const line = formatCoverageVerdict(verdict, { gated });
+	if (line === null) return null;
+	if (verdict.status === "not-evaluated") return line;
+	const glyph = statusGlyph(verdict.status === "missed" ? "warning" : "success");
+	return line.replace("Coverage targets: ", `Coverage targets: ${glyph} `);
+};
+
+/**
  * The coverage judgment line followed by the glob aggregate shortfall
  * block, as the lines a threshold cell appends to its summary. Empty when
  * the run carries no coverage block.
  */
 export const formatCoverageSummaryLines = (state: RenderState): ReadonlyArray<string> => {
 	const judgment = formatCoverageJudgmentLine(state);
-	if (judgment === null) return [];
-	return [judgment, ...formatGlobShortfallLines(state.coverage?.globShortfalls)];
+	const target = formatCoverageTargetLine(state);
+	return [
+		...(judgment === null ? [] : [judgment, ...formatGlobShortfallLines(state.coverage?.globShortfalls)]),
+		...(target === null ? [] : [target]),
+	];
 };
 
 const countLowCoverageFiles = (gaps: ReadonlyArray<{ readonly file: string }>): number => {

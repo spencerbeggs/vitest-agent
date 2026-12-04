@@ -1,7 +1,13 @@
 import type { CellOptions, DispatchInputs } from "@vitest-agent/sdk";
 import type { Cell } from "../cell-types.js";
 import { buildFooter } from "../footer.js";
-import { formatFailure, formatProjectsTable, formatTrendLine, formatWorkspaceTotal } from "../helpers.js";
+import {
+	formatCoverageTargetLine,
+	formatFailure,
+	formatProjectsTable,
+	formatTrendLine,
+	formatWorkspaceTotal,
+} from "../helpers.js";
 
 const DEFAULT_WIDTH = 80;
 
@@ -16,8 +22,12 @@ const renderAgent = (inputs: DispatchInputs, opts: CellOptions): string => {
 		}
 		sections.push(failureLines);
 	}
+	const summaryLines: string[] = [];
+	const target = formatCoverageTargetLine(inputs.state);
+	if (target !== null) summaryLines.push(target);
 	const trend = formatTrendLine(inputs.trend);
-	if (trend !== null) sections.push([trend]);
+	if (trend !== null) summaryLines.push(trend);
+	if (summaryLines.length > 0) sections.push(summaryLines);
 	if (inputs.projects.length > 0) {
 		sections.push([formatWorkspaceTotal(inputs.projects)]);
 	}

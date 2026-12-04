@@ -25,18 +25,8 @@ export type { AgentReporterConstructorOptions } from "./reporter.js";
 export { AgentReporter } from "./reporter.js";
 export { ConfigurationError } from "./utils/configuration-error.js";
 
-// --- Coverage level API (re-exported from SDK so users only need one import) ---
-
-export type { CoverageInput, CoverageLevelName } from "@vitest-agent/sdk";
-export { CoverageLevel, resolveCoverageInput, validateCoverageConfig } from "@vitest-agent/sdk";
-export type { CoverageLevelPreset } from "./plugin.js";
-
 // Expose the AgentPlugin namespace statics as standalone named exports for convenience
 import { AgentPlugin as _AgentPlugin } from "./plugin.js";
-/** Preset map for coverage levels without per-file enforcement. Mirrors `AgentPlugin.COVERAGE_LEVELS`. @public */
-export const COVERAGE_LEVELS = _AgentPlugin.COVERAGE_LEVELS;
-/** Preset map for coverage levels with per-file enforcement. Mirrors `AgentPlugin.COVERAGE_LEVELS_PER_FILE`. @public */
-export const COVERAGE_LEVELS_PER_FILE = _AgentPlugin.COVERAGE_LEVELS_PER_FILE;
 /** Auto-update tolerance functions for `coverage.thresholds.autoUpdate`. Mirrors `AgentPlugin.COVERAGE_AUTOUPDATE`. @public */
 export const COVERAGE_AUTOUPDATE = _AgentPlugin.COVERAGE_AUTOUPDATE;
 /** Tag definitions for `unit`, `int` and `e2e`, to spread into `test.tags`. Mirrors `AgentPlugin.TAGS`. @public */

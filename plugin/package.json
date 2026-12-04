@@ -8,7 +8,7 @@
 	"scripts": {
 		"build": "pluginfinity build",
 		"build:check": "pluginfinity build --check",
-		"lint:prose": "pluginfinity lint --max 90",
+		"lint:prose": "pluginfinity lint --max 88",
 		"test:bats": "bats --recursive __test__",
 		"types:check": "tsc --noEmit",
 		"validate": "pluginfinity validate"

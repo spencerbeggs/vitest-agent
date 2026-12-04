@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: 2b7b6c9b235dc025
+    body: d39a1ddc6253c824
 ---
 
 # @vitest-agent/mcp
@@ -549,6 +549,15 @@ plugin). The `ok` payload gains an optional `runDiagnostics`, and its
 `suggestedActions` becomes the config actions followed by
 `suggestedActionsFromRunDiagnostics(runDiagnostics)`, omitted when empty.
 
+The `ok` payload also carries a required `verdicts: { tests, coverage }`
+(issue 806). `tests` is `failed` when a test failed, a file failed, or the
+run raised an unhandled error, and `passed` otherwise; coverage never
+changes it. `coverage` is the `CoverageVerdict` the plugin published under
+`Symbol.for("vitest-agent:coverage-verdict")` (`readCoverageVerdict`,
+decoded against the sdk schema). With no published verdict it is
+`not-evaluated` with reason `no-coverage`. See [Decision
+91](../decisions/91-coverage-target-verdict.md).
+
 ## `run_tests` root handling
 
 The server resolves its Vitest root **once, at boot** — `McpSession.cwd` —
@@ -740,7 +749,9 @@ persisted `file_coverage.tier` into build-blocking gaps and aspirational
 improvements. The tool passes `getCoverage` through unchanged: the
 enforced `thresholds` / `lowCoverage` pair and the aspirational `targets` /
 `belowTarget` pair are distinct result fields, and the split is pinned in
-the engine's `DataReaderLive.test.ts`. See
+the engine's `DataReaderLive.test.ts`. The result also carries `verdict`
+beside `coverage`: the sdk's `coverageVerdict` over the persisted report,
+judged against the targets and apart from any test result. See
 [Persist Thresholds, Targets and Baselines as Three Facets](../decisions/58-persist-thresholds-targets-and-baselines-as-three-facets.md).
 
 ## Per-invocation coverage directory

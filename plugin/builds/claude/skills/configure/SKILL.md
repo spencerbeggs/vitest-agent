@@ -32,7 +32,7 @@ Read Vitest's native `test.coverage` block. Extract `enabled`,
 
 ## 4. Render the two tables
 
-Render the eight-option table and the Vitest coverage block, for
+Render the options table and the Vitest coverage block, for
 example:
 
 ```text
@@ -41,7 +41,7 @@ example:
 | Field            | Value                                                        |
 | ---------------- | ------------------------------------------------------------ |
 | console          | { human: "stream", agent: "agent", ci: "ci-annotations" }    |
-| coverageTargets  | AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets         |
+| coverageTargets  | { lines: 80, functions: 80, branches: 75, statements: 80 }   |
 | transport        | { kind: "local" } (default)                                  |
 | report           | (default: on for agent and ci, off for human)                |
 | persist          | true (default)                                               |
@@ -50,23 +50,29 @@ example:
 
 ## Vitest coverage (test.coverage)
 
-| Field      | Value                                           |
-| ---------- | ----------------------------------------------- |
-| enabled    | true                                            |
-| provider   | "v8"                                            |
-| thresholds | AgentPlugin.COVERAGE_LEVELS.standard.thresholds |
-| watermarks | (default)                                       |
+| Field      | Value                         |
+| ---------- | ----------------------------- |
+| enabled    | (default: unset, opt-in runs) |
+| provider   | "v8"                          |
+| thresholds | (none: no hard gate)          |
+| watermarks | (default)                     |
 ```
 
 For any field left at its default, render `(default)` with a short note
 of the default value rather than leaving the cell blank.
 
-## 5. Detect the coverage preset
+## 5. Explain the coverage settings
 
-When `coverageTargets` and `thresholds` match one of the named presets
-(`AgentPlugin.COVERAGE_LEVELS.{none|basic|standard|strict|full}`),
-render the preset name. When they do not match a preset, render
-`"custom"` and a per-metric breakdown of the actual values.
+Render `coverageTargets` and `thresholds` as their per-metric numbers.
+Then say what each one does:
+
+- `coverageTargets` is a goal. A run below it reports a missed coverage
+  verdict and still passes.
+- `thresholds` is an opt-in hard gate. A full run below it fails.
+
+When `thresholds` is set, say whether its `autoUpdate` is on. When a
+target is lower than its threshold, point that out: the plugin reports
+it as an error.
 
 ## 6. Point at the manual edit path
 

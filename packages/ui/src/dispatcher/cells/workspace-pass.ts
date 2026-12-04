@@ -1,15 +1,14 @@
 import type { DispatchInputs } from "@vitest-agent/sdk";
 import type { Cell } from "../cell-types.js";
 import { buildFooter } from "../footer.js";
-import { formatCoverageJudgmentLine, formatProjectsTable, formatTrendLine, formatWorkspaceTotal } from "../helpers.js";
+import { formatCoverageSummaryLines, formatProjectsTable, formatTrendLine, formatWorkspaceTotal } from "../helpers.js";
 
 const renderAgent = (inputs: DispatchInputs): string => {
 	const sections: string[][] = [];
 	const projects = formatProjectsTable(inputs.projects);
 	if (projects.length > 0) sections.push([...projects]);
 	const summaryLines: string[] = [];
-	const coverage = formatCoverageJudgmentLine(inputs.state);
-	if (coverage !== null) summaryLines.push(coverage);
+	summaryLines.push(...formatCoverageSummaryLines(inputs.state));
 	const trend = formatTrendLine(inputs.trend);
 	if (trend !== null) summaryLines.push(trend);
 	if (summaryLines.length > 0) sections.push(summaryLines);

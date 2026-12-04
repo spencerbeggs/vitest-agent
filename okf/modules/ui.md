@@ -13,7 +13,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-05T23:25:05Z
+  at: 2026-12-04T00:03:41Z
 sources:
   - id: ui-src
     resource: ../../packages/ui/src/index.ts
@@ -43,7 +43,7 @@ sources:
     resource: ../../packages/ui/__test__/boundaries.test.ts
 x-okfit-integrity:
   generated:
-    body: fbf865c0e7097acb
+    body: 9f5ed69d0c1d412d
 ---
 
 # @vitest-agent/ui
@@ -280,6 +280,23 @@ classification). A few load-bearing behaviors:
   When shortfalls are the only coverage failure, the judgment line reads
   `Coverage: ✗ N glob aggregates below threshold`. Both synthesizers
   thread the field through.[^ui-reducer]
+- **Two coverage lines: thresholds and targets.** The threshold judgment
+  line (`formatCoverageJudgmentLine`) prints only when the project
+  configures a native threshold. With none configured and nothing short, it
+  returns `null`, so `Coverage: ✓ all metrics meet thresholds` never
+  appears for a targets-only project. `CoverageReady` folds its optional
+  `targets` and `filesBelowTarget` onto `RenderState.coverage`, and
+  `formatCoverageTargetLine` (`src/dispatcher/helpers.ts`) prints the
+  coverage verdict from the sdk's `coverageVerdictOfState` and
+  `formatCoverageVerdict`: `Coverage targets: ✓ met.`, `Coverage targets: ⚠
+  missed (lines 62.5% of 70%). 3 files are below target. This does not fail
+  the run.`, or `Coverage targets: not evaluated (filtered run).` A missed
+  target uses the `warning` glyph and never changes the run outcome.
+  `formatCoverageSummaryLines` returns the judgment lines followed by the
+  target line; the pass cells and `workspace-fail` print it, and
+  `single-project-fail` appends the target line in its own section.
+  `StreamApp`'s coverage block shows the same two lines, each only when it
+  applies ([Decision 91](../decisions/91-coverage-target-verdict.md)).
 - **Suggested-action lines.** `formatSuggestedActionLines`
   (`src/dispatcher/helpers.ts`, exported `@public` from the ui root) renders
   the `Actions:` block lines, so the reporter's `stream` mode can print the
@@ -382,7 +399,7 @@ writer from `FileLinkProvider` / `useFileLink` (`@vitest-agent/ui/ink`).
 **L1 MCP tool-pointer footer.** `src/dispatcher/footer.ts` builds the
 trailing pointer line(s) each cell appends, mapping outcome class to a
 suggested next MCP tool call — `file_coverage` for an all-pass run with a
-below-target file, `test_errors`/`failure_signature_get` for a new or
+below-target file or a `missed` coverage verdict, `test_errors`/`failure_signature_get` for a new or
 persistent failure, `failure_signature_get` alone for a flaky
 classification, and `test_coverage` for a threshold-only violation.
 `dominantClassification(state)` resolves which failure classification

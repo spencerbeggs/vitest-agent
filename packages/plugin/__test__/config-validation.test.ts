@@ -63,39 +63,30 @@ async function runValidation(vitestConfig: ResolvedConfig, pluginOptions: AgentP
 }
 
 // ---------------------------------------------------------------------------
-// TARGET_WITHOUT_THRESHOLD
+// Targets alone (issue #806)
 // ---------------------------------------------------------------------------
 
-describe("TARGET_WITHOUT_THRESHOLD", () => {
-	it("should emit exactly one warning when coverageTargets.lines is set but coverage.thresholds.lines is absent", async () => {
-		// Given: lines target set, no matching threshold
-		const vitestConfig = makeVitestConfig({ coverage: { thresholds: {} } });
-		const pluginOptions = makePluginOptions({ coverageTargets: { lines: 90 } });
-
-		// When
-		const result = await runValidation(vitestConfig, pluginOptions);
-
-		// Then
-		expect(result.errors).toHaveLength(0);
-		const warnings = result.warnings.filter((w) => w.code === "TARGET_WITHOUT_THRESHOLD");
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].message).toMatch(/lines/i);
-	});
-
-	it("should emit warnings for all metrics that have targets but no thresholds", async () => {
-		// Given: targets for lines + functions, no thresholds for either
+describe("coverageTargets with no native threshold", () => {
+	it("raises nothing: targets alone are the recommended setup", async () => {
 		const vitestConfig = makeVitestConfig({ coverage: { thresholds: {} } });
 		const pluginOptions = makePluginOptions({
-			coverageTargets: { lines: 90, functions: 80 },
+			coverageTargets: { lines: 90, functions: 80, branches: 70, statements: 90 },
 		});
 
-		// When
 		const result = await runValidation(vitestConfig, pluginOptions);
 
-		// Then
 		expect(result.errors).toHaveLength(0);
-		const warningCodes = result.warnings.map((w) => w.code);
-		expect(warningCodes.filter((c) => c === "TARGET_WITHOUT_THRESHOLD")).toHaveLength(2);
+		expect(result.warnings).toHaveLength(0);
+	});
+
+	it("raises nothing when the config has no coverage.thresholds key at all", async () => {
+		const vitestConfig = makeVitestConfig({ coverage: {} });
+		const pluginOptions = makePluginOptions({ coverageTargets: { lines: 90 } });
+
+		const result = await runValidation(vitestConfig, pluginOptions);
+
+		expect(result.errors).toHaveLength(0);
+		expect(result.warnings).toHaveLength(0);
 	});
 });
 

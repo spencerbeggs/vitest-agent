@@ -58,6 +58,8 @@ const fileCoverage = (file: string, lines: number): FileCoverageReport => ({
 const coverage = (belowTarget: ReadonlyArray<FileCoverageReport>): CoverageReport => ({
 	totals: { statements: 83.33, branches: 71.4, functions: 90, lines: 82.75 },
 	thresholds: { global: {}, patterns: [] },
+	// Targets alone, no native threshold: the recommended setup (#806).
+	targets: { global: { lines: 90, functions: 90, branches: 70, statements: 80 }, patterns: [] },
 	scoped: false,
 	lowCoverage: belowTarget,
 	lowCoverageFiles: belowTarget.map((f) => f.file),

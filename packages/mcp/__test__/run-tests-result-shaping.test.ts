@@ -329,7 +329,14 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 	});
 
 	describe("toOkPayload", () => {
-		const report = { reason: "passed" } as unknown as AgentReport;
+		const report = {
+			reason: "passed",
+			summary: { total: 1, passed: 1, failed: 0, skipped: 0, duration: 1 },
+			failed: [],
+			unhandledErrors: [],
+			failedFiles: [],
+		} as unknown as AgentReport;
+		const noCoverage = { status: "not-evaluated", reason: "no-coverage", missed: [], filesBelowTarget: 0 };
 
 		it("omits the top-level project and defaults classifications and scan time when absent", () => {
 			const payload = toOkPayload({
@@ -345,9 +352,36 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				scope: { project: null, files: [], tags: null, lastFailed: false },
 				report,
 				classifications: {},
+				verdicts: { tests: "passed", coverage: noCoverage },
 				scopedNote: null,
 			});
 			expect("project" in payload).toBe(false);
+		});
+
+		it("reports the tests and the coverage as two verdicts: a missed target leaves the tests passed (#806)", () => {
+			const missed = {
+				status: "missed" as const,
+				missed: [{ metric: "lines" as const, target: 80, actual: 61 }],
+				filesBelowTarget: 3,
+			};
+			const payload = toOkPayload({
+				scope: scopeOf({}),
+				projectRoot: "/repo",
+				report,
+				classifications: undefined,
+				scopedNote: null,
+				coverageVerdict: missed,
+			});
+			expect(payload.verdicts).toEqual({ tests: "passed", coverage: missed });
+
+			const failing = toOkPayload({
+				scope: scopeOf({}),
+				projectRoot: "/repo",
+				report: { ...report, summary: { ...report.summary, failed: 1 } },
+				classifications: undefined,
+				scopedNote: null,
+			});
+			expect(failing.verdicts.tests).toBe("failed");
 		});
 
 		it("echoes project, scope, classifications, scan time and scoped note", () => {
@@ -366,13 +400,14 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				scope: { project: "p", files: ["a.test.ts"], tags, lastFailed: false },
 				report,
 				classifications: { t: "flaky" },
+				verdicts: { tests: "passed", coverage: noCoverage },
 				scopedNote: "note",
 			});
 			expect("suggestedActions" in payload).toBe(false);
 		});
 
 		it("carries the plugin's config-time suggested actions and omits the key for an empty list (issue #544)", () => {
-			const action = { severity: "warn" as const, title: "Coverage config: TARGET_WITHOUT_THRESHOLD", detail: "d" };
+			const action = { severity: "warn" as const, title: "Coverage config: PERFILE_ON_TARGETS", detail: "d" };
 			const base = {
 				scope: scopeOf({}),
 				projectRoot: "/repo",
@@ -385,7 +420,7 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 		});
 
 		it("emits runDiagnostics and merges its actions after the config actions (issue #544)", () => {
-			const action = { severity: "warn" as const, title: "Coverage config: TARGET_WITHOUT_THRESHOLD", detail: "d" };
+			const action = { severity: "warn" as const, title: "Coverage config: PERFILE_ON_TARGETS", detail: "d" };
 			const runDiagnostics = {
 				performanceHints: [],
 				persistence: { ok: false, reason: "disk full" },

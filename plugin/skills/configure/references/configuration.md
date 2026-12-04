@@ -11,14 +11,13 @@ export default defineConfig({
     AgentPlugin({
       // Which output each executor sees. The plugin detects the executor.
       console: { human: "stream", agent: "agent", ci: "passthrough" },
-      // Aspirational coverage goals. Enforced minimums go in test.coverage.thresholds.
-      coverageTargets: AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets,
+      // Coverage goals. A run below them reports a missed verdict and still passes.
+      coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 },
     }),
   ],
   test: {
     coverage: {
       provider: "v8",
-      thresholds: AgentPlugin.COVERAGE_LEVELS.standard.thresholds,
     },
   },
 });
@@ -29,7 +28,7 @@ export default defineConfig({
 | Option | Default | What it does |
 | ------ | ------- | ------------ |
 | `console` | `{ human: "passthrough", agent: "agent", ci: "passthrough" }` | The console output for each executor |
-| `coverageTargets` | none | Aspirational coverage goals. Reported, never enforced |
+| `coverageTargets` | none | Coverage goals. Judged as a verdict of their own that never fails a run |
 | `transport` | `{ kind: "local" }` | Where runs are stored. `local` is the only kind |
 | `report` | on for `agent` and `ci`, off for `human` | Report files under `.vitest/<scope>/`. `false` turns them off, and `{ scope: "<name>" }` renames the directory, which defaults to `vitest-agent` |
 | `persist` | `true` | Whether a run is recorded in the SQLite database |
@@ -59,17 +58,25 @@ Every mode still records the run. The `VITEST_AGENT_CONSOLE` environment variabl
 Leave `coverage.enabled` unset. The config holds the provider, the excludes and the targets, and each run decides whether to collect coverage:
 
 - `vitest run` records the tests and no coverage. It is faster to run and to save.
-- `vitest run --coverage` collects coverage, checks `coverage.thresholds` and records the coverage.
+- `vitest run --coverage` collects coverage, judges it against `coverageTargets` and records it. It also checks `coverage.thresholds` when the project sets them.
 - The `run_tests` MCP tool collects coverage only when called with `coverage: true`. It does not inherit `coverage.enabled` from the config.
 
 The script convention is `test` without coverage, and `test:coverage` and `ci:coverage` with `--coverage`.
 
-### `coverageTargets` and thresholds
+### `coverageTargets`
 
-Coverage is configured in two places:
+Set `coverageTargets` to a plain object of numbers. That is the whole recommended coverage setup:
 
-- **Enforced minimums** go in Vitest's own `test.coverage.thresholds`. A run below them fails.
-- **Aspirational goals** go in `AgentPlugin({ coverageTargets })`. They are reported and never fail a run.
+```typescript
+AgentPlugin({ coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 } })
+```
+
+A run that collects coverage reports two verdicts:
+
+- The test result: passed or failed.
+- Coverage against the targets: `met`, `missed` or `not-evaluated`.
+
+A missed target never fails the run. The exit code depends on the tests alone. The run's output prints a line such as `Coverage targets: missed (lines 62.5% of 70%). This does not fail the run.` The coverage verdict is `not-evaluated` for a filtered run, for a run that collected no coverage, and for a project that sets no targets.
 
 `coverageTargets` has the shape of Vitest's thresholds:
 
@@ -77,19 +84,32 @@ Coverage is configured in two places:
 - `100: true`, meaning 100% for every metric. `true` is valid at the key `"100"` only
 - a glob pattern mapped to its own metrics, which may also set `perFile`
 
-A top-level `perFile` is not allowed in `coverageTargets`. Set it on `coverage.thresholds.perFile`.
+A top-level `perFile` is not allowed in `coverageTargets`, and the plugin warns when it finds one.
 
-Presets give both halves from one name, so they stay consistent:
+### Native thresholds: an opt-in hard gate
 
-- `AgentPlugin.COVERAGE_LEVELS.<level>` returns `{ thresholds, coverageTargets }`. The levels are `none`, `basic`, `standard`, `strict` and `full`.
-- `AgentPlugin.COVERAGE_LEVELS_PER_FILE.<level>` is the same with per-file thresholds.
-- `AgentPlugin.COVERAGE_AUTOUPDATE.standard`, `.strict` and `.lenient` are functions for Vitest's `coverage.thresholds.autoUpdate`.
+Vitest's own `test.coverage.thresholds` fails a full run that falls below it. Add them only when the team wants coverage to fail the build. Nothing in vitest-agent needs them.
 
-The plugin warns when a `coverageTargets` metric has no matching `coverage.thresholds` floor.
+Write each threshold as a literal number. Vitest's `coverage.thresholds.autoUpdate` raises the floor by rewriting those numbers in the config file, and it cannot rewrite a value it does not see as a literal:
+
+```typescript
+test: {
+  coverage: {
+    thresholds: {
+      lines: 70, functions: 70, branches: 65, statements: 70,
+      autoUpdate: AgentPlugin.COVERAGE_AUTOUPDATE.standard,
+    },
+  },
+}
+```
+
+- `AgentPlugin.COVERAGE_AUTOUPDATE.standard`, `.strict` and `.lenient` are functions for `autoUpdate`. `autoUpdate: true` also works.
+- Keep each target at or above its threshold. The plugin reports a target below its threshold as an error.
+- A filtered run skips the native thresholds, so a passing subset run still exits 0.
 
 ### `persist`
 
-`persist: false` skips every database write for a run. The run still renders, still emits every `RunEvent`, and Vitest still enforces thresholds. Without stored history, no test is classified (`stable`, `new-failure`, `persistent`, `flaky`, `recovered`), and coverage has no baseline delta or trend.
+`persist: false` skips every database write for a run. The run still renders, still emits every `RunEvent`, and Vitest still enforces any native thresholds. Without stored history, no test is classified (`stable`, `new-failure`, `persistent`, `flaky`, `recovered`), and coverage has no baseline delta or trend.
 
 - It is never automatic. `CI=true` does not turn persistence off.
 - `VITEST_AGENT_PERSIST` overrides the option in either direction: `0`, `false` or `off` disables, and `1`, `true` or `on` enables.
@@ -105,12 +125,12 @@ The `configure` MCP tool returns the settings stored in the database. They are c
 
 ## Common configurations
 
-A quiet agent report, with strict thresholds enforced by Vitest:
+Targets plus a hard gate that fails the build below a lower floor:
 
 ```typescript
 export default defineConfig({
-  plugins: [AgentPlugin({ coverageTargets: AgentPlugin.COVERAGE_LEVELS.strict.coverageTargets })],
-  test: { coverage: { thresholds: AgentPlugin.COVERAGE_LEVELS.strict.thresholds } },
+  plugins: [AgentPlugin({ coverageTargets: { lines: 90, functions: 90, branches: 85, statements: 90 } })],
+  test: { coverage: { thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 } } },
 });
 ```
 

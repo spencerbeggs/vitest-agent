@@ -596,32 +596,9 @@ describe("AgentPlugin", () => {
 	});
 
 	describe("coverage option promotion", () => {
-		it("COVERAGE_LEVELS.standard exposes the dual-output shape", () => {
-			const preset = AgentPlugin.COVERAGE_LEVELS.standard;
-			expect(preset.thresholds.lines).toBe(70);
-			expect(preset.thresholds.branches).toBe(65);
-			expect(preset.thresholds.functions).toBe(70);
-			expect(preset.thresholds.statements).toBe(70);
-			expect(preset.thresholds.perFile).toBeUndefined();
-			expect(preset.coverageTargets.lines).toBe(80);
-			expect(preset.coverageTargets.branches).toBe(75);
-			expect(preset.coverageTargets.functions).toBe(80);
-			expect(preset.coverageTargets.statements).toBe(80);
-		});
-
-		it("COVERAGE_LEVELS.full caps coverageTargets at the full preset numbers", () => {
-			const preset = AgentPlugin.COVERAGE_LEVELS.full;
-			expect(preset.thresholds.lines).toBe(90);
-			expect(preset.coverageTargets.lines).toBe(90);
-			expect(preset.coverageTargets.branches).toBe(85);
-		});
-
-		it("COVERAGE_LEVELS_PER_FILE.strict applies perFile only to the thresholds half", () => {
-			const preset = AgentPlugin.COVERAGE_LEVELS_PER_FILE.strict;
-			expect(preset.thresholds.perFile).toBe(true);
-			expect(preset.thresholds.lines).toBe(80);
-			expect("perFile" in preset.coverageTargets).toBe(false);
-			expect(preset.coverageTargets.lines).toBe(90);
+		it("ships no coverage level presets: targets are plain numbers (#806)", () => {
+			expect("COVERAGE_LEVELS" in AgentPlugin).toBe(false);
+			expect("COVERAGE_LEVELS_PER_FILE" in AgentPlugin).toBe(false);
 		});
 
 		it("COVERAGE_AUTOUPDATE.standard floors fractional values", () => {
@@ -751,7 +728,7 @@ describe("AgentPlugin", () => {
 	describe("ConfigValidation diagnostic dedupe (issue #400)", () => {
 		it("writes each distinct ConfigValidation warning line exactly once across multiple projects on one Vitest instance", async () => {
 			const plugin = AgentPlugin(
-				{ coverageTargets: { lines: 80, functions: 80, branches: 80, statements: 80 } },
+				{ coverageTargets: { lines: 80, perFile: true } as never },
 				EnvironmentDetectorTest.layer("terminal"),
 			);
 			const vitest = mockVitest(["default"]);
@@ -762,18 +739,16 @@ describe("AgentPlugin", () => {
 
 			const warningLines = stderrWrite.mock.calls
 				.map((call) => call[0] as string)
-				.filter((line) => line.includes("TARGET_WITHOUT_THRESHOLD"));
+				.filter((line) => line.includes("PERFILE_ON_TARGETS"));
 
-			// Four metrics (lines/functions/branches/statements) each produce one
-			// distinct warning line; with three projects sharing one Vitest
-			// instance, deduped output is 4 lines total, not 12.
-			expect(warningLines).toHaveLength(4);
-			expect(new Set(warningLines).size).toBe(4);
+			// One warning line for the config; with three projects sharing one
+			// Vitest instance, deduped output is 1 line, not 3.
+			expect(warningLines).toHaveLength(1);
 		});
 
 		it("reports ConfigValidation diagnostics again for a different Vitest instance in the same process", async () => {
 			const plugin = AgentPlugin(
-				{ coverageTargets: { lines: 80, functions: 80, branches: 80, statements: 80 } },
+				{ coverageTargets: { lines: 80, perFile: true } as never },
 				EnvironmentDetectorTest.layer("terminal"),
 			);
 			const first = mockVitest(["default"]);
@@ -785,11 +760,11 @@ describe("AgentPlugin", () => {
 
 			const warningLines = stderrWrite.mock.calls
 				.map((call) => call[0] as string)
-				.filter((line) => line.includes("TARGET_WITHOUT_THRESHOLD"));
+				.filter((line) => line.includes("PERFILE_ON_TARGETS"));
 
-			// 4 metrics deduped on `first` (2 configureVitest calls) + 4 metrics
-			// fresh on `second` (1 configureVitest call) = 8 total.
-			expect(warningLines).toHaveLength(8);
+			// 1 line deduped on `first` (2 configureVitest calls) + 1 line
+			// fresh on `second` (1 configureVitest call) = 2 total.
+			expect(warningLines).toHaveLength(2);
 		});
 
 		it("writes the invalid VITEST_AGENT_CONSOLE warning once per Vitest instance, not once per project (issue #459)", async () => {

@@ -17,14 +17,13 @@ import {
 import type {
 	AgentPluginOptions,
 	ConsoleMode,
-	CoverageLevelName,
 	Environment,
 	Executor,
 	RunEvent,
 	Transport,
 	VitestAgentReporterFactory,
 } from "@vitest-agent/sdk";
-import { AgentConsoleMode, CiConsoleMode, CoverageLevel, HumanConsoleMode } from "@vitest-agent/sdk";
+import { AgentConsoleMode, CiConsoleMode, HumanConsoleMode } from "@vitest-agent/sdk";
 import { Effect, Layer, Option, Result } from "effect";
 import type { TestTagDefinition } from "vitest/config";
 import type { VitestPluginContext } from "vitest/node";
@@ -650,75 +649,11 @@ export function AgentPlugin(options: AgentPluginConstructorOptions = {}, _layer?
 }
 
 /**
- * Dual-output preset shape returned by `AgentPlugin.COVERAGE_LEVELS` and
- * `AgentPlugin.COVERAGE_LEVELS_PER_FILE`. The `thresholds` half is
- * passed to Vitest's native `coverage.thresholds`; the `coverageTargets`
- * half is passed to `AgentPlugin({ coverageTargets })`.
- *
- * `thresholds` carries the optional top-level `perFile` flag. Under
- * Vitest 5 a glob-pattern entry may carry its own `perFile`, and a file a
- * pattern matches does NOT inherit the top-level one — the top-level
- * setting applies only to files no pattern matches.
- * @public
- */
-export interface CoverageLevelPreset {
-	readonly thresholds: {
-		readonly lines: number;
-		readonly functions: number;
-		readonly branches: number;
-		readonly statements: number;
-		readonly perFile?: boolean;
-	};
-	readonly coverageTargets: {
-		readonly lines: number;
-		readonly functions: number;
-		readonly branches: number;
-		readonly statements: number;
-	};
-}
-
-const PRESET_METRICS = (level: CoverageLevel) => ({
-	lines: level.lines,
-	functions: level.functions,
-	branches: level.branches,
-	statements: level.statements,
-});
-
-const buildPreset = (
-	thresholdsLevel: CoverageLevel,
-	targetsLevel: CoverageLevel,
-	perFile: boolean,
-): CoverageLevelPreset =>
-	Object.freeze({
-		thresholds: Object.freeze({
-			...PRESET_METRICS(thresholdsLevel),
-			...(perFile ? { perFile: true as const } : {}),
-		}),
-		coverageTargets: Object.freeze(PRESET_METRICS(targetsLevel)),
-	});
-
-/**
  * Static namespace attached to the `AgentPlugin` factory function.
- * Exposes coverage-level preset maps, auto-update tolerance functions, the tag presets and `runScript`.
+ * Exposes the auto-update tolerance functions, the tag presets and `runScript`.
  * @public
  */
 export namespace AgentPlugin {
-	export const COVERAGE_LEVELS: Readonly<Record<CoverageLevelName, CoverageLevelPreset>> = Object.freeze({
-		none: buildPreset(CoverageLevel.none, CoverageLevel.basic, false),
-		basic: buildPreset(CoverageLevel.basic, CoverageLevel.standard, false),
-		standard: buildPreset(CoverageLevel.standard, CoverageLevel.strict, false),
-		strict: buildPreset(CoverageLevel.strict, CoverageLevel.full, false),
-		full: buildPreset(CoverageLevel.full, CoverageLevel.full, false),
-	});
-
-	export const COVERAGE_LEVELS_PER_FILE: Readonly<Record<CoverageLevelName, CoverageLevelPreset>> = Object.freeze({
-		none: buildPreset(CoverageLevel.none, CoverageLevel.basic, true),
-		basic: buildPreset(CoverageLevel.basic, CoverageLevel.standard, true),
-		standard: buildPreset(CoverageLevel.standard, CoverageLevel.strict, true),
-		strict: buildPreset(CoverageLevel.strict, CoverageLevel.full, true),
-		full: buildPreset(CoverageLevel.full, CoverageLevel.full, true),
-	});
-
 	/**
 	 * Tolerance functions for Vitest's `coverage.thresholds.autoUpdate` field.
 	 *

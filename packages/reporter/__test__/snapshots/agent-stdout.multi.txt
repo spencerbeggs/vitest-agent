@@ -3,7 +3,7 @@ Projects (3):
   ✓ beta   2 passed (1s)
   ✓ gamma  9 passed (1m 5s)
 
-Coverage: ✓ all metrics meet thresholds
+Coverage targets: ⚠ missed (lines 82.75% of 90%). 3 files are below target. This does not fail the run.
 Trend: regressing (7 runs)
 
 Total: 15/18 passed, 1 failed, 1 timed out, 1 skipped (1m 7s)

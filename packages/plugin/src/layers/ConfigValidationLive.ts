@@ -1,7 +1,7 @@
 /**
  * Live implementation of the ConfigValidation service.
  *
- * Implements the eight built-in validation rules.
+ * Implements the built-in validation rules.
  * Rules run inside `validate(...)` — no I/O at construction time.
  *
  * @packageDocumentation
@@ -46,21 +46,20 @@ function isPackageInstalled(packageName: string): boolean {
 }
 
 /**
- * Run the TARGET_WITHOUT_THRESHOLD and TARGET_BELOW_THRESHOLD rules.
+ * Run the TARGET_BELOW_THRESHOLD rule.
+ *
+ * `coverageTargets` stands alone: a target with no matching native threshold
+ * is the recommended setup and raises nothing (issue #806). The rule fires
+ * only for a project that opted into `coverage.thresholds` as a hard gate and
+ * set a target below it.
  *
  * Both targets and thresholds run through resolveThresholds so the `100: true`
  * shorthand and glob-pattern entries are expanded into the canonical `global`
- * per-metric numeric form before comparison. Without normalization a config
- * like `coverage.thresholds: { 100: true }` would look "unset" per metric and
- * fire false-positive TARGET_WITHOUT_THRESHOLD warnings.
+ * per-metric numeric form before comparison.
  *
  * One entry per affected metric.
  */
-function runTargetThresholdRules(
-	input: ValidationInput,
-	errors: ValidationError[],
-	warnings: ValidationWarning[],
-): void {
+function runTargetThresholdRules(input: ValidationInput, errors: ValidationError[]): void {
 	const rawTargets = input.pluginOptions.coverageTargets as Record<string, unknown> | undefined;
 	if (!rawTargets) return;
 
@@ -72,22 +71,14 @@ function runTargetThresholdRules(
 		const targetValue = targets[metric];
 		const thresholdValue = thresholds[metric];
 
-		if (typeof targetValue !== "number") continue;
+		if (typeof targetValue !== "number" || thresholdValue === undefined) continue;
 
-		if (thresholdValue === undefined) {
-			// TARGET_WITHOUT_THRESHOLD: target set, threshold not set
-			warnings.push({
-				code: "TARGET_WITHOUT_THRESHOLD",
-				message: `coverageTargets.${metric} is set to ${targetValue} but coverage.thresholds.${metric} is not configured. Set coverage.thresholds.${metric} to enforce a minimum coverage floor.`,
-			});
-		} else if (targetValue < thresholdValue) {
-			// TARGET_BELOW_THRESHOLD: target is below the threshold
+		if (targetValue < thresholdValue) {
 			errors.push({
 				code: "TARGET_BELOW_THRESHOLD",
 				message: `coverageTargets.${metric} (${targetValue}) is below coverage.thresholds.${metric} (${thresholdValue}). The target must be at or above the threshold for ${metric}.`,
 			});
 		}
-		// THRESHOLD_WITHOUT_TARGET: threshold set, target unset — silent, emit nothing.
 	}
 }
 
@@ -206,7 +197,7 @@ function runAllRules(input: ValidationInput): ValidationResult {
 	const mode = resolveMode(input.vitestConfig);
 
 	// Rules that run in both modes
-	runTargetThresholdRules(input, errors, warnings);
+	runTargetThresholdRules(input, errors);
 	runInvalidTargetValueRule(input, errors, warnings);
 	runGithubJobSummaryCollisionRule(input, warnings);
 

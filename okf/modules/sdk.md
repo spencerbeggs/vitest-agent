@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:37:07Z
+  at: 2026-12-04T00:03:41Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 07c5a2761c986c67
+    body: 895b7b688e36f76a
 ---
 
 # @vitest-agent/sdk
@@ -318,9 +318,6 @@ for JSON encode/decode.[^sdk-index] Notable members:
   `runDiagnostics`) plus
   `RUN_REPORT_FILE_SCHEMA_URL`, a versioned public contract published as a
   JSON Schema document (see Published JSON Schema documents below).
-- `CoverageLevel.ts` — the `CoverageLevel` Effect Schema class with five
-  named presets (`none`, `basic`, `standard`, `strict`, `full`), a
-  `.withPerFile()` builder, and an `.extend({})` override method.
 - `Options.ts` — `ConsoleOutputs`, `AgentPluginOptions` (the plugin's
   five-field schema surface — see
   [Interface: agent-plugin-options](../interfaces/agent-plugin-options.md)),
@@ -377,6 +374,24 @@ consumer-facing promise.
 `target`: the `stdout`/`github-summary`/`file` member is
 `{ content, contentType }`, and the `report` member adds a flat `filename`
 for Vitest 5's `.vitest/<scope>/` report directory.
+
+`utils/coverage-verdict.ts` judges coverage against `coverageTargets`,
+apart from the test result ([Decision
+91](../decisions/91-coverage-target-verdict.md)). `CoverageVerdict` is an
+Effect Schema: `status` (`met`, `missed`, `not-evaluated`), an optional
+`reason` for `not-evaluated` (`no-coverage`, `no-targets`, `scoped`),
+`missed` (one `MissedCoverageTarget` `{ metric, target, actual }` per
+metric whose project total is below target), and `filesBelowTarget`.
+`judgeCoverageTargets(facts)` is the one judgment. `coverageVerdict(report)`
+applies it to a `CoverageReport`, and `coverageVerdictOfState(coverage)` to
+`RenderState.coverage`; `coverageTargetsOf(report)` picks the project-wide
+target numbers. `formatCoverageVerdict(verdict)` renders the one line every
+surface prints: `Coverage targets: met.`, `Coverage targets: missed (lines
+62.5% of 70%). 3 files are below target. This does not fail the run.`, or
+`Coverage targets: not evaluated (filtered run).` It returns `null` when the
+run collected no coverage or the project sets no targets. `CoverageReady`
+and `CoverageRenderState` carry the optional `targets` and
+`filesBelowTarget` the state-side judgment reads.
 
 `utils/format-scoped-coverage-note.ts` exports the pure
 `formatScopedCoverageNote(testedFileCount, totalFileCount?)`, producing

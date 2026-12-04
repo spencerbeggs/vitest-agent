@@ -93,6 +93,14 @@ export const CoverageRenderState = Schema.Struct({
 	totalFiles: Schema.optional(Schema.Number),
 	// Issue #391: folded from `CoverageReady.globShortfalls`.
 	globShortfalls: Schema.optional(Schema.Array(GlobShortfall)),
+	// Issue #806: the project's `coverageTargets` totals and the count of
+	// files below their target. `targets` is absent when the project sets
+	// none. A missed target is a signal and never a violation.
+	targets: Schema.optional(MetricThresholds),
+	filesBelowTarget: Schema.optional(Schema.Number),
+	// Whether the project configures any native `coverage.thresholds`, a
+	// glob entry included: `thresholds` above holds the project-wide numbers alone.
+	gated: Schema.optional(Schema.Boolean),
 }).annotate({ identifier: "CoverageRenderState" });
 /** @public */
 export type CoverageRenderState = typeof CoverageRenderState.Type;

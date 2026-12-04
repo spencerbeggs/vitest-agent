@@ -1,6 +1,6 @@
 ---
 title: Configure coverage
-description: Wire a COVERAGE_LEVELS preset or custom thresholds and targets into your Vitest config in a few steps.
+description: Set coverage targets in your Vitest config, and add native thresholds only if you want a hard gate.
 ---
 
 # Configure coverage
@@ -9,109 +9,84 @@ This page walks through the most common coverage configuration tasks. For the
 underlying model — what thresholds, targets, and baselines each do — see the
 [Coverage model](/guide/coverage) concept page.
 
-## Pick a preset and destructure it
+## Set coverage targets
 
-`AgentPlugin.COVERAGE_LEVELS` ships five named presets. Each preset returns a
-`{ thresholds, coverageTargets }` pair so you destructure once and hand each
-half to its rightful owner:
+`coverageTargets` is the whole recommended setup. Write it as a plain object
+of numbers and pass it to `AgentPlugin`:
 
 ```typescript
 import { AgentPlugin } from "@vitest-agent/plugin";
 import { defineConfig } from "vitest/config";
 
-export default async () => {
-  const { projects, tags } = await AgentPlugin.discover();
-  const coverage = AgentPlugin.COVERAGE_LEVELS.standard;
-
-  return defineConfig({
-    plugins: [
-      AgentPlugin({
-        coverageTargets: coverage.coverageTargets,
-      }),
-    ],
-    test: {
-      ...(projects ? { projects } : {}),
-      tags,
-      pool: "forks",
-      coverage: {
-        enabled: true,
-        provider: "v8",
-        thresholds: coverage.thresholds,
-      },
-    },
-  });
-};
+export default defineConfig({
+  plugins: [
+    AgentPlugin({
+      coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 },
+    }),
+  ],
+  test: {
+    tags: [...AgentPlugin.TAGS],
+    coverage: { provider: "v8" },
+  },
+});
 ```
 
-The `thresholds` half goes to Vitest's `test.coverage.thresholds` — that is
-the hard failure floor. The `coverageTargets` half goes to `AgentPlugin` — that
-is the aspirational yellow-tier goal.
+Run with `--coverage` to collect coverage. The run then reports two verdicts:
+the test result, and coverage against your targets. A missed target prints a
+line such as:
 
-### Preset reference
+```text
+Coverage targets: missed (lines 62.5% of 70%). 3 files are below target. This does not fail the run.
+```
 
-| Preset | Thresholds (lines / branches / functions / statements) | Target tier |
-| --- | --- | --- |
-| `none` | 0 / 0 / 0 / 0 | none |
-| `basic` | 50 / 50 / 50 / 50 | standard values |
-| `standard` | 70 / 65 / 70 / 70 | strict values |
-| `strict` | 80 / 75 / 80 / 80 | full values |
-| `full` | 90 / 85 / 90 / 90 | full values (capped at itself) |
+A missed target never fails the run. A filtered run, such as one scoped to a
+single file, prints `Coverage targets: not evaluated (filtered run).`
 
-Each preset's `coverageTargets` is the next level up's threshold numbers — so
-`standard` sets the hard floor at 70 % lines and the aspirational goal at 80 %,
-giving you a clear gap to close without blocking the run today.
-
-## Per-file thresholds
-
-Use `COVERAGE_LEVELS_PER_FILE` instead of `COVERAGE_LEVELS` to add
-`perFile: true` to the `thresholds` half. Everything else is identical:
+`coverageTargets` also accepts per-glob nested entries using the same
+`CoverageTargetsMetrics` shape:
 
 ```typescript
-const coverage = AgentPlugin.COVERAGE_LEVELS_PER_FILE.standard;
+AgentPlugin({
+  coverageTargets: {
+    lines: 80,
+    functions: 80,
+    branches: 75,
+    statements: 80,
+    "src/utils/**": { lines: 90 },
+  },
+});
 ```
 
-`perFile: true` tells Vitest to enforce the threshold on every file
-individually rather than the aggregate. The `coverageTargets` half is
-unchanged — targets always operate at the project level.
+## Add a hard gate (optional)
 
-## Custom thresholds and targets
-
-If the presets do not match your policy, set thresholds and targets
-independently. Thresholds live on Vitest's native config; targets go to
-`AgentPlugin`:
+If your team wants coverage to fail the run, set Vitest's native
+`coverage.thresholds` as well. Write the thresholds as literal numbers, not as
+a reference to another value, so Vitest's `autoUpdate` can rewrite them:
 
 ```typescript
 defineConfig({
   plugins: [
     AgentPlugin({
-      coverageTargets: {
-        lines: 90,
-        branches: 85,
-        functions: 90,
-        statements: 90,
-      },
+      coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 },
     }),
   ],
   test: {
     coverage: {
-      enabled: true,
       provider: "v8",
-      thresholds: {
-        lines: 70,
-        branches: 65,
-        functions: 70,
-        statements: 70,
-        "src/utils/**": { lines: 90 },
-        "src/generated/**": { lines: 0 },
-      },
+      thresholds: { lines: 70, functions: 70, branches: 65, statements: 70 },
     },
   },
 });
 ```
 
-Vitest's `thresholds` accepts per-glob overrides and negative numbers
-(maximum uncovered items). `coverageTargets` accepts per-glob nested entries
-using the same `CoverageTargetsMetrics` shape.
+When coverage falls below a threshold, Vitest exits non-zero. Keep each target
+at or above its threshold. The plugin reports a `TARGET_BELOW_THRESHOLD` error
+when a target is lower.
+
+Vitest's `thresholds` accepts per-glob overrides and negative numbers (maximum
+uncovered items). Set `perFile: true` on `thresholds` to enforce each file
+individually. Under Vitest 5 a glob-pattern entry does not inherit the
+top-level `perFile`; set it on the glob entry itself.
 
 ## Auto-ratcheting thresholds
 

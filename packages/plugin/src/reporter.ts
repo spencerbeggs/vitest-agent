@@ -61,7 +61,10 @@ import {
 	buildAgentReport,
 	coerceErrorField,
 	computeTrend,
+	coverageTargetsOf,
+	coverageVerdict,
 	finalAttemptErrors,
+	hasNativeThreshold,
 	isTimeoutError,
 	normalizeTraceSteps,
 	suggestedActionsFromRunDiagnostics,
@@ -87,7 +90,7 @@ import { resolveNoColor } from "./utils/resolve-no-color.js";
 import { resolveRunAttribution } from "./utils/resolve-run-attribution.js";
 import { resolveThresholds } from "./utils/resolve-thresholds.js";
 import { routeRenderedOutput } from "./utils/route-rendered-output.js";
-import { publishRunDiagnostics } from "./utils/run-diagnostics.js";
+import { publishCoverageVerdict, publishRunDiagnostics } from "./utils/run-diagnostics.js";
 import { runsInCi } from "./utils/runs-in-ci.js";
 import type { StrayOutputCapture } from "./utils/stray-output-capture.js";
 import { strayOutputCaptureOf } from "./utils/stray-output-capture.js";
@@ -2291,6 +2294,11 @@ export class AgentReporter {
 							: yield* analyzer.process(stashedCoverage, coverageOpts)
 						: Option.none();
 				const coverageReport = Option.getOrUndefined(coverageResult);
+				// The verdict against targets, for the MCP `run_tests` tool (#806).
+				// Coverage is run-level, so only the reporter that analyzes it speaks.
+				if (isFirstProject && vitestInstance !== undefined) {
+					publishCoverageVerdict(vitestInstance, coverageVerdict(coverageReport));
+				}
 
 				// Emit the coverage events. `onCoverage` only stashes the raw
 				// istanbul map — the analyzed `CoverageReport` is the first
@@ -2304,6 +2312,7 @@ export class AgentReporter {
 				// above for the same reason.
 				if (wantsRunEvents && coverageReport !== undefined) {
 					const globalThresholds = coverageReport.thresholds.global;
+					const eventTargets = coverageTargetsOf(coverageReport);
 					emitEvent({
 						_tag: "CoverageReady",
 						metrics: coverageReport.totals,
@@ -2317,6 +2326,10 @@ export class AgentReporter {
 						...(coverageReport.scopedFiles !== undefined ? { scopedFiles: coverageReport.scopedFiles.length } : {}),
 						...(coverageReport.totalFiles !== undefined ? { totalFiles: coverageReport.totalFiles } : {}),
 						...(coverageReport.globShortfalls !== undefined ? { globShortfalls: coverageReport.globShortfalls } : {}),
+						gated: hasNativeThreshold(coverageReport),
+						...(eventTargets !== undefined
+							? { targets: eventTargets, filesBelowTarget: coverageReport.belowTarget?.length ?? 0 }
+							: {}),
 					});
 					if (!coverageReport.scoped) {
 						for (const metric of ["lines", "branches", "functions", "statements"] as const) {

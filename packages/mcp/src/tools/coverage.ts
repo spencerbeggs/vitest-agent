@@ -2,7 +2,7 @@
 
 import { ToolOutputSchema } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
-import { CoverageReport } from "@vitest-agent/sdk";
+import { CoverageReport, CoverageVerdict, coverageVerdict } from "@vitest-agent/sdk";
 import { Effect, Option, Schema } from "effect";
 import { Tool } from "effect/ai";
 
@@ -10,6 +10,7 @@ const CoverageAvailable = Schema.Struct({
 	dataAvailable: Schema.Literal(true),
 	project: Schema.String,
 	coverage: CoverageReport,
+	verdict: CoverageVerdict,
 }).annotate({ identifier: "TestCoverageAvailable" });
 
 const CoverageAbsent = Schema.Struct({
@@ -66,7 +67,12 @@ export const handleTestCoverage = (
 		if (Option.isNone(coverageOpt)) {
 			return { dataAvailable: false as const, project };
 		}
-		return { dataAvailable: true as const, project, coverage: coverageOpt.value };
+		return {
+			dataAvailable: true as const,
+			project,
+			coverage: coverageOpt.value,
+			verdict: coverageVerdict(coverageOpt.value),
+		};
 	}).pipe(Effect.orDie);
 
 /**
@@ -76,7 +82,7 @@ export const handleTestCoverage = (
  */
 export const testCoverageTool = Tool.make("test_coverage", {
 	description:
-		"Use when coverage drops and you need per-metric gap analysis against thresholds and targets. Returns a typed JSON object in structuredContent ({ dataAvailable, project, coverage } or absent variant).",
+		"Use when coverage drops and you need per-metric gap analysis against targets and any thresholds. Returns a typed JSON object in structuredContent ({ dataAvailable, project, coverage, verdict } or absent variant). `verdict` is the coverage judged against coverageTargets: a signal, apart from the test result.",
 	parameters: TestCoverageInput,
 	success: TestCoverageResult,
 	dependencies: [DataReader],

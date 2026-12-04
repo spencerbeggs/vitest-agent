@@ -2,7 +2,7 @@ import { Fmt } from "@effected/cli-kit";
 import type { DispatchInputs } from "@vitest-agent/sdk";
 import type { Cell } from "../cell-types.js";
 import { buildFooter } from "../footer.js";
-import { formatTotals } from "../helpers.js";
+import { formatCoverageSummaryLines, formatTotals } from "../helpers.js";
 
 const renderAgent = (inputs: DispatchInputs): string => {
 	const { passCount, failCount, skipCount, timeoutCount } = inputs.state.totals;
@@ -28,6 +28,8 @@ const renderAgent = (inputs: DispatchInputs): string => {
 		collected === 0
 			? [formatTotals(inputs.state)]
 			: [formatTotals(inputs.state), `${Fmt.plural(collected, "module")} all-passed.`];
+	const coverage = formatCoverageSummaryLines(inputs.state);
+	if (coverage.length > 0) lines.push(coverage.join("\n"));
 	return `${lines.join("\n\n")}\n${buildFooter(inputs)}`;
 };
 

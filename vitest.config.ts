@@ -54,7 +54,9 @@ export default defineConfig({
 				human: "stream",
 				agent: "agent",
 			},
-			coverageTargets: AgentPlugin.COVERAGE_LEVELS.basic.coverageTargets,
+			// Targets are a signal: coverage below them is reported as its own
+			// verdict and never fails the run (#806). No native thresholds.
+			coverageTargets: { lines: 70, functions: 70, branches: 65, statements: 70 },
 		}),
 	],
 	test: {
@@ -69,7 +71,6 @@ export default defineConfig({
 		coverage: {
 			provider: "v8",
 			excludeAfterRemap: true,
-			thresholds: AgentPlugin.COVERAGE_LEVELS.basic.thresholds,
 			exclude: [
 				"**/*.{test,spec}.ts",
 				"**/cli/src/bin.ts",
