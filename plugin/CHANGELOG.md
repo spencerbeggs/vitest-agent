@@ -1,5 +1,138 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.0
+
+### Features
+
+#### A bundled hook attributes shell test runs
+
+- The Bash hook that marked a Vitest run with the agent that started it is now a bundled Node hook. It no longer calls the `vitest-agent` CLI or a native sidecar binary.
+
+- A run started by the `tdd-task` agent from the shell is attributed to that agent, with the main agent as its parent.
+
+- The hook ships to Claude Code only. A GitHub Copilot session registers no agent yet, so it has no ids to put in front of a command.
+
+- A run that is not the first command is found: `cd packages/a && pnpm vitest run` is attributed.
+
+- The hook needs `node` on `PATH`. Without it the run is still recorded, attributed to the session's main agent.
+
+* The skills and the session context now treat coverage as an opt-in run. They tell agents to pass `coverage: true` to `run_tests` in place of a shell `--coverage` run.
+* The `setup` and `configure` skills leave `coverage.enabled` unset in the config they write, and suggest `test`, `test:coverage` and `ci:coverage` scripts.
+* The `tdd-cycle` skill runs coverage once, when a goal's last behavior is green, and never inside a cycle. [#819][#819]
+
+- New user-invoked `/vitest-agent:eject` skill, on both Claude Code and GitHub Copilot, that migrates a Vitest config off `AgentPlugin.discover()` to explicit projects and authored tags
+- The skill then makes the other changes plugin 7 needs: coverage level presets become numbers, coverage becomes an opt-in run, and the sidecar dependency and its commands are removed
+
+#### A shell Vitest run is no longer steered toward `run_tests`
+
+- The session-start context, the note after a failed run and the `operating-vitest-agent` skill no longer tell an agent to run tests with `run_tests` and keep the shell for exceptions. They now say that a shell `vitest` run and `run_tests` are both recorded and attributed to the session, and that `run_tests` adds the structured result.
+
+- Inside the `tdd-task` agent nothing changes. The denies on `--update`, `--bail`, `-t`, `--last-failed` and `--reporter=silent` stay, and so does the reminder to prefer `run_tests` there, because phase evidence from a shell run is the exit code of the whole command. [#827][#827]
+
+#### The skills teach coverage targets alone
+
+- The `setup` and `configure` skills now write `coverageTargets` as a plain object of numbers and add no native thresholds unless the user asks for a hard gate. `setup` lists the removed coverage level presets with the numbers each one held.
+
+- `operating-vitest-agent` explains the two verdicts `run_tests` returns: the tests, and coverage against targets. A missed target is a signal and never a failed run. [#821][#821]
+
+#### The agent plugin knows the `tag_suggestions` tool
+
+- The tool runs without a permission prompt, as the other read-only tools do. The `test-discovery` skill points to it for deciding which tests belong under `slow` or `flaky`. [#828][#828]
+
+#### A `test-engineer` agent for testing work that is not test-first
+
+- The plugin has a second agent, `vitest-agent:test-engineer`, beside `tdd-task`. The main agent dispatches it for:
+
+- Reviewing a suite or a set of tests, which reports findings and changes nothing
+
+- Adding tests to code that already exists
+
+- Diagnosing and fixing a failing or flaky test
+
+- Raising coverage toward the targets
+
+- Restructuring test configuration, which it proposes and makes only with the user's agreement
+
+- It has no phase gates and opens no TDD task. A feature, a bug fix or a behavior change goes back to the main agent for the `tdd` skill. It reports every test it weakened: a skip, a looser assertion or an updated snapshot.
+
+- It preloads the `operating-vitest-agent` and `writing-tests` skills, and its tools are the file tools, the shell and the MCP server's read and run tools. The session-start context tells the main agent when to use each agent.
+
+- Its Vitest runs are attributed to it: the SubagentStart and SubagentStop hooks now register and end both agents. The `tdd-task` guards and artifact recorders stay silent for it.
+
+- It ships on Claude Code only, as `tdd-task` does. [#832][#832]
+
+#### A `writing-tests` skill for the Vitest features agents skip
+
+- The skill loads when an agent writes or reviews a test and meets one of six situations. Each has a reference page that says when to use the feature and when not to:
+
+- Assertion helpers: `vi.defineHelper` for repeated `expect` groups, and when to write a matcher instead
+
+- Resource cleanup: `using`, `onTestFinished` and fixtures with `onCleanup`
+
+- Conditional mocking: `vi.when` for a mock whose result depends on its arguments
+
+- Isolation: finding an order dependency, and when `isolate: false` is safe
+
+- Parallelism: file parallelism against `test.concurrent`, and a sequential project for files that share a resource
+
+- Environments: the narrowest scope for a DOM, and when a custom environment is needed
+
+- It ships on Claude Code and GitHub Copilot. The `tdd-cycle` skill points the `tdd-task` agent at it. [#832][#832]
+
+### Bug Fixes
+
+- The test-location hook no longer denies a new test file outside `src/` and `__test__/`. It adds a note that names the recommended location and says to confirm with `vitest list` that a project collects the file. Before, a project whose own `include` globs collect another directory had valid test files denied.
+- The hook now runs only when a new test file is created. It no longer adds a note on every read or edit of an existing test file.
+
+### Documentation
+
+- The `setup` skill writes a plain `defineConfig` with `AgentPlugin.TAGS` and no longer emits `AgentPlugin.discover()`
+- The `configure` skill no longer lists `discoverStrategy` [#814][#814]
+
+* The `test-discovery` skill is rewritten as suggested practice: the recommended layout, when to tag a file, when to add a project, and how to find out why a test was not collected [#818][#818]
+
+#### The operating skill explains stale coverage and the coverage check
+
+- The `operating-vitest-agent` skill tells agents to read `freshness` before acting on stored coverage and to run coverage again when it is `stale`. Its coverage page also covers the `baseline` judgement and `vitest-agent coverage check` as a CI step. [#826][#826]
+
+#### The operating skill explains coverage per scope
+
+- The `operating-vitest-agent` skill says which runs save coverage, how to read a slice's coverage back with `scope`, and that native thresholds apply to a filtered coverage run. [#823][#823]
+
+#### The operating skill explains run scope
+
+- The `operating-vitest-agent` skill's page on running tests says what `scope.key` and `scope.repeatable` mean in a `run_tests` result, and how to read one scope's history. [#822][#822]
+
+### Maintenance
+
+- The `VITEST_AGENT_SIDECAR_BIN` session value is gone, and SessionStart no longer resolves a sidecar binary. [#820][#820]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#814]: https://github.com/spencerbeggs/vitest-agent/pull/814
+
+[#818]: https://github.com/spencerbeggs/vitest-agent/pull/818
+
+[#819]: https://github.com/spencerbeggs/vitest-agent/pull/819
+
+[#820]: https://github.com/spencerbeggs/vitest-agent/pull/820
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#822]: https://github.com/spencerbeggs/vitest-agent/pull/822
+
+[#823]: https://github.com/spencerbeggs/vitest-agent/pull/823
+
+[#826]: https://github.com/spencerbeggs/vitest-agent/pull/826
+
+[#827]: https://github.com/spencerbeggs/vitest-agent/pull/827
+
+[#828]: https://github.com/spencerbeggs/vitest-agent/pull/828
+
+[#832]: https://github.com/spencerbeggs/vitest-agent/pull/832
+
 ## 4.0.1
 
 ### Bug Fixes

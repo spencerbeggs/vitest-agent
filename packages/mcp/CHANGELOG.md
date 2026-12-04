@@ -1,5 +1,127 @@
 # @vitest-agent/mcp
 
+## 7.0.0
+
+### Breaking Changes
+
+#### `run_tests` drops `scopedNote`
+
+- The `ok` result no longer carries `scopedNote`. The reporter no longer skips native thresholds on a filtered run, so the note had nothing left to explain. Read `scope.key` and `scope.repeatable` for what the run covered, and `verdicts.coverage` for the judgment against targets.
+
+#### `run_tests` collects coverage only when asked
+
+- `run_tests` no longer inherits `coverage.enabled` from the project's Vitest config. A call collects coverage only with the new `coverage: true` parameter. Every other call records the tests and no coverage, which is faster to run and to save.
+
+```json
+{ "coverage": true }
+```
+
+- Pass `coverage: true` on the run whose coverage you want `test_coverage` or `file_coverage` to answer from. Leave that run unfiltered: coverage from a filtered run covers only the files that ran.
+- `scopedNote` is now set only on a filtered run that collected coverage. A filtered run without coverage returns `null`. [#819][#819]
+
+* `run_tests` no longer returns `discoveryLastScannedAt` on its `ok` result. The field reported the last scan of `AgentPlugin.discover()`, which `@vitest-agent/plugin` 7 removes. Stop reading it: the result carries no replacement, and a test count no longer depends on a discovery scan. [#814][#814]
+
+### Features
+
+#### Coverage tools read one scope
+
+- `test_trends`, `test_coverage` and `file_coverage` take an optional `scope`, the key `run_tests` returns in `scope.key`. Without it each answers for the whole workspace.
+
+```json
+{ "project": "app", "scope": "tags=!e2e" }
+```
+
+- `test_trends` also returns `scope`, the key it answered for, and `scopes`, every scope the project has a trend in. [#823][#823]
+
+#### Coverage reads say how old they are
+
+- `test_coverage` and `file_coverage` return `source` and `freshness` with every coverage result. Coverage is collected only by a coverage run, so a result can be older than the code.
+
+- `source` names the run the numbers came from: `runId`, `timestamp`, `ageSeconds`, `scope`, and `commit`, `branch` and `dirty` when the run recorded them.
+
+- `freshness.status` is `stale` when source files changed after that run, `fresh` when none did, and `unknown` when the run's checkout cannot be compared. A stale result lists the changed files and says to run coverage again.
+
+```json
+{
+  "source": { "runId": 3069, "timestamp": "2026-12-03T23:54:56.656Z", "ageSeconds": 5400, "scope": "all", "commit": "f39017b" },
+  "freshness": { "status": "stale", "changedFiles": ["src/parser.ts"], "changedCount": 1, "note": "1 source file changed after the coverage run. ..." }
+}
+```
+
+- `file_coverage` judges only the file it was asked about.
+
+#### `test_coverage` judges the baseline
+
+- `test_coverage` returns `baseline`: the totals judged against the highest totals the scope has recorded. `status` is `held`, `regressed` or `no-baseline`. [#826][#826]
+
+#### The tools report and filter by run scope
+
+- `run_tests`: `scope` in an `ok` result has two new fields. `key` names the slice the run was recorded under, and `repeatable` is `false` when `files` or `lastFailed` narrowed it.
+- `test_status`: each entry carries the `scope` of the project's latest run.
+- `test_history`: a new `scope` input takes a scope key and keeps only that scope's runs. The result lists the project's scopes in `scopes`. [#822][#822]
+
+#### `run_tests` returns two verdicts
+
+- An `ok` result has a new `verdicts` field: `tests` is `passed` or `failed`, and `coverage` is the run's coverage against the project's `coverageTargets`. A missed target never changes `tests`.
+
+- `coverage.status` is `not-evaluated` unless the call passed `coverage: true` with no filter and the project sets targets. `coverage.reason` says which.
+
+- `test_coverage` returns the same verdict as `verdict`, beside `coverage`. [#821][#821]
+
+#### `tag_suggestions` ranks the tests that should be tagged slow or flaky
+
+- A new read-only tool answers "which tests should be tagged slow?" from recorded runs. Each row carries its evidence.
+
+| List | Holds |
+| :-- | :-- |
+| `addSlow` | tests whose median duration reaches the threshold and that lack the slow tag, slowest first |
+| `addSlowFiles` | files whose tests together run long, with some tests untagged |
+| `addFlaky` | tests that failed at or after a pass, or passed only on a retry, and that lack the flaky tag |
+| `removeSlow` | tests tagged slow whose every recorded duration is below the threshold, in a file that no longer runs long as a whole |
+
+- Inputs are all optional: `project`, `slowThresholdMs` (default 1000), `slowFileThresholdMs` (default 10000), `minRuns` (default 3), `slowTag`, `flakyTag` and `limit` (default 25 rows per list). The tool never edits a test file. [#828][#828]
+
+#### `test_history` reports the tests that failed in CI
+
+- The result gains a `ci` object, built from the run records `vitest-agent db import` has loaded. It is `null` until a CI record is imported for the project.
+
+| Field | Holds |
+| :-- | :-- |
+| `runs`, `failedRuns` | imported CI runs of the project, and how many failed |
+| `firstRun`, `lastRun`, `lastRunCommit`, `lastRunRef` | the window the records cover |
+| `tests` | each test that failed, with `failedRuns`, `failedInLatestRun`, and the time, commit, ref and error message of its newest failure |
+
+- `testName`, `modulePath`, `scope` and `maxTests` narrow `ci` as they narrow the rest of the result. The jobs and matrix legs of one CI run each upload a record, and `failedInLatestRun` counts all of them as the newest run. A run record lists failures only, so a test missing from the list did not fail in any imported run. Imported runs change no other field of any tool.
+
+- The `ci` object is experimental in 7.0. Its fields may change in a minor release. [#829][#829]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/engine | dependency | updated | 4.1.0 | 4.2.0 |
+| @vitest-agent/sdk | dependency | updated | 9.3.2 | 10.0.0 |
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#814]: https://github.com/spencerbeggs/vitest-agent/pull/814
+
+[#819]: https://github.com/spencerbeggs/vitest-agent/pull/819
+
+[#821]: https://github.com/spencerbeggs/vitest-agent/pull/821
+
+[#822]: https://github.com/spencerbeggs/vitest-agent/pull/822
+
+[#823]: https://github.com/spencerbeggs/vitest-agent/pull/823
+
+[#826]: https://github.com/spencerbeggs/vitest-agent/pull/826
+
+[#828]: https://github.com/spencerbeggs/vitest-agent/pull/828
+
+[#829]: https://github.com/spencerbeggs/vitest-agent/pull/829
+
 ## 6.4.5
 
 ### Dependencies
