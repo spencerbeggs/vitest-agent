@@ -2353,7 +2353,11 @@ export class AgentReporter {
 					{ omitPassingTests: opts.omitPassingTests, ...(coverageRoot !== undefined && { root: coverageRoot }) },
 					isMultiProject ? projectName : undefined,
 				);
-				uiReports.push({ ...withModuleCache(report, projectName, moduleCacheStats), scope: runScope });
+				uiReports.push({
+					...withModuleCache(report, projectName, moduleCacheStats),
+					projectKey: projectName,
+					scope: runScope,
+				});
 			}
 
 			// Resolve env/executor/detail via the three output-pipeline services
@@ -2497,6 +2501,7 @@ export class AgentReporter {
 						projectName,
 						moduleCacheStats,
 					),
+					projectKey: projectName,
 					scope: runScope,
 				});
 			}
@@ -3021,7 +3026,12 @@ export class AgentReporter {
 								return cls ? { ...test, classification: cls } : test;
 							}),
 						}));
-						const classifiedReport: AgentReport = { ...baseReport, failed: failedWithClassifications, scope: runScope };
+						const classifiedReport: AgentReport = {
+							...baseReport,
+							failed: failedWithClassifications,
+							projectKey: project,
+							scope: runScope,
+						};
 
 						// Aggregate per-tag pass/fail/skip counts for this project
 						const tagCounts: Record<string, { passed: number; failed: number; skipped: number }> = {};

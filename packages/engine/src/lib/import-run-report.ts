@@ -23,7 +23,7 @@ const MAX_ERROR_MESSAGE_LENGTH = 500;
 export const importedRunsOf = (file: RunReportFile, fallbackOrigin: RunOrigin): ReadonlyArray<ImportedRunInput> => {
 	const origin = file.origin ?? fallbackOrigin;
 	return file.reports.map((report): ImportedRunInput => {
-		const project = report.project ?? "default";
+		const project = report.projectKey ?? report.project ?? "default";
 		const failures: ImportedTestFailureInput[] = [];
 		for (const mod of report.failed) {
 			for (const test of mod.tests) {

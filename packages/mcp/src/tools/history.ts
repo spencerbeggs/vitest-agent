@@ -146,7 +146,8 @@ const CiTestFailureRow = Schema.Struct({
 	}),
 	failedRuns: Schema.Finite.annotate({ description: "Imported CI runs in which the test failed." }),
 	failedInLatestRun: Schema.Boolean.annotate({
-		description: "Whether the test failed in the newest imported CI run of the project.",
+		description:
+			"Whether the test failed in the newest imported CI run of the project, in any of its jobs or matrix legs.",
 	}),
 	lastFailedAt: Schema.String.annotate({ description: "ISO-8601 timestamp of the newest CI run it failed in." }),
 	lastFailedCommit: Schema.NullOr(Schema.String).annotate({ description: "Commit that run tested." }),
@@ -174,7 +175,7 @@ const CiHistory = Schema.Struct({
 	}),
 	tests: Schema.Array(CiTestFailureRow).annotate({
 		description:
-			"Tests that failed in an imported CI run, most recently failed first; narrowed by `testName` / `modulePath`. A test missing from this list did not fail in any imported run. `failedRuns` below `runs` means it failed in some CI runs and not in others: flaky in CI, or fixed or broken along the way.",
+			"Tests that failed in an imported CI run, most recently failed first; narrowed by `testName` / `modulePath` / `scope`. A test missing from this list did not fail in any imported run. `failedRuns` below `runs` means it failed in some CI runs and not in others: flaky in CI, or fixed or broken along the way.",
 	}),
 }).annotate({
 	identifier: "CiHistory",
@@ -305,7 +306,7 @@ export const TestHistoryInput = Schema.Struct({
 	),
 	scope: Schema.optionalKey(Schema.String).annotate({
 		description:
-			"A scope key (`all`, or `projects=<a>;tags=<expression>`): keep only runs recorded in that scope, leaving out the ones a file filter or a rerun narrowed. Take the key from `scopes` in this tool's result or from `scope.key` in a `run_tests` result. Narrows `history` and `recovered`. Omit it for runs of every scope.",
+			"A scope key (`all`, or `projects=<a>;tags=<expression>`): keep only runs recorded in that scope, leaving out the ones a file filter or a rerun narrowed. Take the key from `scopes` in this tool's result or from `scope.key` in a `run_tests` result. Narrows `history`, `recovered` and `ci`. Omit it for runs of every scope.",
 	}),
 	worktree: Schema.optionalKey(Schema.String).annotate({
 		description:
@@ -366,6 +367,7 @@ export const handleTestHistory = (
 					origin: "ci",
 					...(input.testName !== undefined && { testName: input.testName }),
 					...(input.modulePath !== undefined && { modulePath: input.modulePath }),
+					...(input.scope !== undefined && { scopeKey: input.scope }),
 					maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
 				}),
 			],

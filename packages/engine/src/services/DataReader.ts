@@ -63,6 +63,8 @@ export interface ImportedHistoryOptions {
 	readonly origin?: "local" | "ci";
 	readonly testName?: string;
 	readonly modulePath?: string;
+	/** Keep only imported runs recorded in this scope (sdk `RunScope.key`). */
+	readonly scopeKey?: string;
 	/** Most tests returned; `totalTests` counts them before the cap. */
 	readonly maxTests?: number;
 }
@@ -79,7 +81,11 @@ export interface ImportedTestFailureSummary {
 	readonly lastFailedCommit: string | null;
 	readonly lastFailedRef: string | null;
 	readonly lastErrorMessage: string | null;
-	/** Whether the test failed in the project's newest imported run. */
+	/**
+	 * Whether the test failed in the project's newest imported run. Records
+	 * that share that run's provider, run id and attempt (the jobs or matrix
+	 * legs of one CI run) count as the newest run together.
+	 */
 	readonly failedInLatestRun: boolean;
 }
 /**

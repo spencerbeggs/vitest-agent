@@ -115,6 +115,12 @@ describe("importedRunsOf", () => {
 		expect(row?.project).toBe("default");
 	});
 
+	it("takes the recorded project key over a missing project name", () => {
+		const { project: _project, ...unnamed } = report(3, []);
+		const [row] = importedRunsOf({ ...record(3, []), reports: [{ ...unnamed, projectKey: "unit" }] }, { kind: "ci" });
+		expect(row?.project).toBe("unit");
+	});
+
 	it("gives two jobs of one CI run different keys", () => {
 		const a = importedRunsOf(record(3, []), { kind: "ci" })[0];
 		const other = record(3, []);
@@ -188,6 +194,48 @@ describe("DataStore.importRuns and DataReader.getImportedHistory", () => {
 		expect(result.capped.totalTests).toBe(2);
 		expect(result.local).toMatchObject({ runs: 0, firstRun: null, lastRun: null, tests: [] });
 		expect(result.other.runs).toBe(0);
+	});
+
+	it("counts every job of the newest CI run as the latest run", async () => {
+		const history = await run(
+			Effect.gen(function* () {
+				const store = yield* DataStore;
+				const reader = yield* DataReader;
+				// Two matrix legs of CI run 9: the same job name, so the same
+				// coordinates, told apart by their timestamps.
+				const linux = { ...record(8, ["linux only"], "9") };
+				const windows = { ...record(9, ["windows only"], "9") };
+				const older = record(7, ["old failure"], "8");
+				yield* store.importRuns([linux, windows, older].flatMap((r) => importedRunsOf(r, { kind: "ci" })));
+				return yield* reader.getImportedHistory("app");
+			}),
+		);
+		expect(history.tests.map((t) => [t.fullName, t.failedInLatestRun])).toEqual([
+			["windows only", true],
+			["linux only", true],
+			["old failure", false],
+		]);
+	});
+
+	it("narrows runs and failures to one scope", async () => {
+		const result = await run(
+			Effect.gen(function* () {
+				const store = yield* DataStore;
+				const reader = yield* DataReader;
+				const scoped = (day: number, key: string, failing: ReadonlyArray<string>) =>
+					importedRunsOf(record(day, failing), { kind: "ci" }).map((row) => ({ ...row, scopeKey: key }));
+				yield* store.importRuns([...scoped(1, "all", ["whole"]), ...scoped(2, "tags=int", ["slice"])]);
+				return {
+					all: yield* reader.getImportedHistory("app", { scopeKey: "all" }),
+					slice: yield* reader.getImportedHistory("app", { scopeKey: "tags=int" }),
+					every: yield* reader.getImportedHistory("app"),
+				};
+			}),
+		);
+		expect([result.all.runs, result.all.tests.map((t) => t.fullName)]).toEqual([1, ["whole"]]);
+		expect([result.slice.runs, result.slice.tests.map((t) => t.fullName)]).toEqual([1, ["slice"]]);
+		expect(result.slice.tests[0]?.failedInLatestRun).toBe(true);
+		expect(result.every.runs).toBe(2);
 	});
 
 	it("leaves the project's own runs and history untouched", async () => {

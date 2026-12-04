@@ -1528,6 +1528,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				const origin = options?.origin ?? "ci";
 				const testName = options?.testName ?? null;
 				const modulePath = options?.modulePath ?? null;
+				const scopeKey = options?.scopeKey ?? null;
 				const summary = yield* sql<{
 					runs: number;
 					failed_runs: number | null;
@@ -1538,12 +1539,37 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						MIN(timestamp) AS first_run,
 						MAX(timestamp) AS last_run
 					FROM imported_runs
-					WHERE project = ${project} AND origin = ${origin}`;
-				const latest = yield* sql<{ id: number; commit_sha: string | null; ref: string | null }>`
-					SELECT id, commit_sha, ref FROM imported_runs
 					WHERE project = ${project} AND origin = ${origin}
+						AND (${scopeKey} IS NULL OR scope_key = ${scopeKey})`;
+				const latest = yield* sql<{
+					id: number;
+					commit_sha: string | null;
+					ref: string | null;
+					provider: string | null;
+					run_id: string | null;
+					attempt: string | null;
+				}>`
+					SELECT id, commit_sha, ref, provider, run_id, attempt FROM imported_runs
+					WHERE project = ${project} AND origin = ${origin}
+						AND (${scopeKey} IS NULL OR scope_key = ${scopeKey})
 					ORDER BY timestamp DESC, id DESC LIMIT 1`;
 				const latestRun = latest[0];
+				// The jobs and matrix legs of one CI run each upload a record, so
+				// the newest run is every record sharing its provider, run id and
+				// attempt. A record with no run id stands alone.
+				const latestIds =
+					latestRun === undefined
+						? []
+						: latestRun.run_id === null
+							? [latestRun.id]
+							: (yield* sql<{ id: number }>`
+									SELECT id FROM imported_runs
+									WHERE project = ${project} AND origin = ${origin}
+										AND (${scopeKey} IS NULL OR scope_key = ${scopeKey})
+										AND run_id = ${latestRun.run_id}
+										AND provider IS ${latestRun.provider}
+										AND attempt IS ${latestRun.attempt}`).map((r) => r.id);
+				const latestSet = new Set(latestIds);
 				const rows = yield* sql<{
 					full_name: string;
 					module_path: string;
@@ -1552,7 +1578,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					last_commit: string | null;
 					last_ref: string | null;
 					last_error: string | null;
-					last_run_id: number;
+					run_ids: string;
 				}>`WITH failures AS (
 						SELECT f.full_name, f.module_path, f.error_message,
 							r.id AS run_id, r.timestamp, r.commit_sha, r.ref,
@@ -1562,6 +1588,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						FROM imported_test_failures f
 						JOIN imported_runs r ON r.id = f.imported_run_id
 						WHERE r.project = ${project} AND r.origin = ${origin}
+							AND (${scopeKey} IS NULL OR r.scope_key = ${scopeKey})
 							AND (${testName} IS NULL OR f.full_name = ${testName})
 							AND (${modulePath} IS NULL OR f.module_path = ${modulePath})
 					)
@@ -1571,7 +1598,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						MAX(CASE WHEN rn = 1 THEN commit_sha END) AS last_commit,
 						MAX(CASE WHEN rn = 1 THEN ref END) AS last_ref,
 						MAX(CASE WHEN rn = 1 THEN error_message END) AS last_error,
-						MAX(CASE WHEN rn = 1 THEN run_id END) AS last_run_id
+						GROUP_CONCAT(DISTINCT run_id) AS run_ids
 					FROM failures
 					GROUP BY module_path, full_name
 					ORDER BY last_failed_at DESC, failed_runs DESC, module_path, full_name`;
@@ -1584,7 +1611,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						lastFailedCommit: r.last_commit,
 						lastFailedRef: r.last_ref,
 						lastErrorMessage: r.last_error,
-						failedInLatestRun: latestRun !== undefined && r.last_run_id === latestRun.id,
+						failedInLatestRun: r.run_ids.split(",").some((id) => latestSet.has(Number(id))),
 					}),
 				);
 				return {

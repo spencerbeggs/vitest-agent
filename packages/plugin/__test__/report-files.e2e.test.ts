@@ -72,6 +72,12 @@ describe("report files written under .vitest/vitest-agent", () => {
 		expect(parsed.schemaVersion).toBe(1);
 		expect(parsed.reports.length).toBeGreaterThan(0);
 		expect(parsed.reports[0]?.summary.passed).toBe(1);
+		// A single-project run leaves `project` out and still names the
+		// project its runs are recorded under, so an imported record joins
+		// that project's history (issue 810).
+		expect(parsed.reports[0]?.project).toBeUndefined();
+		expect(parsed.reports[0]?.projectKey).toBe("report-fixture");
+		expect(parsed.origin).toEqual({ kind: "local" });
 	});
 
 	it("writes summary.md carrying the totals row for the fixture project", { timeout: 120_000 }, () => {

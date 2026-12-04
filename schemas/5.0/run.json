@@ -873,6 +873,16 @@
 						}
 					]
 				},
+				"projectKey": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
 				"reason": {
 					"$ref": "#/$defs/TestRunReason"
 				},
