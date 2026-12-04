@@ -38,13 +38,15 @@ x-okfit-integrity:
     body: 8a12647f74826b5f
   verified:
     by: human:spencer
-    at: 2026-12-04T01:56:04Z
-    content: 88a9622979cec783
+    at: 2026-12-04T03:04:27Z
+    content: b8506f8dd885162a
 verified:
   - by: human:spencer
     at: 2026-12-04T00:49:57Z
   - by: human:spencer
     at: 2026-12-04T01:56:04Z
+  - by: human:spencer
+    at: 2026-12-04T03:04:27Z
 ---
 
 # A run states its scope instead of the reporter inferring a partial run

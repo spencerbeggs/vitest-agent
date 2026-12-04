@@ -2,7 +2,7 @@
 type: Decision
 title: Coverage is recorded per run scope, and the native threshold check is left alone
 description: "Per-file coverage, the trend and the ratcheted baseline carry the run's scope key, and only a repeatable scope is saved. The reporter no longer neutralises Vitest's native coverage.thresholds check on a run that is not the whole workspace."
-status: draft
+status: stable
 tags: [architecture, testing, mcp]
 x-okfit-supersedes: ./59-detect-partial-runs-and-neutralise-the-native-threshold-check.md
 sources:
@@ -30,6 +30,13 @@ generated:
 x-okfit-integrity:
   generated:
     body: 915f724e5503a972
+  verified:
+    by: human:spencer
+    at: 2026-12-04T03:04:31Z
+    content: 9765f0736ec5fac2
+verified:
+  - by: human:spencer
+    at: 2026-12-04T03:04:31Z
 ---
 
 # Coverage is recorded per run scope, and the native threshold check is left alone

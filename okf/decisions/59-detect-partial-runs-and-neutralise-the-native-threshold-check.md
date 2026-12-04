@@ -16,13 +16,15 @@ verified:
     at: 2026-11-21T18:38:02Z
   - by: human:spencer
     at: 2026-12-04T00:49:58Z
+  - by: human:spencer
+    at: 2026-12-04T03:04:28Z
 x-okfit-integrity:
   generated:
     body: 7965cf8f1fedb50f
   verified:
     by: human:spencer
-    at: 2026-12-04T00:49:58Z
-    content: 6d7be3e4f65b4910
+    at: 2026-12-04T03:04:28Z
+    content: 1ff99ba452bafbd7
 ---
 
 # Detect Partial Runs and Neutralise the Native Threshold Check

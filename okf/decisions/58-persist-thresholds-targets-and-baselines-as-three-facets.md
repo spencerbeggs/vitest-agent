@@ -12,13 +12,15 @@ verified:
     at: 2026-09-29T00:00:00Z
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
+  - by: human:spencer
+    at: 2026-12-04T03:04:29Z
 x-okfit-integrity:
   generated:
     body: 1e97cbf0f9ab53d2
   verified:
     by: human:spencer
-    at: 2026-10-27T15:50:37Z
-    content: b172600d678f5a95
+    at: 2026-12-04T03:04:29Z
+    content: 973f9dd1ebe575ac
 ---
 
 # Persist Thresholds, Targets and Baselines as Three Facets
