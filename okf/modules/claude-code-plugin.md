@@ -65,10 +65,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T17:13:42Z
+  at: 2026-12-04T19:24:04Z
 x-okfit-integrity:
   generated:
-    body: 1bdb70b123a6fd5c
+    body: ed78bbc75725aefa
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -466,7 +466,7 @@ Seven skills on Claude Code, five on Copilot:[^plugin-claude-md]
 | `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half only: dispatch `tdd-task` under the contract above, relay its progress, clean up[^tdd-skill] |
 | `tdd-cycle` | preload into `tdd-task` (`user-invocable: false`) | Claude Code | The agent's half: the three MCP gates, the test-run rule, test name and shape, commits. Five reference pages: decomposition, test quality, failure interpretation, phase transitions, extended red[^tdd-cycle-skill] |
 | `operating-vitest-agent` | the model | both | Router for driving the MCP tools. Reference pages: running tests, debugging a failure, improving coverage |
-| `test-discovery` | the model, narrowed by `paths` | both | The `__test__/` layout |
+| `test-discovery` | the model, narrowed by `paths` | both | The `__test__/` layout. Points at the MCP `tag_suggestions` tool (auto-allowed through `safe-mcp-ops.txt`) for which tests belong under `slow` or `flaky` |
 | `ci-caching` | the model | both | Keeping Vitest 5's fs module cache warm in GitHub Actions with a rotating `actions/cache` key (a per-run key plus a restore prefix) |
 | `setup` | the user (`disable-model-invocation: true`) | both | Verifies Vitest 5.1+, `@vitest-agent/plugin`, and a coverage provider, then emits the canonical config shape |
 | `configure` | the user (`disable-model-invocation: true`) | both | Display-only view of the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |

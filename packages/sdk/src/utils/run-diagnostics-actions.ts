@@ -37,7 +37,8 @@ const fmt = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
 
 /**
  * Map run diagnostics onto suggested actions: persistence failure first, then
- * slow post-run work, then performance hints in input order.
+ * slow post-run work, then performance hints in input order, then tag
+ * suggestions.
  * @public
  */
 export function suggestedActionsFromRunDiagnostics(d: RunDiagnostics): ReadonlyArray<SuggestedActionRecord> {
@@ -69,6 +70,18 @@ export function suggestedActionsFromRunDiagnostics(d: RunDiagnostics): ReadonlyA
 			severity: "info",
 			title: hint.project !== undefined ? `${hint.project}: ${hint.message}` : hint.message,
 			detail: `${hint.remedy} — ${hint.detail} (${hint.learnMoreUrl})`,
+		});
+	}
+
+	for (const notice of d.tagSuggestions ?? []) {
+		const tests = `${notice.count} test${notice.count === 1 ? "" : "s"}`;
+		out.push({
+			severity: "info",
+			title:
+				notice.kind === "add"
+					? `${tests} may belong under the \`${notice.tag}\` tag`
+					: `${tests} tagged \`${notice.tag}\` may no longer need it`,
+			detail: `For example "${notice.example}" (${notice.evidence}). The MCP tool tag_suggestions lists them all with the evidence. Nothing is edited for you.`,
 		});
 	}
 

@@ -20,6 +20,7 @@ test_coverage
 test_history
 test_trends
 test_errors
+tag_suggestions
 file_coverage
 cache_health
 configure

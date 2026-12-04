@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:35:45Z
+  at: 2026-12-04T19:24:04Z
 x-okfit-integrity:
   generated:
-    body: b5f34d875f620d7a
+    body: e2089427c4903455
 ---
 
 # @vitest-agent/mcp
@@ -28,7 +28,7 @@ x-okfit-integrity:
 action-keyed tool surface to LLM agents over stdio (the `vitest-agent-mcp`
 bin). It is built on Effect's native `McpServer`
 (`effect/ai`) through the `@effected/mcp-kit` front-end kit[^server-ts]:
-the 30 tools (23 `Tool.make`, seven union-parameter `Tool.dynamic`) are
+the 31 tools (24 `Tool.make`, seven union-parameter `Tool.dynamic`) are
 assembled into one `Toolkit`, registered strict-by-default with
 `McpToolkit.layer`, and served alongside six framing-only prompts as a
 single Effect `Layer` over `McpStdio.layer`. There is no MCP SDK, no tRPC, and no zod — the wire
@@ -98,7 +98,7 @@ consumer's import graph never pulls in the process-owning module.
   `PlatformLive` (engine), `NodeStdio`, `NodeRuntime.runMain` over
   `McpStdio.launch`.
 - `src/server.ts` — `ServerLayer({ version })` and `SERVER_INSTRUCTIONS`[^server-ts].
-- `src/toolkit.ts` — `Kit = Toolkit.make(<30 tools>)`;
+- `src/toolkit.ts` — `Kit = Toolkit.make(<31 tools>)`;
   `makeToolHandlers(store)`, the handler record with the four write tools
   wrapped once through `replayWith(store)`; `toolHandlers =
   Effect.map(makeReplayStore, makeToolHandlers)`; and
@@ -245,7 +245,7 @@ registers through `McpServer.toolkit` (Effect's default decode is
 `onExcessProperty: "ignore"`, which strips a misspelled filter and runs a
 *wider* query while reporting success). Two routes:
 
-- **The 23 `Tool.make` tools** go through `McpToolkit.layer(Kit)`, strict
+- **The 24 `Tool.make` tools** go through `McpToolkit.layer(Kit)`, strict
   `"all"` by default whatever a tool's `Tool.Strict` annotation says. It
   serves Effect's strict document made object-rooted, and core decodes
   with `onExcessProperty: "error"` and `errors: "all"`, so every excess
@@ -294,7 +294,7 @@ Effected Front-End Kit](../decisions/72-adopt-the-effected-front-end-kit.md).
 ## Tools and the toolkit
 
 `toolkit.ts` is the single source of truth for the served tool list:
-`Kit = Toolkit.make(...)` over the 30 tools, `makeToolHandlers(store)`
+`Kit = Toolkit.make(...)` over the 31 tools, `makeToolHandlers(store)`
 (whose record must `satisfies Toolkit.HandlersFrom<typeof Kit.tools>` — a
 tool without a handler, or a handler without a tool, is a compile error),
 `toolHandlers = Effect.map(makeReplayStore, makeToolHandlers)` (an Effect,
@@ -553,6 +553,15 @@ diagnostics from the nested Vitest instance (`readRunDiagnostics`, the slot
 plugin). The `ok` payload gains an optional `runDiagnostics`, and its
 `suggestedActions` becomes the config actions followed by
 `suggestedActionsFromRunDiagnostics(runDiagnostics)`, omitted when empty.
+`runDiagnostics.tagSuggestions` (issue #803) arrives the same way when the
+project's `test.tags` defines `slow` or `flaky`.
+
+The full lists are the read-only `tag_suggestions` tool
+(`tools/tag-suggestions.ts`, a `Tool.make`): it reads
+`DataReader.getTestSeriesStats`, judges with the sdk's `suggestTags`, and
+cuts each of the four lists to `limit` (default 25), with the uncut sizes
+in `totals`. The contract is in [the MCP tool
+surface](../interfaces/mcp-tools.md).
 
 The `ok` payload also carries a required `verdicts: { tests, coverage }`
 (issue 806). `tests` is `failed` when a test failed, a file failed, or the

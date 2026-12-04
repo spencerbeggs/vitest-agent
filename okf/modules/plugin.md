@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T19:24:04Z
 x-okfit-integrity:
   generated:
-    body: cc79b91a44163383
+    body: 8a7b77cb0f2fe309
 ---
 
 # @vitest-agent/plugin
@@ -961,6 +961,16 @@ it into `scope.key` and `scope.repeatable` (issue #802).
   `renderMs` and `vitestDurationMs`) is always in the report. The console
   shows it only when `isPostRunSlow` (sdk): `totalMs` at or above 5 s, or at
   or above 1 s and 10% of Vitest's own duration.
+- **Tag suggestions** (issue #803). After the persist transaction, when
+  the Vitest config's `test.tags` defines `slow` or `flaky`, the persist
+  program reads `DataReader.getTestSeriesStats` for each of the run's
+  projects and puts the sdk's `tagSuggestionNotices(suggestTags(series),
+  definedTags)` on `PersistResult.tagSuggestions`. `onTestRunEnd` merges
+  that onto `runDiagnostics.tagSuggestions`, so the console's suggested
+  actions and MCP `run_tests` both carry it, one `info` action per notice
+  after the hints. A project that defines neither tag gets no notice. A
+  read failure drops the notice and nothing else. Nothing edits a test
+  file.
 - **Suggested actions.** The pure sdk
   `suggestedActionsFromRunDiagnostics` maps a persistence failure to a `warn`
   action (a migration failure suggests `vitest-agent db reset`), slow post-run

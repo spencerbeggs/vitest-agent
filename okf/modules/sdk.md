@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T19:24:04Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: e02933bf170b217c
+    body: 1cb81a894c3b1a30
 ---
 
 # @vitest-agent/sdk
@@ -319,7 +319,29 @@ for JSON encode/decode.[^sdk-index] Notable members:
   `utils/run-diagnostics-actions.ts` holds
   `suggestedActionsFromRunDiagnostics` and `isPostRunSlow` with the
   `POST_RUN_SLOW_MS` (5000), `POST_RUN_SLOW_SHARE` (0.1) and
-  `POST_RUN_SLOW_MIN_MS` (1000) constants.
+  `POST_RUN_SLOW_MIN_MS` (1000) constants. `RunDiagnostics` also has an
+  optional `tagSuggestions`, an array of `TagSuggestionNotice` (`kind`:
+  `add` / `remove`, `tag`, `count`, `example`, `evidence`; issue #803).
+  `suggestedActionsFromRunDiagnostics` appends one `info` action per
+  notice after the performance hints. The published
+  `schemas/5.0/run.json` carries the field, an additive change.
+- `utils/tag-suggestions.ts` (issue #803) — the pure judgement behind
+  the MCP `tag_suggestions` tool and the reporter's notices.
+  `summarizeTestSeries` folds one test's recorded results into
+  `TestSeriesStats`: median and max duration, pass / fail / retried
+  counts, `oscillates`, and the newest run's tags, `null` when unknown.
+  `suggestTags(series, options)` returns the ranked `addSlow`,
+  `addSlowFiles`, `addFlaky` and `removeSlow` lists plus `notJudged`.
+  `tagSuggestionNotices(suggestions, definedTags)` reduces them to
+  `TagSuggestionNotice[]`. Defaults: `DEFAULT_SLOW_TAG` (`slow`),
+  `DEFAULT_FLAKY_TAG` (`flaky`), `DEFAULT_SLOW_THRESHOLD_MS` (1000),
+  `DEFAULT_SLOW_FILE_THRESHOLD_MS` (10000) and
+  `DEFAULT_TAG_SUGGESTION_MIN_RUNS` (3). A test is slow when its median
+  reaches the threshold over at least `minRuns` timed results. Removing
+  `slow` is suggested only when every recorded duration is below the
+  threshold. A test is flaky when it failed at or after its earliest
+  pass, or passed only on a retry. A test whose tags are unknown is not
+  judged.
 - `RunReportFile.ts` — the `.vitest/<scope>/run.json` envelope
   (`$schema`, `schemaVersion`, `generatedAt`, `reports[]`, optional
   `runDiagnostics`) plus
