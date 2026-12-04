@@ -13,7 +13,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T03:01:42Z
 sources:
   - id: ui-src
     resource: ../../packages/ui/src/index.ts
@@ -43,7 +43,7 @@ sources:
     resource: ../../packages/ui/__test__/boundaries.test.ts
 x-okfit-integrity:
   generated:
-    body: 9f5ed69d0c1d412d
+    body: f6028ff282abed0a
 ---
 
 # @vitest-agent/ui
@@ -304,9 +304,10 @@ classification). A few load-bearing behaviors:
 - `CoverageReady` folds its optional `scoped`/`scopedFiles`/`totalFiles`
   triple onto `RenderState.coverage` only when the event carries it, so an
   older emitter's event leaves the fields absent and the dispatcher treats
-  the run as full. `ThresholdViolation` never arrives for a scoped run
-  (the plugin suppresses it), so `coverage.violations` stays empty and the
-  outcome classifies by test results alone.
+  the run as full. `ThresholdViolation` arrives for a scoped run too
+  (issue #807: Vitest applies its native check to every coverage run), so
+  a scoped run below a native threshold classifies as
+  `threshold-violation` like a full one.
 - **Timeout routing.** A `TestFinished` carrying `timedOut: true` folds
   into a separate `timeoutCount` rather than `failCount`, and its
   `TestRecord.status` becomes the render-only `"timed-out"` value — Vitest
@@ -497,11 +498,9 @@ The two are not interchangeable: the live shape carries per-test detail
 the report schema flattens away. Both thread the partial-run triple onto
 `CoverageReady` and both populate `RunFinished.collectedModules`, so all
 paths into the reducer agree on the collected count.
-`synthesizeFromAgentReport` also gates its recomputed `ThresholdViolation`
-entries on `!cov.scoped` — a scoped run's totals reflect the whole
-project, so recomputing violations from thresholds vs. totals during
-replay would reintroduce exactly the false verdict the live reporter
-suppresses.
+`synthesizeFromAgentReport` recomputes `ThresholdViolation` entries from
+thresholds against totals for scoped reports too, matching the live
+reporter, which emits them for every coverage run (issue #807).
 
 **Suite-level failures synthesize a failing cell.** A module in
 `report.failed` with no failed test case and no timeout failed at the

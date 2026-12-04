@@ -4,7 +4,7 @@
  * travels through `Toolkit`'s `Schema.encodeUnknownEffect(successSchema)`
  * before it reaches `structuredContent`. The `makeCaller` e2e suites bypass
  * that encoder, so this is the guard that `RunTestsOk` (report, scope,
- * classifications, scopedNote, consoleLeaks) stays encodable — the failure
+ * classifications, consoleLeaks) stays encodable — the failure
  * class that bit the tdd_goal / tdd_behavior envelopes.
  *
  * @module-tag e2e
@@ -60,7 +60,7 @@ const runOnce = (cwd: string, args: unknown) =>
 	);
 
 describe("run_tests success through the wire encoder (e2e)", () => {
-	it("a files-scoped run returns kind ok with report, scope, classifications, scopedNote and consoleLeaks intact", {
+	it("a files-scoped run returns kind ok with report, scope, classifications and consoleLeaks intact", {
 		timeout: 120_000,
 	}, async () => {
 		const { result, stderr } = await runOnce(leakFixtureDir, { files: ["leaky.test.ts"] });
@@ -75,7 +75,6 @@ describe("run_tests success through the wire encoder (e2e)", () => {
 				consoleLeaks?: { total: number; byFile: Array<{ file: string; sample?: string }> };
 			};
 			classifications: Record<string, string>;
-			scopedNote: string | null;
 		};
 		expect(structured.kind).toBe("ok");
 		expect(structured.projectRoot).toBe(leakFixtureDir);
@@ -91,7 +90,6 @@ describe("run_tests success through the wire encoder (e2e)", () => {
 		expect(typeof structured.classifications).toBe("object");
 		// The coverage-denominator note (issue #160) rides only a coverage
 		// run; this call collected none (#805).
-		expect(structured.scopedNote).toBeNull();
 		// The leak fold survives encoding (issue #263).
 		expect(structured.report.consoleLeaks?.total).toBe(2);
 		expect(structured.report.consoleLeaks?.byFile[0]?.file.endsWith("leaky.test.ts")).toBe(true);

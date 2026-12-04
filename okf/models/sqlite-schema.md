@@ -10,10 +10,10 @@ tags:
   - tdd
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: 9a704931c9d1ddc0
+    body: 3f6a0cc7984fbae5
 ---
 
 # SQLite Schema
@@ -33,7 +33,7 @@ never in place once a migration has shipped.
 
 `PROJECT_MIGRATIONS` is `{ "0001_initial": …, "0002_test_artifacts": …,
 "0003_run_retention": …, "0004_stray_output": …, "0005_scrub_ci_env_vars": …,
-"0006_test_attempts": …, "0007_trace_steps": …, "0008_module_cache": …, "0009_run_scope": … }`, keyed in application order[^index]. `0001_initial.ts` is the consolidated
+"0006_test_attempts": …, "0007_trace_steps": …, "0008_module_cache": …, "0009_run_scope": …, "0010_coverage_scope": … }`, keyed in application order[^index]. `0001_initial.ts` is the consolidated
 fresh-install schema (pre-2.0 policy: one canonical migration defines the
 whole schema up to that point); every table below except the two `0002`
 widenings and the `test_annotations` recreate comes from
@@ -108,9 +108,13 @@ it[^migration-0001-header].
   `test_runs` row of the first project group it persists (the project of
   the first collected module); the other projects' runs in that
   `invocation_id` carry no `file_coverage` rows. `coverage_trends` stays
-  one row **per project** per run (keyed `UNIQUE(project, timestamp)`), so
+  one row **per project** per run (keyed `UNIQUE(project, scope_key,
+  timestamp)` since `0010`; `UNIQUE(project, timestamp)` before), so
   every project keeps its own trend series and `getLatestRun`'s totals
-  still read the project's own run. Readers never assume rows live under a
+  still read the project's own run. Since `0010_coverage_scope` all three
+  coverage tables carry the run's `scope_key`, and a trend series or a
+  ratcheted baseline is one project in one scope (see *Migration 0010*
+  below). Readers never assume rows live under a
   project's own `run_id`: `DataReaderLive` resolves a run to the sibling run
   in the same `invocation_id` that carries `file_coverage` rows (its
   `idx_test_runs_invocation` lookup), preferring the run itself when it has
@@ -433,7 +437,10 @@ temp table (`prune_doomed_runs`) so every step sees the same set:
    run), so no project's coverage is ever duplicated.
 1. `DELETE FROM test_runs ... RETURNING id` over a `ROW_NUMBER() OVER
    (PARTITION BY project ORDER BY timestamp DESC, id DESC)` ranking (plus
-   the age cutoff). The cascades above do the rest: `scoped_files`,
+   the age cutoff). Each project's newest coverage run of each scope (the
+   newest run with a `coverage_trends` row of that `scope_key`) is never
+   doomed: coverage is an opt-in run, so plain runs would otherwise push
+   the run the coverage readers answer from out of the window. The cascades above do the rest: `scoped_files`,
    `test_modules` → `test_suites` / `test_cases` → `test_case_tags`,
    `test_suite_tags`, `test_errors` → `stack_frames`, `test_annotations` /
    `test_artifacts` → `attachments`, `task_metadata`, `import_durations`,
@@ -539,7 +546,47 @@ lists a project's scopes with `getRunScopes(project)` (`RunScopeSummary`:
 `HistoryQueryOptions.scopeKey`, which keeps only repeatable runs of that
 key.
 
+## Migration 0010 — coverage per scope
+
+`0010_coverage_scope.ts` (issue 807) records coverage per run
+scope[^migration-0010]. Each coverage table gains `scope_key`, the scope's
+identity (`all`, or `projects=…;tags=…`), as `TEXT NOT NULL DEFAULT
+'all'`:
+
+- `coverage_trends`: rebuilt (copied with its ids into
+  `coverage_trends_scoped`, dropped, renamed). The unique constraint
+  becomes `(project, scope_key, timestamp)`, so `writeTrends`' `INSERT OR
+  REPLACE` can never overwrite another scope's row at the same timestamp,
+  and its own index serves the per-scope lookups. Dropping the old table
+  dropped its indexes, so `idx_coverage_trends_lookup(project)` and
+  `idx_coverage_trends_run(run_id)` are recreated. A trend series is one
+  project in one scope, and its 50-entry window is per series.
+- `file_coverage`: ALTER. Existing rows take their run's
+  `test_runs.scope_key` where the run has one, and `all` otherwise.
+- `coverage_baselines`: rebuilt too, because SQLite cannot alter a table
+  constraint in place. The unique constraint becomes `(project, kind,
+  metric, pattern, scope_key)`, and every existing row copies over as
+  `all`.
+
+Only `kind = 'baseline'` rows vary by scope. `threshold` and `target` rows
+restate the project's config, which is the same in every scope, and stay
+under `all`. Every row written before the migration is the whole scope: a
+trend or baseline row was only ever written by a whole run.
+
+The reporter writes these tables only for a repeatable scope (see
+[Decision 93](../decisions/93-coverage-per-scope.md)). `DataStore`'s
+`writeCoverage`, `writeTrends` and `writeBaselines` take an optional
+`scopeKey`, `all` when omitted. `DataReader`'s `getCoverage(project,
+scopeKey?)`, `getTrends(project, limit?, scopeKey?)` and
+`getBaselines(project, scopeKey?)` read one scope, `all` by default, and
+`getCoverageScopes(project)` lists the scopes a project has a trend in
+(`CoverageScopeSummary`: `key`, `entries`, `lastRun`; newest first).
+`getCoverage` answers a scope other than `all` only from a run that
+recorded that scope, with `scoped: true`; only `all` falls back to the
+project's newest run.
+
 [^migration-0009]: `../../packages/engine/src/migrations/0009_run_scope.ts`
+[^migration-0010]: `../../packages/engine/src/migrations/0010_coverage_scope.ts`
 [^platform-ts]: `../../packages/engine/src/platform.ts:67`
 [^stores]: `../../packages/engine/src/stores.ts:37`
 [^index]: `../../packages/engine/src/migrations/index.ts:21`

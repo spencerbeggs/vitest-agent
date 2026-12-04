@@ -1158,14 +1158,14 @@ describe("glob aggregate shortfalls (issue #391)", () => {
 		expect(report.globShortfalls).toBeUndefined();
 	});
 
-	it("reports no shortfalls on a scoped run", async () => {
+	it("reports shortfalls on a scoped run too: Vitest checks its globs natively (issue #807)", async () => {
 		const map = countsMap({
 			"/repo/src/a.ts": { lines: { covered: 6, total: 10 } },
 		});
 		const report = Option.getOrThrow(
 			await processWith(map, [["/repo/src/*.ts", { lines: 90 }]], { scopedTo: ["/repo/src/a.ts"] }),
 		);
-		expect(report.globShortfalls).toBeUndefined();
+		expect(report.globShortfalls?.map((shortfall) => shortfall.summary.lines)).toEqual([60]);
 	});
 
 	it("counts bare-zero files toward the aggregate even when they are not listed", async () => {

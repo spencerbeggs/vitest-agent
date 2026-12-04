@@ -104,6 +104,7 @@ describe("MCP tool Effect concurrency", () => {
 					return [];
 				}),
 			getRunScopes: () => Effect.succeed([]),
+			getCoverageScopes: () => Effect.succeed([]),
 		} as unknown as DataReader["Service"]);
 
 		const pending = caller("test_history", { project: "parallel-project" });

@@ -7,6 +7,7 @@ import migration0006 from "./0006_test_attempts.js";
 import migration0007 from "./0007_trace_steps.js";
 import migration0008 from "./0008_module_cache.js";
 import migration0009 from "./0009_run_scope.js";
+import migration0010 from "./0010_coverage_scope.js";
 
 /**
  * Every migration that must run against a per-project `data.db`, keyed by
@@ -35,4 +36,5 @@ export const PROJECT_MIGRATIONS = {
 	"0007_trace_steps": migration0007,
 	"0008_module_cache": migration0008,
 	"0009_run_scope": migration0009,
+	"0010_coverage_scope": migration0010,
 } as const;

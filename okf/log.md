@@ -20,6 +20,9 @@
 * Updated Published JSON Schema documents
 * Updated Report files
 * Updated SQLite Schema
+* Added Coverage is recorded per run scope, and the native threshold check is left alone
+* Updated Dispatcher Matrix
+* Updated Persist Thresholds, Targets and Baselines as Three Facets
 
 ## 2026-12-03
 

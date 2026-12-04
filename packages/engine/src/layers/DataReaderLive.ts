@@ -16,7 +16,13 @@ import type {
 	TraceStep,
 	TrendRecord,
 } from "@vitest-agent/sdk";
-import { DataStoreError, RunScopeFilter, StrayOutputSample, extractSqlReason } from "@vitest-agent/sdk";
+import {
+	DataStoreError,
+	RunScopeFilter,
+	StrayOutputSample,
+	WHOLE_SCOPE_KEY,
+	extractSqlReason,
+} from "@vitest-agent/sdk";
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 import type {
@@ -24,6 +30,7 @@ import type {
 	CitedArtifactRow,
 	ClassificationQueryOptions,
 	CommitChangesEntry,
+	CoverageScopeSummary,
 	CurrentTddPhase,
 	FailureSignatureDetail,
 	FlakyTest,
@@ -417,7 +424,8 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					metric: string;
 					value: number;
 				}>`SELECT metric, value FROM coverage_baselines
-					WHERE project = '__global__' AND kind = 'baseline' AND pattern = ''`;
+					WHERE project = '__global__' AND kind = 'baseline' AND pattern = ''
+						AND scope_key = ${run.scope_key ?? WHOLE_SCOPE_KEY}`;
 				const thresholds: { lines?: number; functions?: number; branches?: number; statements?: number } = {};
 				for (const b of baselineRows) {
 					if (b.metric === "lines") thresholds.lines = b.value;
@@ -431,7 +439,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						? {
 								totals,
 								thresholds: { global: thresholds, patterns: [] as Array<[string, typeof thresholds]> },
-								scoped: false,
+								scoped: run.scope_key !== null && run.scope_key !== WHOLE_SCOPE_KEY,
 								lowCoverage,
 								lowCoverageFiles: lowCoverage.map((f) => f.file),
 								...(belowTarget.length > 0 ? { belowTarget, belowTargetFiles: belowTarget.map((f) => f.file) } : {}),
@@ -788,9 +796,10 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 		const getCoveragePolicy = (
 			kind: "baseline" | "threshold" | "target",
 			project: string,
+			scopeKey: string = WHOLE_SCOPE_KEY,
 		): Effect.Effect<Option.Option<CoverageBaselines>, DataStoreError> =>
 			Effect.gen(function* () {
-				yield* Effect.logDebug("getCoveragePolicy").pipe(Effect.annotateLogs({ kind, project }));
+				yield* Effect.logDebug("getCoveragePolicy").pipe(Effect.annotateLogs({ kind, project, scopeKey }));
 				const rows = yield* sql<{
 					metric: string;
 					value: number;
@@ -798,7 +807,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					updated_at: string;
 				}>`SELECT metric, value, pattern, updated_at
 					FROM coverage_baselines
-					WHERE project = ${project} AND kind = ${kind}
+					WHERE project = ${project} AND kind = ${kind} AND scope_key = ${scopeKey}
 					ORDER BY pattern, metric`;
 
 				if (rows.length === 0) return Option.none();
@@ -837,12 +846,36 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
-		const getBaselines = (project: string): Effect.Effect<Option.Option<CoverageBaselines>, DataStoreError> =>
-			getCoveragePolicy("baseline", project);
+		const getBaselines = (
+			project: string,
+			scopeKey: string = WHOLE_SCOPE_KEY,
+		): Effect.Effect<Option.Option<CoverageBaselines>, DataStoreError> =>
+			getCoveragePolicy("baseline", project, scopeKey);
 
-		const getTrends = (project: string, limit?: number): Effect.Effect<Option.Option<TrendRecord>, DataStoreError> =>
+		const getCoverageScopes = (project: string): Effect.Effect<ReadonlyArray<CoverageScopeSummary>, DataStoreError> =>
 			Effect.gen(function* () {
-				yield* Effect.logDebug("getTrends").pipe(Effect.annotateLogs({ project, limit: limit ?? 50 }));
+				yield* Effect.logDebug("getCoverageScopes").pipe(Effect.annotateLogs({ project }));
+				const rows = yield* sql<{ scope_key: string; entries: number; last_run: string }>`
+					SELECT scope_key, COUNT(*) AS entries, MAX(timestamp) AS last_run
+					FROM coverage_trends
+					WHERE project = ${project}
+					GROUP BY scope_key
+					ORDER BY last_run DESC`;
+				return rows.map((r) => ({ key: r.scope_key, entries: r.entries, lastRun: r.last_run }));
+			}).pipe(
+				Effect.annotateLogs("service", "DataReader"),
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "read", table: "coverage_trends", reason: extractSqlReason(e) }),
+				),
+			);
+
+		const getTrends = (
+			project: string,
+			limit?: number,
+			scopeKey: string = WHOLE_SCOPE_KEY,
+		): Effect.Effect<Option.Option<TrendRecord>, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("getTrends").pipe(Effect.annotateLogs({ project, limit: limit ?? 50, scopeKey }));
 				const effectiveLimit = limit ?? 50;
 				const rows = yield* sql<{
 					timestamp: string;
@@ -854,7 +887,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					targets_hash: string | null;
 				}>`SELECT timestamp, lines, functions, branches, statements, direction, targets_hash
 					FROM coverage_trends
-					WHERE project = ${project}
+					WHERE project = ${project} AND scope_key = ${scopeKey}
 					ORDER BY timestamp DESC
 					LIMIT ${effectiveLimit}`;
 
@@ -1068,23 +1101,30 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
-		const getCoverage = (project: string): Effect.Effect<Option.Option<CoverageReport>, DataStoreError> =>
+		const getCoverage = (
+			project: string,
+			scopeKey: string = WHOLE_SCOPE_KEY,
+		): Effect.Effect<Option.Option<CoverageReport>, DataStoreError> =>
 			Effect.gen(function* () {
-				yield* Effect.logDebug("getCoverage").pipe(Effect.annotateLogs({ project }));
+				yield* Effect.logDebug("getCoverage").pipe(Effect.annotateLogs({ project, scopeKey }));
+				const isWholeScope = scopeKey === WHOLE_SCOPE_KEY;
 
 				// 1. Find the project's newest run that recorded coverage. Coverage
 				// is an opt-in run (#805), so the newest run usually has none: a
 				// coverage run followed by a plain run must still answer from the
-				// coverage run. Every unscoped coverage run writes a
-				// `coverage_trends` row under each project's run, which marks it.
-				// With no such run (a scoped coverage run writes no trend row),
-				// fall back to the newest run of the project.
+				// coverage run. Every recorded coverage run writes a
+				// `coverage_trends` row under each project's run, carrying the
+				// run's scope key, which marks it (issue 807). The whole scope
+				// alone falls back to the project's newest run: a database written
+				// before scopes existed can hold per-file rows with no trend row.
 				const coverageRuns = yield* sql<{ id: number }>`SELECT tr.id FROM test_runs tr
 					WHERE tr.project = ${project}
-						AND EXISTS (SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id)
+						AND EXISTS (
+							SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id AND ct.scope_key = ${scopeKey}
+						)
 					ORDER BY tr.timestamp DESC, tr.id DESC LIMIT 1`;
 				const runs =
-					coverageRuns.length > 0
+					coverageRuns.length > 0 || !isWholeScope
 						? coverageRuns
 						: yield* sql<{ id: number }>`SELECT id FROM test_runs
 							WHERE project = ${project}
@@ -1162,7 +1202,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				// falling back to the ratcheted baseline (issue #237).
 				const thresholdsOpt = yield* getCoveragePolicy("threshold", "__global__");
 				const targetsOpt = yield* getCoveragePolicy("target", "__global__");
-				const baselinesOpt = yield* getCoveragePolicy("baseline", "__global__");
+				const baselinesOpt = yield* getCoveragePolicy("baseline", "__global__", scopeKey);
 
 				const thresholds = Option.getOrElse(thresholdsOpt, () => ({
 					updatedAt: "",
@@ -1209,7 +1249,9 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						global: baselines.global,
 						patterns: baselines.patterns,
 					},
-					scoped: false,
+					// A slice's totals are not judged against the workspace's
+					// targets, the same as on the run that recorded them.
+					scoped: !isWholeScope,
 					lowCoverage,
 					lowCoverageFiles: lowCoverage.map((f) => f.file),
 					...(belowTarget.length > 0 ? { belowTarget, belowTargetFiles: belowTarget.map((f) => f.file) } : {}),
@@ -3358,6 +3400,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			getHistory,
 			getBaselines,
 			getTrends,
+			getCoverageScopes,
 			getFlaky,
 			getPersistentFailures,
 			getFileCoverage,

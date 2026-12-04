@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T01:07:48Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: e6afdebc388a915f
+    body: 5c8ca58ce7f9a41d
 ---
 
 # @vitest-agent/plugin
@@ -367,8 +367,9 @@ render frame; and `CoverageReady` plus one `ThresholdViolation` per
 violated metric are emitted from `onTestRunEnd` after `CoverageAnalyzer`
 finishes, because the raw `onCoverage` istanbul map cannot fill those
 payloads on its own. On a partial run `CoverageReady` also carries
-`scoped: true`, `scopedFiles`, and `totalFiles`, and no
-`ThresholdViolation` is emitted at all. When the project sets
+`scoped: true`, `scopedFiles`, and `totalFiles`; `ThresholdViolation` is
+emitted for partial runs too, because Vitest applies its native check to
+every coverage run (issue #807). When the project sets
 `coverageTargets`, `CoverageReady` also carries `targets` (the project-wide
 target numbers, from the sdk's `coverageTargetsOf`) and `filesBelowTarget`,
 so every renderer derives the same coverage verdict from the event. A
@@ -443,11 +444,13 @@ persistence failure can never swallow the run's output:
    84](../decisions/84-run-persistence-transaction.md), [Invariant: the
    run-persist transaction never yields](../invariants/persist-transaction-no-yield.md)).
    A partial run
-   routes coverage through `CoverageAnalyzer.processScoped` and emits no
-   `ThresholdViolation`. On full (non-scoped) runs the program computes
-   updated baselines, writes trends, and persists the resolved
-   `coverage.thresholds` and `coverageTargets` independently of
-   `autoUpdate`.
+   routes coverage through `CoverageAnalyzer.processScoped`. Coverage is
+   saved only when the run's scope is repeatable, under its scope key: the
+   per-file rows, the trend, the updated baseline (when `autoUpdate`), and
+   the resolved `coverage.thresholds` and `coverageTargets` (independent
+   of `autoUpdate`). A run a file filter or other narrower filter
+   narrowed renders its coverage and writes none ([Decision
+   93](../decisions/93-coverage-per-scope.md)).
 5. **Render program** (`OutputPipelineLive` + `NodeServices.layer`, no
    SQLite — the same DB-free wiring the UI-only branch uses): resolves
    env/executor/detail, builds a second, health-aware `ReporterKit`,
@@ -523,9 +526,9 @@ metric counting as 100 — and adds a `GlobShortfall` (`pattern`, aggregate
 `CoverageReport.globShortfalls` when any set metric falls below its
 number. Files are counted before the bare-zero and scoped skips, so a
 bare-zero file always counts toward the aggregate whatever
-`includeBareZero` says. Not evaluated: scoped (`processScoped`) runs,
-since a partial map says nothing about a glob's full aggregate; a glob
-with `perFile: true`, which has no aggregate; negative (max-uncovered)
+`includeBareZero` says. Scoped (`processScoped`) runs are evaluated too,
+because Vitest checks the glob on every coverage run (issue #807). Not
+evaluated: a glob with `perFile: true`, which has no aggregate; negative (max-uncovered)
 numbers; and a glob whose matched summaries lack `covered` / `total`
 counts. The field is absent when nothing falls short. It rides
 `CoverageReady.globShortfalls` into the render state and the agent view
@@ -761,20 +764,23 @@ Thresholds and targets persist distinctly from the baseline: at the end of
 the persist program, `onTestRunEnd` writes the resolved
 `coverage.thresholds` via `DataStore.writeThresholds` and
 `coverageTargets` via `DataStore.writeTargets`, each only when configured
-and only on a full (non-scoped) run — a partial run's totals reflect the
-whole project, not what ran, so recording them as "the enforced bar" would
-misrepresent a value nothing in that run re-validated. The rows land in
-`coverage_baselines` under `kind = 'threshold'` / `'target'`, never
-colliding with the `'baseline'` rows the ratchet writes.
+and only on a run whose scope is repeatable, the same gate as the other
+coverage writes. The rows land in `coverage_baselines` under `kind =
+'threshold'` / `'target'` and the whole scope `all`, since they restate
+config that is the same in every scope, never colliding with the
+`'baseline'` rows the ratchet writes per scope.
 
-## Run scope and threshold suppression
+## Run scope and coverage per scope
 
 Vitest enforces `coverage.thresholds` against the whole-project
 denominator regardless of how many test files ran. Its coverage
 provider's `allTestsRun` flag gates only `autoUpdate`, not
 `checkThresholds`, which runs unconditionally after every reporter's
-`onTestRunEnd`. A `vitest run foo.test.ts` therefore fails on coverage
-nothing in the run touched.
+`onTestRunEnd`. The reporter leaves that check alone (issue #807,
+[Decision 93](../decisions/93-coverage-per-scope.md)): coverage is an
+opt-in run, so a filtered coverage run is something the caller asked for,
+and a project that sets native thresholds fails it when the slice falls
+below them.
 
 **Scope:** `onTestRunEnd` resolves the run's scope with the pure
 `resolveRunScope(signals)` in `src/utils/run-scope.ts` (issue #802,
@@ -843,19 +849,15 @@ partial run only, `globTestSpecifications()` supplies the total for the
 
 **Routing:** a partial run derives tested source files by
 the `*.test.ts → *.ts` convention, routes coverage through
-`CoverageAnalyzer.processScoped`, writes `test_runs.scoped` from
-`isPartial` beside the scope columns, and emits no `ThresholdViolation`; baseline, trend,
-threshold, and target writes are all skipped. **Neutralising Vitest's
-native check:** because `checkThresholds` reads
-`coverageProvider.options.thresholds` in place after the reporter runs,
-the reporter deletes every metric key and glob-pattern entry from that
-object on a partial run — a reach into provider internals with no public
-API, guarded end to end so it can never crash the run. **Restoring:** in
-watch mode the provider is created once and scoped reruns reuse it
-without re-initializing, so a deleted key would otherwise stay gone for
-the rest of the watch session; the reporter snapshots each deleted key
-into a private map and re-adds only the still-absent keys on the next
-`onTestRunStart`.
+`CoverageAnalyzer.processScoped` so only the files it exercised are listed
+as gaps, and writes `test_runs.scoped` from `isPartial` beside the scope
+columns. **Saving:** coverage is saved only when `runScope.repeatable` is
+true, under `runScope.key`: `writeCoverage`, `writeTrends` and
+`writeBaselines` each take the key, and `getTrends` / `getBaselines` read
+the same scope's series. A tag or project slice therefore has its own
+trend and ratchet. A run narrowed by a file filter, a test-name pattern,
+`changed`, `related`, `shard`, `lastFailed`, `sinceLastRun` or a watch
+rerun of some files analyses and renders coverage and writes none of it.
 
 ## ConfigValidation
 

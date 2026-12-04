@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: 3b506beba2411de9
+    body: cac3157f0d752416
 ---
 
 # @vitest-agent/mcp
@@ -528,9 +528,9 @@ carries the resolved `project` / `files` / `tags` plus the composed
 `resolvedExpression` string verbatim so the agent can decide whether to
 broaden the filter or treat the empty set as a finding. `RunTestsOk.scope`
 is the positive counterpart, echoing the resolved `{ project, files, tags
-}` on success, and `RunTestsOk.scopedNote` (nullable) rides alongside the
-report on a partial run so an agent never reads scoped coverage as
-whole-project coverage. `passWithNoTests` has no `AgentPluginOptions`
+}` on success. The former `scopedNote` field is gone (issue #807): a
+filtered run's coverage verdict is `not-evaluated` with reason `scoped`,
+and the rendered report carries the scoped-coverage note. `passWithNoTests` has no `AgentPluginOptions`
 field: the plugin reads Vitest's native `test.passWithNoTests` from the
 resolved config at `configureVitest` time and threads it onto
 `ResolvedReporterConfig.passWithNoTests`; `run_tests`'s per-call
@@ -752,7 +752,7 @@ and the protocol stdout stays clean.
 
 ## Coverage facets in `test_coverage`
 
-`tools/coverage.ts` reads `DataReader.getCoverage` and renders the three
+`tools/coverage.ts` reads `DataReader.getCoverage(project, scope)` and renders the three
 coverage-policy facets distinctly: Totals, an **Enforced threshold**
 column (the persisted Vitest `coverage.thresholds`; blank when the project
 never persisted any), and, only when targets were persisted, a **Target**
@@ -766,6 +766,15 @@ the engine's `DataReaderLive.test.ts`. The result also carries `verdict`
 beside `coverage`: the sdk's `coverageVerdict` over the persisted report,
 judged against the targets and apart from any test result. See
 [Persist Thresholds, Targets and Baselines as Three Facets](../decisions/58-persist-thresholds-targets-and-baselines-as-three-facets.md).
+
+`test_coverage`, `file_coverage` and `test_trends` each take an optional
+`scope`, a scope key as `run_tests` returns it in `scope.key` (issue #807,
+[Decision 93](../decisions/93-coverage-per-scope.md)). It defaults to
+`all`, the whole workspace, and a tag or project slice is its own series.
+`test_trends` reads `DataReader.getTrends(project, limit, scope)` and
+answers `scope` and `scopes[]` (from `getCoverageScopes`: `key`,
+`entries`, `lastRun`, newest first) in both the available and the absent
+shape, so an agent can find the series it wants.
 
 ## Per-invocation coverage directory
 

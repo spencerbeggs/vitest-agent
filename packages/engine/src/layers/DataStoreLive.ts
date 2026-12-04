@@ -509,12 +509,13 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 		const writeCoverage = (
 			runId: number,
 			coverage: ReadonlyArray<FileCoverageInput>,
+			scopeKey: string = WHOLE_SCOPE_KEY,
 		): Effect.Effect<void, DataStoreError> =>
 			Effect.gen(function* () {
 				yield* Effect.logDebug("writeCoverage").pipe(Effect.annotateLogs({ runId, count: coverage.length }));
 				for (const cov of coverage) {
 					const tier = cov.tier ?? "below_threshold";
-					yield* sql`INSERT INTO file_coverage (run_id, file_id, statements, branches, functions, lines, uncovered_lines, tier) VALUES (${runId}, ${cov.fileId}, ${cov.statements}, ${cov.branches}, ${cov.functions}, ${cov.lines}, ${cov.uncoveredLines ?? null}, ${tier})`;
+					yield* sql`INSERT INTO file_coverage (run_id, file_id, statements, branches, functions, lines, uncovered_lines, tier, scope_key) VALUES (${runId}, ${cov.fileId}, ${cov.statements}, ${cov.branches}, ${cov.functions}, ${cov.lines}, ${cov.uncoveredLines ?? null}, ${tier}, ${scopeKey})`;
 				}
 			}).pipe(
 				Effect.annotateLogs("service", "DataStore"),
@@ -560,11 +561,19 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				),
 			);
 
-		const writeBaselines = (baselines: CoverageBaselines): Effect.Effect<void, DataStoreError> =>
+		const writeBaselines = (
+			baselines: CoverageBaselines,
+			scopeKey: string = WHOLE_SCOPE_KEY,
+		): Effect.Effect<void, DataStoreError> =>
 			Effect.gen(function* () {
-				yield* Effect.logDebug("writeBaselines").pipe(Effect.annotateLogs({ updatedAt: baselines.updatedAt }));
+				yield* Effect.logDebug("writeBaselines").pipe(
+					Effect.annotateLogs({ updatedAt: baselines.updatedAt, scopeKey }),
+				);
 				const { updatedAt, global: g, patterns = [] } = baselines;
 
+				// A baseline is the high-water mark of one scope's totals (issue
+				// 807): a tag slice ratchets against its own earlier runs, never
+				// against the whole workspace's.
 				// Baselines are stored globally (project='__global__'), not per-project.
 				// The coverage_baselines table supports per-project rows but the
 				// CoverageBaselines schema is a single global object. Per-project
@@ -581,7 +590,7 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				for (const metric of metrics) {
 					const value = g[metric];
 					if (value !== undefined && Number.isFinite(value)) {
-						yield* sql`INSERT INTO coverage_baselines (project, kind, metric, value, pattern, updated_at) VALUES ('__global__', 'baseline', ${metric}, ${value}, '', ${updatedAt}) ON CONFLICT (project, kind, metric, pattern) DO UPDATE SET value = ${value}, updated_at = ${updatedAt}`;
+						yield* sql`INSERT INTO coverage_baselines (project, kind, metric, value, pattern, updated_at, scope_key) VALUES ('__global__', 'baseline', ${metric}, ${value}, '', ${updatedAt}, ${scopeKey}) ON CONFLICT (project, kind, metric, pattern, scope_key) DO UPDATE SET value = ${value}, updated_at = ${updatedAt}`;
 					}
 				}
 
@@ -590,7 +599,7 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 					for (const metric of metrics) {
 						const value = thresholds[metric];
 						if (value !== undefined && Number.isFinite(value)) {
-							yield* sql`INSERT INTO coverage_baselines (project, kind, metric, value, pattern, updated_at) VALUES ('__global__', 'baseline', ${metric}, ${value}, ${pattern}, ${updatedAt}) ON CONFLICT (project, kind, metric, pattern) DO UPDATE SET value = ${value}, updated_at = ${updatedAt}`;
+							yield* sql`INSERT INTO coverage_baselines (project, kind, metric, value, pattern, updated_at, scope_key) VALUES ('__global__', 'baseline', ${metric}, ${value}, ${pattern}, ${updatedAt}, ${scopeKey}) ON CONFLICT (project, kind, metric, pattern, scope_key) DO UPDATE SET value = ${value}, updated_at = ${updatedAt}`;
 						}
 					}
 				}
@@ -657,13 +666,19 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 		const writeTargets = (targets: ResolvedThresholds): Effect.Effect<void, DataStoreError> =>
 			writeCoveragePolicy("target", targets);
 
-		const writeTrends = (project: string, runId: number, entry: TrendEntry): Effect.Effect<void, DataStoreError> =>
+		const writeTrends = (
+			project: string,
+			runId: number,
+			entry: TrendEntry,
+			scopeKey: string = WHOLE_SCOPE_KEY,
+		): Effect.Effect<void, DataStoreError> =>
 			Effect.gen(function* () {
-				yield* Effect.logDebug("writeTrends").pipe(Effect.annotateLogs({ project, runId }));
-				yield* sql`INSERT OR REPLACE INTO coverage_trends (run_id, project, timestamp, lines, functions, branches, statements, direction, targets_hash) VALUES (${runId}, ${project}, ${entry.timestamp}, ${entry.coverage.lines}, ${entry.coverage.functions}, ${entry.coverage.branches}, ${entry.coverage.statements}, ${entry.direction}, ${entry.targetsHash ?? null})`;
+				yield* Effect.logDebug("writeTrends").pipe(Effect.annotateLogs({ project, runId, scopeKey }));
+				yield* sql`INSERT OR REPLACE INTO coverage_trends (run_id, project, timestamp, lines, functions, branches, statements, direction, targets_hash, scope_key) VALUES (${runId}, ${project}, ${entry.timestamp}, ${entry.coverage.lines}, ${entry.coverage.functions}, ${entry.coverage.branches}, ${entry.coverage.statements}, ${entry.direction}, ${entry.targetsHash ?? null}, ${scopeKey})`;
 
-				// Delete oldest entries beyond 50-entry window per (project)
-				yield* sql`DELETE FROM coverage_trends WHERE id NOT IN (SELECT id FROM coverage_trends WHERE project = ${project} ORDER BY timestamp DESC LIMIT 50) AND project = ${project}`;
+				// Delete oldest entries beyond the 50-entry window of this
+				// series: one project in one scope (issue 807).
+				yield* sql`DELETE FROM coverage_trends WHERE id NOT IN (SELECT id FROM coverage_trends WHERE project = ${project} AND scope_key = ${scopeKey} ORDER BY timestamp DESC LIMIT 50) AND project = ${project} AND scope_key = ${scopeKey}`;
 			}).pipe(
 				Effect.annotateLogs("service", "DataStore"),
 				Effect.mapError(
@@ -1921,10 +1936,11 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				// the tail past keepRuns plus anything past the age cutoff into a
 				// connection-local temp table: the doomed set is read by the
 				// coverage move below and by the delete, and must be the same set
-				// both times. Each project's newest coverage run (the newest run
-				// with a coverage_trends row) is never doomed: coverage is an
-				// opt-in run (#805), so plain runs would otherwise push the one
-				// run the coverage readers answer from out of the window.
+				// both times. Each project's newest coverage run of each scope (the
+				// newest run with a coverage_trends row of that scope, issue 807)
+				// is never doomed: coverage is an opt-in run (#805), so plain runs
+				// would otherwise push the one run the coverage readers answer
+				// from out of the window.
 				yield* sql`CREATE TEMP TABLE IF NOT EXISTS prune_doomed_runs (id INTEGER PRIMARY KEY)`;
 				yield* sql`DELETE FROM prune_doomed_runs`;
 				yield* sql`
@@ -1938,9 +1954,11 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 						AND id NOT IN (
 							SELECT id FROM (
 								SELECT tr.id,
-									ROW_NUMBER() OVER (PARTITION BY tr.project ORDER BY tr.timestamp DESC, tr.id DESC) AS crn
+									ROW_NUMBER() OVER (
+										PARTITION BY tr.project, ct.scope_key ORDER BY tr.timestamp DESC, tr.id DESC
+									) AS crn
 								FROM test_runs tr
-								WHERE EXISTS (SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id)
+								JOIN coverage_trends ct ON ct.run_id = tr.id
 							)
 							WHERE crn = 1
 						)`;

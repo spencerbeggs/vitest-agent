@@ -61,19 +61,23 @@ The coverage verdict is `not-evaluated`, with a `reason`, when there is nothing 
 
 To get a coverage verdict, call `run_tests({ coverage: true })` with no filter. `test_coverage` returns the same judgment as `verdict` beside `coverage`, for the last run that collected coverage.
 
-## Native thresholds on subset runs: skipped, not failed
+## Coverage is recorded per scope
 
-Native `coverage.thresholds` are an opt-in hard gate, and many projects set none. Global thresholds are measured against the whole project, so a subset's coverage would always fall short of them. The reporter detects a partial run and turns off Vitest's `coverage.thresholds` check for it, so a passing subset run exits zero. A run is partial when a `files`, `project`, `tags` or `lastFailed` filter was supplied.
+Coverage numbers compare only between runs of the same scope. `run_tests` returns the scope as `scope.key` and says whether a later run can repeat it in `scope.repeatable`.
 
-The `ok` result's `scopedNote` field explains why (e.g. `"Coverage
-thresholds skipped: partial run (1 of 47 test files)"`). The structured signal is
-`report.coverage.scoped` (and the persisted `test_runs.scoped` column) —
-`true` on a scoped run, `false` on a full run. Baselines and trends do not
-ratchet on a scoped run either, since a subset's totals are not
-representative of the whole project.
+| The run | What is saved |
+| --- | --- |
+| No filter | Coverage of the whole workspace, under the key `all` |
+| A `project` or `tags` filter | Coverage of that slice, under its own key, with its own trend and baseline |
+| Narrowed by `files` or `lastFailed` | The tests. The coverage is returned on the result and not saved |
 
-Full (unfiltered) runs are unaffected: native thresholds still enforce, a
-drop below one still fails the run, and baselines still ratchet normally.
+Read a slice back by passing its key as `scope` to `test_trends`, `test_coverage` or `file_coverage`. Each of them answers for the whole workspace when `scope` is omitted. `test_trends` lists every scope that has a trend in `scopes`.
+
+`report.coverage.scoped` is `true` on a run that was not the whole workspace. Its coverage verdict against targets is `not-evaluated`.
+
+## Native thresholds apply to every coverage run
+
+Native `coverage.thresholds` are an opt-in hard gate, and many projects set none. Vitest measures them against the whole project on every coverage run. A filtered coverage run in a project that sets them fails that check. Collect coverage on an unfiltered run in such a project.
 
 ## Coverage is an opt-in run
 
@@ -81,7 +85,7 @@ A `run_tests` call collects coverage only when you pass `coverage: true`. The pr
 
 - A run without it records the tests and no coverage. It is faster to run and to save.
 - Pass `coverage: true` on an unfiltered run when you want coverage to read back with `test_coverage` or `file_coverage`. Those tools answer from the last run that collected coverage.
-- Coverage from a filtered run covers only the files that ran. Its coverage verdict is `not-evaluated`, and the `scopedNote` above appears on it.
+- Coverage from a filtered run covers only the files that ran. Its coverage verdict is `not-evaluated`.
 - In the shell, the same choice is `vitest run --coverage`. The convention is a `test` script without coverage, and `test:coverage` and `ci:coverage` scripts with it.
 
 ## Stray console output — `report.consoleLeaks`

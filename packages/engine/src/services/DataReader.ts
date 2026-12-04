@@ -54,6 +54,17 @@ export interface RunScopeSummary {
 	readonly lastResult: "passed" | "failed" | "interrupted";
 }
 /**
+ * One scope a project has a coverage trend in, as
+ * `DataReader.getCoverageScopes` lists it.
+ * @public
+ */
+export interface CoverageScopeSummary {
+	readonly key: string;
+	/** Trend entries recorded in this scope. */
+	readonly entries: number;
+	readonly lastRun: string;
+}
+/**
  * Options for `DataReader.getModuleCacheHistory`.
  * @public
  */
@@ -520,8 +531,25 @@ export class DataReader extends Context.Service<
 			project: string,
 			options?: HistoryQueryOptions,
 		) => Effect.Effect<HistoryRecord, DataStoreError>;
-		readonly getBaselines: (project: string) => Effect.Effect<Option.Option<CoverageBaselines>, DataStoreError>;
-		readonly getTrends: (project: string, limit?: number) => Effect.Effect<Option.Option<TrendRecord>, DataStoreError>;
+		/**
+		 * The ratcheted coverage baseline of one scope (issue 807). `scopeKey`
+		 * is the whole-workspace scope when omitted.
+		 */
+		readonly getBaselines: (
+			project: string,
+			scopeKey?: string,
+		) => Effect.Effect<Option.Option<CoverageBaselines>, DataStoreError>;
+		/**
+		 * The coverage trend of one project in one scope (issue 807).
+		 * `scopeKey` is the whole-workspace scope when omitted.
+		 */
+		readonly getTrends: (
+			project: string,
+			limit?: number,
+			scopeKey?: string,
+		) => Effect.Effect<Option.Option<TrendRecord>, DataStoreError>;
+		/** The scopes a project has a coverage trend in, newest first. */
+		readonly getCoverageScopes: (project: string) => Effect.Effect<ReadonlyArray<CoverageScopeSummary>, DataStoreError>;
 		readonly getFlaky: (
 			project: string,
 			options?: ClassificationQueryOptions,
@@ -531,7 +559,14 @@ export class DataReader extends Context.Service<
 			options?: ClassificationQueryOptions,
 		) => Effect.Effect<ReadonlyArray<PersistentFailure>, DataStoreError>;
 		readonly getFileCoverage: (runId: number) => Effect.Effect<ReadonlyArray<FileCoverageReport>, DataStoreError>;
-		readonly getCoverage: (project: string) => Effect.Effect<Option.Option<CoverageReport>, DataStoreError>;
+		/**
+		 * The coverage report of a project's newest coverage run in one scope
+		 * (issue 807). `scopeKey` is the whole-workspace scope when omitted.
+		 */
+		readonly getCoverage: (
+			project: string,
+			scopeKey?: string,
+		) => Effect.Effect<Option.Option<CoverageReport>, DataStoreError>;
 		readonly getTestsForFile: (filePath: string) => Effect.Effect<ReadonlyArray<string>, DataStoreError>;
 		readonly getErrors: (
 			project: string,

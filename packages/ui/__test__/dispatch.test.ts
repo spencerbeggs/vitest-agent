@@ -144,7 +144,7 @@ describe("dispatcher — scoped-coverage note (issue #160 gap 1)", () => {
 
 	it("dispatch() appends the scoped-coverage note when RenderState.coverage.scoped is true", () => {
 		const out = dispatch(scopedInputs("workspace", "all-pass"), opts);
-		expect(out).toContain("Coverage thresholds skipped: partial run (2 of 47 test files)");
+		expect(out).toContain("Coverage is from a filtered run (2 of 47 test files)");
 	});
 
 	it("dispatchInk() renders the same scoped-coverage note", async () => {
@@ -153,7 +153,7 @@ describe("dispatcher — scoped-coverage note (issue #160 gap 1)", () => {
 		if (element === null) return;
 		// 80 columns: the width Ink's renderToString laid out at.
 		const { frame: out } = await renderInk(element, 80);
-		expect(out).toContain("Coverage thresholds skipped: partial run (2 of 47 test files)");
+		expect(out).toContain("Coverage is from a filtered run (2 of 47 test files)");
 	});
 
 	it("a full (non-scoped) run's dispatch() output is unaffected — byte-identical", () => {
@@ -161,6 +161,6 @@ describe("dispatcher — scoped-coverage note (issue #160 gap 1)", () => {
 		const out1 = dispatch(inputs, opts);
 		const out2 = dispatch(inputs, opts);
 		expect(out1).toBe(out2);
-		expect(out1).not.toContain("Coverage thresholds skipped");
+		expect(out1).not.toContain("Coverage is from a filtered run");
 	});
 });

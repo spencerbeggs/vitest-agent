@@ -9,10 +9,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-11-05T23:25:05Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: c071756d1f1c190f
+    body: 5bac2aa33a03ad8e
 ---
 
 # Dispatcher Matrix
@@ -124,10 +124,11 @@ divergence risk `buildDispatchInputs` exists to prevent.
 the same two things: look up the matched cell in their own table
 (`dispatcherTable` or `inkDispatcherTable`), invoke it, then append the scoped-coverage note
 (`scopedCoverageNoteFor`) when `inputs.state.coverage.scoped === true`. That
-note — "Coverage thresholds skipped: partial run (N of M test files)" — is
+note — "Coverage is from a filtered run (N of M test files)" — is
 appended by the dispatcher itself, once, rather than by any individual cell,
-so every shape and outcome gets the same explanation for why a subset run's
-coverage thresholds are not meaningful (issue #160 gap 1). Calling
+so every shape and outcome says the same thing: the coverage numbers above
+it come from a subset of the project's test files (issue #160 gap 1,
+reworded in issue #807). Calling
 `dispatchInk` or an `inkDispatcherTable` cell needs no React context, but
 drawing the element does: its cells paint through the mounted theme, so it
 must render inside the kit's providers (a `CliUi` screen, or a `UiProvider`

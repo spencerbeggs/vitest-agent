@@ -922,21 +922,6 @@ export class AgentReporter {
 		| { readonly trigger: string | undefined; readonly rerunsEveryFile: boolean | undefined }
 		| undefined;
 	/**
-	 * Original values of coverage-threshold keys deleted from
-	 * `vitest.coverageProvider.options.thresholds` while neutralizing a
-	 * partial run (issue #160). In `run` mode Vitest re-initializes the
-	 * provider on every `vitest.start`, so the snapshot is moot — but in
-	 * watch mode the provider is created once and scoped reruns go through
-	 * `rerunFiles` without re-initializing it, so a deleted key would stay
-	 * gone for the rest of the watch session. `onTestRunStart` restores
-	 * these keys (only if still absent — a legitimately re-initialized
-	 * provider is left alone) and clears the map. Empty when the last run
-	 * was not partial.
-	 *
-	 * @internal
-	 */
-	private neutralizedThresholdSnapshot: Map<string, unknown> = new Map();
-	/**
 	 * Number of `onTestRunStart` calls on this reporter. Vitest narrows only
 	 * the first run to `--last-failed` / `--since-last-run`, so those
 	 * `cliOptions` signals apply only while this is at most 1 (also the case
@@ -1298,32 +1283,6 @@ export class AgentReporter {
 		this.pendingWatchRerun = undefined;
 		// Stray output is per run: what a watch-mode idle period wrote is not this run's.
 		this.strayCapture?.reset();
-		// Restore any coverage-threshold keys neutralized by a partial run
-		// (issue #160 / #237 watch-mode follow-up). Runs unconditionally,
-		// before the wantsRunEvents early return, and is a no-op when the
-		// snapshot is empty (the common case — last run was not partial, or
-		// this is the very first run).
-		if (this.neutralizedThresholdSnapshot.size > 0) {
-			try {
-				const provider = (
-					this._vitest as {
-						coverageProvider?: { options?: { thresholds?: Record<string, unknown> } };
-					} | null
-				)?.coverageProvider;
-				const thresholds = provider?.options?.thresholds;
-				if (thresholds !== undefined && typeof thresholds === "object") {
-					for (const [key, value] of this.neutralizedThresholdSnapshot) {
-						// Only re-add if still absent — a legitimately
-						// re-initialized provider (e.g. `run` mode) already has
-						// its own fresh values and must be left alone.
-						if (!(key in thresholds)) thresholds[key] = value;
-					}
-				}
-			} catch {
-				// Best-effort — threshold restoration must never crash the run.
-			}
-			this.neutralizedThresholdSnapshot = new Map();
-		}
 		if (!this.wantsRunEvents()) return;
 		this.currentRunId = SecureRandom.uuidV4Unsafe();
 		this.moduleStartedAt.clear();
@@ -2031,13 +1990,12 @@ export class AgentReporter {
 		const runEvents = this.runEvents;
 		const preBuiltReporters = this.reporters;
 
-		// Issue #160: Vitest enforces `coverage.thresholds` against the
-		// whole-project denominator regardless of how many test files
-		// actually ran — its coverage provider's `allTestsRun` flag only
-		// gates `autoUpdate`, not `checkThresholds`. Detect a scoped/partial
-		// run here so coverage routes through `processScoped`, our own
-		// `ThresholdViolation` events are suppressed, and Vitest's native
-		// threshold check is neutralized before it runs (see below).
+		// The signals the run's scope is resolved from. A run that is not the
+		// whole workspace routes coverage through `processScoped`, so only the
+		// files it exercised are listed as gaps. Vitest's own
+		// `coverage.thresholds` check is left alone (issue #807): coverage is
+		// an opt-in run, and a project that sets the native gate has asked
+		// Vitest to judge every coverage run it starts.
 		const vitestForPartialCheck = stashedVitest as {
 			filenamePattern?: ReadonlyArray<string>;
 			globTestSpecifications?: () => Promise<ReadonlyArray<unknown>>;
@@ -2085,6 +2043,11 @@ export class AgentReporter {
 		});
 		publishRunScope(stashedVitest, runScope);
 		const isPartial = !isWholeRun(runScope);
+		// Coverage is saved only for a scope a later run can repeat by name
+		// (issue #807): the whole workspace, or a project or tag slice. A run
+		// a file filter narrowed prints its numbers and writes none of them.
+		const recordsCoverage = runScope.repeatable;
+		const coverageScopeKey = runScope.key;
 		// How many test files the project set holds, for the "N of M" in the
 		// scoped-coverage note. A display count only, read after the scope is
 		// known; a failed or absent glob leaves the note without its total.
@@ -2099,7 +2062,7 @@ export class AgentReporter {
 		}
 		// Convention-derived source files exercised by the executed test
 		// modules — mirrors the test->source mapping already used for
-		// `writeSourceMap` below. Used to scope threshold-worthy files on a
+		// `writeSourceMap` below. Used to scope the listed coverage gaps on a
 		// partial run (issue #160). Built from the ABSOLUTE `moduleId`, not
 		// `relativeModuleId`: coverage providers key the map by absolute
 		// path, and `relativeModuleId` is relative to the owning PROJECT's
@@ -2111,51 +2074,6 @@ export class AgentReporter {
 				)
 			: undefined;
 
-		if (isPartial) {
-			// Neutralize Vitest's native coverage-provider thresholds so its
-			// own `checkThresholds` (called unconditionally from
-			// `reportCoverage`, which runs AFTER every reporter's
-			// `onTestRunEnd` — see `Vitest.runFiles`) cannot fail this run
-			// against the whole-project denominator. This mutates the SAME
-			// options object the provider reads from at report time. In `run`
-			// mode each `vitest.start` re-initializes the provider, so
-			// nothing would need restoring there — but in watch mode the
-			// provider is created once and scoped reruns go through
-			// `rerunFiles` without re-initializing it, so a deleted key would
-			// otherwise stay gone for the rest of the watch session. To
-			// cover that case, every deleted key's original value is
-			// snapshotted into `neutralizedThresholdSnapshot` and restored by
-			// the next `onTestRunStart`. There is no supported public API for
-			// any of this — `resolveOptions()` only returns the object, it
-			// does not accept an override — so this reaches into the
-			// provider's internal `options.thresholds` directly, guarded end
-			// to end: a missing provider, options, or thresholds shape is a
-			// no-op, never a throw.
-			this.neutralizedThresholdSnapshot = new Map();
-			try {
-				const provider = (
-					stashedVitest as {
-						coverageProvider?: { options?: { thresholds?: Record<string, unknown> } };
-					} | null
-				)?.coverageProvider;
-				const thresholds = provider?.options?.thresholds;
-				if (thresholds !== undefined && typeof thresholds === "object") {
-					for (const key of Object.keys(thresholds)) {
-						// Keep `perFile` / `autoUpdate` (shape-only, not a
-						// threshold value) and Vitest's internal `100` key;
-						// clear every metric key (`lines`, `functions`,
-						// `branches`, `statements`) and every glob-pattern
-						// entry, both of which `checkThresholds` reads
-						// directly off this same object.
-						if (key === "perFile" || key === "autoUpdate" || key === "100") continue;
-						this.neutralizedThresholdSnapshot.set(key, thresholds[key]);
-						delete thresholds[key];
-					}
-				}
-			} catch {
-				// Best-effort — threshold neutralization must never crash the run.
-			}
-		}
 		// Bound emit closure so the Effect.gen program below (a plain
 		// generator function with no `this`) can publish coverage events
 		// once the CoverageAnalyzer result is in hand.
@@ -2336,10 +2254,8 @@ export class AgentReporter {
 				// payloads can be populated, and it is ready here. A live
 				// subscriber gets a coverage frame; without this the events are
 				// defined and reduced but never published. `ThresholdViolation`
-				// is never emitted for a scoped run (issue #160) — the
-				// whole-project denominator is meaningless against a subset of
-				// files, and Vitest's own native threshold check is neutralized
-				// above for the same reason.
+				// is emitted for every run, filtered ones included: Vitest
+				// applies its native check to them too (issue #807).
 				if (wantsRunEvents && coverageReport !== undefined) {
 					const globalThresholds = coverageReport.thresholds.global;
 					const eventTargets = coverageTargetsOf(coverageReport);
@@ -2361,13 +2277,11 @@ export class AgentReporter {
 							? { targets: eventTargets, filesBelowTarget: coverageReport.belowTarget?.length ?? 0 }
 							: {}),
 					});
-					if (!coverageReport.scoped) {
-						for (const metric of ["lines", "branches", "functions", "statements"] as const) {
-							const expected = globalThresholds[metric];
-							const actual = coverageReport.totals[metric];
-							if (expected !== undefined && actual < expected) {
-								emitEvent({ _tag: "ThresholdViolation", metric, expected, actual });
-							}
+					for (const metric of ["lines", "branches", "functions", "statements"] as const) {
+						const expected = globalThresholds[metric];
+						const actual = coverageReport.totals[metric];
+						if (expected !== undefined && actual < expected) {
+							emitEvent({ _tag: "ThresholdViolation", metric, expected, actual });
 						}
 					}
 				}
@@ -2648,7 +2562,7 @@ export class AgentReporter {
 
 			// Read existing baselines from DB
 			const baselinesOpt = yield* reader
-				.getBaselines("__global__")
+				.getBaselines("__global__", coverageScopeKey)
 				.pipe(Effect.catch(() => Effect.succeed(Option.none<CoverageBaselines>())));
 			const baselines = Option.getOrUndefined(baselinesOpt);
 
@@ -3140,7 +3054,7 @@ export class AgentReporter {
 						// them (`DataReader.getCoverage` / `getLatestRun`). The trend
 						// row below stays per project so every project keeps its own
 						// series.
-						if (coverageReport && !fileCoverageWritten) {
+						if (coverageReport && recordsCoverage && !fileCoverageWritten) {
 							fileCoverageWritten = true;
 							const tierByFile = new Map<string, "below_threshold" | "below_target">();
 							const sourceByFile = new Map<string, (typeof coverageReport.lowCoverage)[number]>();
@@ -3168,13 +3082,14 @@ export class AgentReporter {
 										tier,
 									});
 								}
-								yield* store.writeCoverage(runId, coverageInputs);
+								yield* store.writeCoverage(runId, coverageInputs, coverageScopeKey);
 							}
 						}
 
-						// Record coverage trend (full runs only)
-						if (coverageReport && !coverageReport.scoped) {
-							const existingTrends = yield* reader.getTrends(project).pipe(
+						// Record the coverage trend in the run's own series: this
+						// project in this scope (issue #807).
+						if (coverageReport && recordsCoverage) {
+							const existingTrends = yield* reader.getTrends(project, undefined, coverageScopeKey).pipe(
 								Effect.map((opt) => Option.getOrUndefined(opt)),
 								Effect.catch(() => Effect.succeed(undefined)),
 							);
@@ -3182,27 +3097,26 @@ export class AgentReporter {
 							// Write the latest trend entry
 							const latestEntry = updatedTrends.entries[updatedTrends.entries.length - 1];
 							if (latestEntry) {
-								yield* store.writeTrends(project, runId, latestEntry);
+								yield* store.writeTrends(project, runId, latestEntry, coverageScopeKey);
 							}
 						}
 					}
 
 					// Write updated baselines if autoUpdate is enabled and coverage was processed
-					if (opts.autoUpdate && coverageReport) {
+					if (opts.autoUpdate && coverageReport && recordsCoverage) {
 						const newBaselines = computeUpdatedBaselines(baselines, coverageReport.totals, opts.coverageTargets);
-						yield* store.writeBaselines(newBaselines);
+						yield* store.writeBaselines(newBaselines, coverageScopeKey);
 					}
 
 					// Persist the resolved (enforced) thresholds and aspirational
 					// targets distinctly from the ratcheted baseline, independent of
 					// `autoUpdate` -- an agent asking "what bar am I held to" must
 					// never be answered with the baseline (issue #237). A run with
-					// neither configured writes nothing. Gated on `!scoped` like the
-					// baseline/trend writes above (issue #160) — a partial run's
-					// coverage totals reflect the whole project, not just what ran,
-					// so writing them as "the enforced bar" would misrepresent a
-					// value nothing in this run actually re-validated.
-					if (coverageReport && !coverageReport.scoped) {
+					// neither configured writes nothing. Both restate the project's
+					// config, which is the same in every scope, so they are stored
+					// once. Written only by a run that records its coverage, like
+					// the baseline and trend writes above.
+					if (coverageReport && recordsCoverage) {
 						if (opts.coverageThresholds !== undefined) {
 							yield* store.writeThresholds(opts.coverageThresholds);
 						}
@@ -3240,11 +3154,13 @@ export class AgentReporter {
 						firstMetric?: { name: string; from: number; to: number; target?: number };
 				  }
 				| undefined;
-			if (coverageReport && !coverageReport.scoped) {
+			if (coverageReport && recordsCoverage) {
 				const firstProjectKey = Array.from(projectGroups.keys())[0];
 				if (firstProjectKey) {
 					const tp = firstProjectKey === "default" ? "default" : firstProjectKey;
-					const trendsOpt = yield* reader.getTrends(tp).pipe(Effect.catch(() => Effect.succeed(Option.none())));
+					const trendsOpt = yield* reader
+						.getTrends(tp, undefined, coverageScopeKey)
+						.pipe(Effect.catch(() => Effect.succeed(Option.none())));
 					if (Option.isSome(trendsOpt)) {
 						const entries = trendsOpt.value.entries;
 						if (entries.length >= 2) {

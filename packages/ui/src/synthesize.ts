@@ -355,18 +355,15 @@ const coverageReportToBlock = (report: AgentReport): SynthesizedCoverage | undef
 	if (cov === undefined) return undefined;
 
 	const violations: Array<{ metric: CoverageMetric; expected: number; actual: number }> = [];
-	// Issue #160: a scoped run's totals reflect the whole project, not just
-	// what ran, so recomputing violations from thresholds vs totals here
-	// would misrepresent a value nothing in this run actually re-validated
-	// — matches the live reporter's own suppression of `ThresholdViolation`.
-	if (!cov.scoped) {
-		const metricKeys: Array<CoverageMetric> = ["lines", "branches", "functions", "statements"];
-		for (const metric of metricKeys) {
-			const expected = cov.thresholds.global[metric];
-			const actual = cov.totals[metric];
-			if (expected !== undefined && actual < expected) {
-				violations.push({ metric, expected, actual });
-			}
+	// Computed for a filtered run too (issue #807): Vitest applies its
+	// native threshold check to every coverage run, and the live reporter
+	// emits `ThresholdViolation` for the same runs.
+	const metricKeys: Array<CoverageMetric> = ["lines", "branches", "functions", "statements"];
+	for (const metric of metricKeys) {
+		const expected = cov.thresholds.global[metric];
+		const actual = cov.totals[metric];
+		if (expected !== undefined && actual < expected) {
+			violations.push({ metric, expected, actual });
 		}
 	}
 

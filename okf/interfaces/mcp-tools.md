@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: 6b03dafa784d86b0
+    body: 15b24714ee22758e
 ---
 
 # MCP tool and prompt surface
@@ -225,9 +225,9 @@ The 30 tools group by shape, not by table:
   `not-evaluated` unless the call passed `coverage: true` unfiltered and the
   project sets `coverageTargets` ([Decision
   91](../decisions/91-coverage-target-verdict.md)).
-  An `ok` result carries `scopedNote` (nullable) beside the report on a
-  partial run, so a client never reads scoped coverage as whole-project
-  coverage. Its `report` (an `AgentReport`) carries two optional
+  An `ok` result no longer carries `scopedNote` (removed in issue #807):
+  a filtered run's coverage verdict is `not-evaluated` with reason
+  `scoped`. Its `report` (an `AgentReport`) carries two optional
   output-hygiene signals side by side: `consoleLeaks`, the `console.*`
   calls Vitest captured, and `strayOutput`, what the run's test processes
   wrote straight to stdout or stderr past that capture (`total`, `stdout`,
@@ -426,8 +426,20 @@ carry it:
   and `recovered`. The result echoes it as `scope` (`null` for every
   scope).
 
-`test_trends` takes no scope. Trend rows are written only by whole-suite
-runs; coverage per scope is issue #807.
+Coverage is recorded per scope too (issue #807, [Decision
+93](../decisions/93-coverage-per-scope.md)), and only for a repeatable
+scope. Three coverage tools take an optional `scope` key, default `all`
+(the whole workspace):
+
+- `test_coverage`: the coverage of the project's newest run that recorded
+  that scope. A scope other than `all` reports `scoped: true` and is not
+  judged against `coverageTargets`.
+- `file_coverage`: per-file coverage from the same run.
+- `test_trends`: the trend of one project in one scope. Both result
+  shapes (`dataAvailable: true` and `false`) add `scope`, the key the
+  answer is for, and `scopes[]`, every scope the project has a trend in,
+  newest first, each with `key`, `entries` and `lastRun`. Pass a `key`
+  back as `scope` to read that series.
 
 ## Related
 

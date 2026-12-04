@@ -384,7 +384,9 @@ function processCoverageInternal(
 		}
 	}
 
-	const globShortfalls = scoped ? [] : computeGlobShortfalls(mapSummaries, options.thresholds);
+	// Computed on a filtered run too: Vitest applies its native glob check
+	// to every coverage run (issue #807).
+	const globShortfalls = computeGlobShortfalls(mapSummaries, options.thresholds);
 
 	// Sort worst-first by lines percentage ascending
 	lowCoverage.sort((a, b) => a.summary.lines - b.summary.lines);

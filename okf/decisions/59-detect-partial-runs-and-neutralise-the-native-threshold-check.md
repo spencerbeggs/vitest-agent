@@ -2,11 +2,11 @@
 type: Decision
 status: stable
 title: Detect Partial Runs and Neutralise the Native Threshold Check
-description: Why Vitest's native coverage-threshold check is neutralised and restored around a run that is not the whole suite. Decision 92 replaced the partial-run detection first described here.
+description: Why Vitest's native coverage-threshold check is neutralised and restored around a run that is not the whole suite. Decision 92 replaced the partial-run detection first described here, and Decision 93 removed the neutralisation.
 tags: [architecture, testing]
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T03:01:42Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -18,7 +18,7 @@ verified:
     at: 2026-12-04T00:49:58Z
 x-okfit-integrity:
   generated:
-    body: 4fb3162ce8186c91
+    body: 7965cf8f1fedb50f
   verified:
     by: human:spencer
     at: 2026-12-04T00:49:58Z
@@ -31,7 +31,16 @@ x-okfit-integrity:
 > The detection mechanism first described here (`isPartialRun`, `hasCliScopeFilter`, and the
 > spec-count comparison) is removed. A run now records an explicit scope, and a run is partial
 > when it is not whole: `!isWholeRun(scope)`. The `testNamePattern` rule, the `cliOptions`
-> boundary, and the threshold neutralisation and restore below still stand.
+> boundary still stand.
+>
+> **The neutralisation half is superseded** by [Decision 93 — Coverage
+> is recorded per run scope](./93-coverage-per-scope.md). The reporter no
+> longer deletes or restores `coverageProvider.options.thresholds` keys,
+> emits `ThresholdViolation` on filtered runs too, and saves a run's
+> coverage under its scope key when the scope is repeatable. The
+> partial-run note now reads "Coverage is from a filtered run". The
+> sections below on neutralisation, the snapshot, and the skipped writes
+> describe the removed mechanism.
 
 ## Context
 

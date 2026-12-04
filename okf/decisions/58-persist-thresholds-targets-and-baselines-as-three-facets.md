@@ -6,7 +6,7 @@ description: coverage_baselines gains a kind discriminator so the enforced thres
 tags: [testing, architecture]
 generated:
   by: okfit/claude-code
-  at: 2026-09-29T20:39:41Z
+  at: 2026-12-04T03:01:42Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -14,7 +14,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: e8381d28ec37578d
+    body: 1e97cbf0f9ab53d2
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -60,8 +60,9 @@ cumulative baseline, a threshold/target write is authoritative for the
 (`DataStoreLive.ts`), so a metric or pattern dropped from config
 can't linger as a stale enforced row and a crash mid-write can't leave
 the kind partially populated. The reporter writes the resolved
-thresholds and targets at the end of every full run whenever each is
-configured, independent of the baseline `autoUpdate` gate — the question
+thresholds and targets at the end of every run that records its
+coverage (a repeatable scope, [Decision
+93](./93-coverage-per-scope.md)) whenever each is configured, independent of the baseline `autoUpdate` gate — the question
 "what bar am I held to" must be answerable whether or not the ratchet is
 on.
 

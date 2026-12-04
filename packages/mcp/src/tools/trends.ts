@@ -7,15 +7,30 @@
 
 import { ToolOutputSchema } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
-import { TrendRecord } from "@vitest-agent/sdk";
+import { TrendRecord, WHOLE_SCOPE_KEY } from "@vitest-agent/sdk";
 import { Effect, Option, Schema } from "effect";
 import { Tool } from "effect/ai";
+
+const CoverageScopeRow = Schema.Struct({
+	key: Schema.String,
+	entries: Schema.Finite.annotate({ description: "Trend entries recorded in this scope." }),
+	lastRun: Schema.String,
+}).annotate({ identifier: "TestTrendsScopeRow" });
+
+const scopeFields = {
+	scope: Schema.String.annotate({ description: "The scope key this answer is for; `all` is the whole workspace." }),
+	scopes: Schema.Array(CoverageScopeRow).annotate({
+		description:
+			"Every scope the project has a coverage trend in, newest first. Pass a `key` back as `scope` to read that series.",
+	}),
+};
 
 const TrendsAvailable = Schema.Struct({
 	dataAvailable: Schema.Literal(true).annotate({
 		description: "Discriminant — `true` when at least one trend entry exists for the project.",
 	}),
 	project: Schema.String,
+	...scopeFields,
 	trends: TrendRecord.annotate({
 		description: "Trend entries oldest-first; the latest entry drives `direction` and the headline metrics.",
 	}),
@@ -23,9 +38,10 @@ const TrendsAvailable = Schema.Struct({
 
 const TrendsAbsent = Schema.Struct({
 	dataAvailable: Schema.Literal(false).annotate({
-		description: "Discriminant — `false` when fewer than two runs have been recorded for the project.",
+		description: "Discriminant — `false` when the project has no trend entry in this scope.",
 	}),
 	project: Schema.String,
+	...scopeFields,
 }).annotate({ identifier: "TestTrendsAbsent" });
 
 /**
@@ -36,7 +52,8 @@ const TrendsAbsent = Schema.Struct({
 export const TestTrendsResult = ToolOutputSchema.objectRooted(Schema.Union([TrendsAvailable, TrendsAbsent])).annotate({
 	identifier: "TestTrendsResult",
 	title: "test_trends result",
-	description: "Coverage trend record per project. Discriminate on `dataAvailable` to handle the cold-start case.",
+	description:
+		"Coverage trend record of one project in one scope. Discriminate on `dataAvailable` to handle the cold-start case.",
 });
 /**
  * The decoded {@link TestTrendsResult}.
@@ -53,6 +70,10 @@ export type TestTrendsResultType = Schema.Schema.Type<typeof TestTrendsResult>;
 export const TestTrendsInput = Schema.Struct({
 	project: Schema.String.annotate({ description: "Project name (required)" }),
 	limit: Schema.optionalKey(Schema.Finite).annotate({ description: "Max number of trend entries to return" }),
+	scope: Schema.optionalKey(Schema.String).annotate({
+		description:
+			"A scope key, as `test_history` lists them in `scopes[].key` and `run_tests` returns in `scope.key`: `all`, or `projects=<a>,<b>;tags=<expr>`. Default `all`, the whole workspace. Coverage of a project or tag slice is its own series.",
+	}),
 });
 /**
  * The decoded {@link TestTrendsInput}.
@@ -69,13 +90,17 @@ export type TestTrendsInputType = Schema.Schema.Type<typeof TestTrendsInput>;
 export const handleTestTrends = (input: TestTrendsInputType): Effect.Effect<TestTrendsResultType, never, DataReader> =>
 	Effect.gen(function* () {
 		const reader = yield* DataReader;
-		const trendsOpt = yield* reader.getTrends(input.project, input.limit);
+		const scope = input.scope ?? WHOLE_SCOPE_KEY;
+		const trendsOpt = yield* reader.getTrends(input.project, input.limit, scope);
+		const scopes = yield* reader.getCoverageScopes(input.project);
 		if (Option.isNone(trendsOpt) || trendsOpt.value.entries.length === 0) {
-			return { dataAvailable: false as const, project: input.project };
+			return { dataAvailable: false as const, project: input.project, scope, scopes };
 		}
 		return {
 			dataAvailable: true as const,
 			project: input.project,
+			scope,
+			scopes,
 			trends: trendsOpt.value,
 		};
 	}).pipe(Effect.orDie);
@@ -87,7 +112,7 @@ export const handleTestTrends = (input: TestTrendsInputType): Effect.Effect<Test
  */
 export const testTrendsTool = Tool.make("test_trends", {
 	description:
-		"Use when you want to see whether a project's coverage is trending up or down over time. Returns a typed JSON object in structuredContent ({ dataAvailable, project, trends? }).",
+		"Use when you want to see whether a project's coverage is trending up or down over time. A trend is one project in one scope: the whole workspace by default, or the project or tag slice whose key you pass as `scope`. Returns a typed JSON object in structuredContent ({ dataAvailable, project, scope, scopes, trends? }).",
 	parameters: TestTrendsInput,
 	success: TestTrendsResult,
 	dependencies: [DataReader],

@@ -569,9 +569,14 @@ export class DataStore extends Context.Service<
 			runId: number,
 			artifacts: ReadonlyArray<TestArtifactInput>,
 		) => Effect.Effect<void, DataStoreError>;
+		/**
+		 * Persist a run's per-file coverage rows. `scopeKey` is the key of the
+		 * run's scope (sdk `RunScope`), the whole-workspace scope when omitted.
+		 */
 		readonly writeCoverage: (
 			runId: number,
 			coverage: ReadonlyArray<FileCoverageInput>,
+			scopeKey?: string,
 		) => Effect.Effect<void, DataStoreError>;
 		readonly writeHistory: (
 			project: string,
@@ -585,7 +590,11 @@ export class DataStore extends Context.Service<
 			retryCount: number,
 			errorMessage: string | null,
 		) => Effect.Effect<void, DataStoreError>;
-		readonly writeBaselines: (baselines: CoverageBaselines) => Effect.Effect<void, DataStoreError>;
+		/**
+		 * Persist the ratcheted coverage baseline of one scope (issue 807).
+		 * `scopeKey` is the whole-workspace scope when omitted.
+		 */
+		readonly writeBaselines: (baselines: CoverageBaselines, scopeKey?: string) => Effect.Effect<void, DataStoreError>;
 		/**
 		 * Persist the resolved (enforced) Vitest `coverage.thresholds` for the
 		 * current run, distinct from the ratcheted `coverage_baselines` rows.
@@ -598,7 +607,16 @@ export class DataStore extends Context.Service<
 		 * under `kind='target'`. See issue #237.
 		 */
 		readonly writeTargets: (targets: ResolvedThresholds) => Effect.Effect<void, DataStoreError>;
-		readonly writeTrends: (project: string, runId: number, entry: TrendEntry) => Effect.Effect<void, DataStoreError>;
+		/**
+		 * Append a trend entry to one series: one project in one scope (issue
+		 * 807). `scopeKey` is the whole-workspace scope when omitted.
+		 */
+		readonly writeTrends: (
+			project: string,
+			runId: number,
+			entry: TrendEntry,
+			scopeKey?: string,
+		) => Effect.Effect<void, DataStoreError>;
 		readonly writeSourceMap: (
 			sourceFilePath: string,
 			testModuleId: number,
