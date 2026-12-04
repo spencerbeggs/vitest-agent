@@ -2,7 +2,7 @@
 type: Decision
 title: Coverage targets are a signal, with a separate verdict
 description: "coverageTargets alone is the recommended setup. A missed target is its own coverage verdict beside the test result and never fails a run. Vitest's native coverage.thresholds is an opt-in hard gate, and the coverage-level presets are removed in favour of plain numbers."
-status: draft
+status: stable
 tags: [architecture, testing, dx]
 x-okfit-supersedes: ./38-coverage-policy-presets-configvalidation-full-and-ui-only-modes.md
 sources:
@@ -27,6 +27,13 @@ generated:
 x-okfit-integrity:
   generated:
     body: 43ba6440e1bb023c
+  verified:
+    by: human:spencer
+    at: 2026-12-04T00:16:48Z
+    content: 89bcaa35e9709988
+verified:
+  - by: human:spencer
+    at: 2026-12-04T00:16:48Z
 ---
 
 # Coverage targets are a signal, with a separate verdict

@@ -21,6 +21,13 @@ generated:
 x-okfit-integrity:
   generated:
     body: ca16787338f1d261
+  verified:
+    by: human:spencer
+    at: 2026-12-04T00:16:51Z
+    content: 6bb90ff614eabf34
+verified:
+  - by: human:spencer
+    at: 2026-12-04T00:16:51Z
 ---
 
 # Coverage targets — plain-number targets, exclusions, and remap ordering

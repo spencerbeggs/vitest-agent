@@ -16,13 +16,15 @@ verified:
     at: 2026-11-21T18:38:02Z
   - by: human:spencer
     at: 2026-11-25T18:58:41Z
+  - by: human:spencer
+    at: 2026-12-04T00:16:50Z
 x-okfit-integrity:
   generated:
     body: c0e6e2c8897ee5b6
   verified:
     by: human:spencer
-    at: 2026-11-25T18:58:41Z
-    content: 15fc2437ab9e758d
+    at: 2026-12-04T00:16:50Z
+    content: d9a9e5ce113bd2dd
 ---
 
 # Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
