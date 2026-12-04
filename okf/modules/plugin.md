@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 5c8ca58ce7f9a41d
+    body: cc79b91a44163383
 ---
 
 # @vitest-agent/plugin
@@ -446,7 +446,8 @@ persistence failure can never swallow the run's output:
    A partial run
    routes coverage through `CoverageAnalyzer.processScoped`. Coverage is
    saved only when the run's scope is repeatable, under its scope key: the
-   per-file rows, the trend, the updated baseline (when `autoUpdate`), and
+   per-file rows, the trend, the updated baseline (when `autoUpdate`,
+   which the plugin always resolves to `true`), and
    the resolved `coverage.thresholds` and `coverageTargets` (independent
    of `autoUpdate`). A run a file filter or other narrower filter
    narrowed renders its coverage and writes none ([Decision
@@ -655,7 +656,10 @@ the Vitest config ([Decision 91](../decisions/91-coverage-target-verdict.md)).
 `AgentPlugin.COVERAGE_AUTOUPDATE` is a frozen record of three tolerance
 functions (`standard` floors, `strict` ceils, `lenient` floors and subtracts
 2 clamped to 0) for Vitest's native `coverage.thresholds.autoUpdate`. The
-plugin does not configure or override `autoUpdate` itself.
+plugin does not configure or override `autoUpdate` itself. It is kept for
+a project that opts in to that native ratchet; the default setup rewrites
+no config file, because the plugin's own ratchet is the baseline in the
+database ([Decision 94](../decisions/94-coverage-ratchet-and-check.md)).
 
 ## AgentPlugin.runScript and its advisory lock
 
@@ -855,7 +859,18 @@ columns. **Saving:** coverage is saved only when `runScope.repeatable` is
 true, under `runScope.key`: `writeCoverage`, `writeTrends` and
 `writeBaselines` each take the key, and `getTrends` / `getBaselines` read
 the same scope's series. A tag or project slice therefore has its own
-trend and ratchet. A run narrowed by a file filter, a test-name pattern,
+trend and ratchet.
+
+**The baseline is the scope's high-water mark.** `computeUpdatedBaselines`
+(module-private in `reporter.ts`) keeps, per metric, the higher of the
+recorded baseline and the run's total. It is not capped at
+`coverageTargets` (issue 808, [Decision
+94](../decisions/94-coverage-ratchet-and-check.md)): a drop from 95% to
+75% is a regression even when the target is 70%, and the targets are
+judged apart from the baseline. The reporter only advances the baseline.
+Judging a run against it is `coverageRegression` in the sdk, called by
+`vitest-agent coverage check` and the MCP `test_coverage` tool, and only
+`vitest-agent coverage rebaseline` lowers it. A run narrowed by a file filter, a test-name pattern,
 `changed`, `related`, `shard`, `lastFailed`, `sinceLastRun` or a watch
 rerun of some files analyses and renders coverage and writes none of it.
 
@@ -1045,7 +1060,11 @@ Users need both hard enforcement (fail the build) and aspirational goals
 minimums), targets (aspirational goals), and baselines (auto-ratcheting
 high-water marks in `coverage_baselines`). A single threshold serves one
 purpose; the three-level model lets one project carry "must not regress"
-and "still climbing" simultaneously.
+and "still climbing" simultaneously. Since 7.0 the "must not regress" half
+is the baseline, uncapped and checked by `vitest-agent coverage check`,
+and the native threshold is an opt-in hard gate ([Decision
+91](../decisions/91-coverage-target-verdict.md), [Decision
+94](../decisions/94-coverage-ratchet-and-check.md)).
 
 ### One Aggregating Reporter per Run
 

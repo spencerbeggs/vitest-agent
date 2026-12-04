@@ -219,30 +219,21 @@ function resolveRetentionPolicyCached(projectDir: string): Promise<Option.Option
 }
 
 /**
- * Compute updated baselines using ratchet logic: take the max of actual vs previous,
- * capped by targets if set.
+ * Compute updated baselines using ratchet logic: each metric keeps the
+ * higher of its recorded value and the run's total. The baseline is the
+ * scope's high-water mark and is not capped at `coverageTargets` (issue
+ * 808): a drop from 95% to 75% is a regression even when the target is 70%,
+ * and the targets are judged apart from it.
  *
  * @internal
  */
 function computeUpdatedBaselines(
 	existing: CoverageBaselines | undefined,
 	actual: { statements: number; branches: number; functions: number; lines: number },
-	targets: ResolvedThresholds | undefined,
 ): CoverageBaselines {
 	const prev = existing?.global ?? {};
-	const cap = targets?.global ?? {};
-
-	const ratchet = (metric: "statements" | "branches" | "functions" | "lines"): number => {
-		const actualVal = actual[metric];
-		const prevVal = prev[metric] ?? 0;
-		const targetVal = cap[metric];
-
-		const newVal = Math.max(actualVal, prevVal);
-		if (targetVal !== undefined && newVal > targetVal) {
-			return targetVal;
-		}
-		return newVal;
-	};
+	const ratchet = (metric: "statements" | "branches" | "functions" | "lines"): number =>
+		Math.max(actual[metric], prev[metric] ?? 0);
 
 	return {
 		updatedAt: new Date().toISOString(),
@@ -3104,7 +3095,7 @@ export class AgentReporter {
 
 					// Write updated baselines if autoUpdate is enabled and coverage was processed
 					if (opts.autoUpdate && coverageReport && recordsCoverage) {
-						const newBaselines = computeUpdatedBaselines(baselines, coverageReport.totals, opts.coverageTargets);
+						const newBaselines = computeUpdatedBaselines(baselines, coverageReport.totals);
 						yield* store.writeBaselines(newBaselines, coverageScopeKey);
 					}
 

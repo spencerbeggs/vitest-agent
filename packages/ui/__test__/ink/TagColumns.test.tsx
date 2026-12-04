@@ -7,8 +7,14 @@ describe("tagUnion", () => {
 		expect(tagUnion([{ unit: 5, int: 1 }, { e2e: 2 }])).toEqual(["e2e", "int", "unit"]);
 	});
 
-	it("collapses a single-tag union to empty (no signal)", () => {
-		expect(tagUnion([{ unit: 5 }, { unit: 2 }])).toEqual([]);
+	it("collapses a lone tag that every test carries (no signal)", () => {
+		expect(tagUnion([{ unit: 5 }, { unit: 2 }], 7)).toEqual([]);
+	});
+
+	it("keeps a lone tag that only some of the tests carry (issue 816)", () => {
+		expect(tagUnion([{ e2e: 4 }, undefined], 20)).toEqual(["e2e"]);
+		// Without a total nothing shows that every test carries the tag.
+		expect(tagUnion([{ e2e: 4 }])).toEqual(["e2e"]);
 	});
 
 	it("returns empty for undefined or empty rows", () => {

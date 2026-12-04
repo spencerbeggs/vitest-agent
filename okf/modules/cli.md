@@ -1,7 +1,7 @@
 ---
 type: Module
 title: "@vitest-agent/cli"
-description: A utility-only bin for LLM agents and humans — database management plus the hook-driven recording subcommands that populate SQLite with session/turn, TDD evidence, and workspace-history rows.
+description: A utility-only bin for LLM agents, humans and CI — database management, a coverage gate that judges recorded coverage against its baseline and targets, plus the hook-driven recording subcommands that populate SQLite with session/turn, TDD evidence, and workspace-history rows.
 x-okfit-kind: package
 x-okfit-layer: L4
 resource: ../../packages/cli
@@ -36,28 +36,33 @@ sources:
     resource: ../../packages/cli/src/lib/render-failure.ts
   - id: project-data-ts
     resource: ../../packages/cli/src/layers/project-data.ts
+  - id: coverage-ts
+    resource: ../../packages/cli/src/commands/coverage.ts
+  - id: format-coverage-check
+    resource: ../../packages/cli/src/lib/format-coverage-check.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 565e48c105153cd9
+    body: b24af35677bbd50b
 ---
 
 # @vitest-agent/cli
 
 ## Purpose
 
-`@vitest-agent/cli` is a utility-only bin (`vitest-agent`) for LLM agents and
-humans: database management plus the hook-driven recording subcommands that
+`@vitest-agent/cli` is a utility-only bin (`vitest-agent`) for LLM agents,
+humans and CI: database management, the `coverage` gate, plus the
+hook-driven recording subcommands that
 populate the SQLite database with session/turn, TDD evidence, and
 workspace-history rows. It does not run tests and does not call AI
 providers, and it carries no read/reporting surface of its own — the
 test-landscape queries (status, overview, coverage, history, trends) that a
 1.x-shaped CLI would have answered now live behind the MCP server's tools
 (see [the MCP module](mcp.md)). What remains is a small human-facing utility
-surface (`doctor`, `db`) plus a discoverable namespace for hook-driven
-plumbing (`agent`).
+surface (`doctor`, `db`), a CI gate over recorded coverage (`coverage`),
+plus a discoverable namespace for hook-driven plumbing (`agent`).
 
 CLI commands are directory-bound: workspace identity is resolved from the
 nearest root `package.json`, the `data.db` path is derived from that
@@ -120,7 +125,7 @@ Follows the
   `Command.make("vitest-agent")` +
   `Command.withSharedFlags(CliAudience.flags())` +
   `Command.withSubcommands([dbCommand, doctorCommand,
-  agentCommand])`)[^main-ts]. Effect v4's `Command.run` takes no `name`
+  coverageCommand, agentCommand])`)[^main-ts]. Effect v4's `Command.run` takes no `name`
   (it comes from `Command.make`) and reads argv from the `Stdio` service.
   The shared flags are `--audience
   <human|agent|ci>`, `--human`, `--agent`, `--ci`; a conflict or a bad
@@ -172,8 +177,8 @@ Follows the
   prompt, `1` any other reported failure; a code a command records
   through `CliExit` still wins. No handler under `packages/cli/src` calls
   `process.exit`: a command that carries its own code (`db reset` /
-  `db query`, `doctor`, the `agent` sidecar family, `agent record`,
-  `check-test-path`) writes its stderr line, records the
+  `db query`, `doctor`, the two `coverage` commands, the `agent` sidecar
+  family, `agent record`, `check-test-path`) writes its stderr line, records the
   code through `CliExit`, and succeeds (`CliExit.report(code, line)` does
   all three; `CliExit.set(code)` follows a line the command already wrote),
   and `CliRuntime.main` exits with the
@@ -201,10 +206,15 @@ Follows the
   since the sdk `./dispatch` entry was retired (see [Decision
   90](../decisions/90-bash-run-attribution.md)).
 
-The top-level command tree is exactly three children, wired in `main.ts`'s
+The top-level command tree is exactly four children, wired in `main.ts`'s
 `withSubcommands`: `doctor` (human, 5-point health diagnostic, `--format
-markdown|json`), `db` (human, database management), and `agent` (agents /
-hooks, namespace for hook-driven plumbing).
+markdown|json`), `db` (human, database management), `coverage` (CI and
+humans, recorded coverage against its baseline and targets), and `agent`
+(agents / hooks, namespace for hook-driven plumbing).
+`__test__/bin/help-surface.e2e.test.ts` pins the four, and keeps the
+pre-2.0 reporting commands off the tree; `coverage` left its
+removed-commands list in 7.0 because the new command is a gate, not the
+old report.
 
 ## The `db` command group
 
@@ -275,6 +285,38 @@ result set, `--format json` emits a JSON array of row objects keyed by
 column name (`[]` when empty). Schema introspection works out of the box via
 `SELECT name FROM sqlite_master WHERE type='table'`.
 
+## The `coverage` command group
+
+`packages/cli/src/commands/coverage.ts`, issue 808 ([Decision
+94](../decisions/94-coverage-ratchet-and-check.md)). Two subcommands, both
+given `ProjectDataLive`, both thin over an engine program in
+`programs/coverage-check.ts`[^coverage-ts]:
+
+- `check` calls `coverageCheckEffect({ scope, project, tolerance,
+  regression: !allowRegression, targets: !allowMissedTargets })`, prints
+  the result (`CliFormat.printJson`, or `formatCoverageCheck` for
+  markdown) and sets exit `1` through `CliExit.set` when `result.ok` is
+  false. The command holds no judgement of its own.
+- `rebaseline` first reads `VITEST_AGENT_AGENT_ID` from the `ProjectDir`
+  service's `env`. When it is set and non-empty the command writes
+  `coverage rebaseline is human-only; raise coverage, or ask a person to
+  accept the drop` to stderr and sets exit `4`, the same code and the same
+  variable as `db reset`'s first gate. Otherwise it stamps the current
+  time (`DateTime.now`), calls `coverageRebaselineEffect`, prints the
+  result, and sets exit `1` on `no-coverage`. It has no confirmation
+  prompt and no `--yes`.
+
+`rebaseline` is the CLI's one coverage write. It is human-only because the
+agent whose change lowered coverage would otherwise make its own
+regression pass.
+
+`lib/format-coverage-check.ts` renders both results as markdown and is
+unit-tested in `__test__/format-coverage-check.test.ts`[^format-coverage-check].
+A check report is a `## Coverage check: passed | failed | no data`
+heading, the run it read (time, short commit, scope), the four totals, the
+sdk's `formatCoverageRegression` line and its `formatCoverageVerdict`
+line. A failed regression adds a pointer at `coverage rebaseline`.
+
 ## The `agent` namespace
 
 `packages/cli/src/commands/agent.ts`. The `agent` parent is a discoverable
@@ -305,8 +347,10 @@ pluginfinity module hook that calls no CLI (see [Decision
 `triage` and `wrapup` keep their `--format markdown|json|silent` axis
 (`--format json` prints a single-line `{ "triage": … }` / `{ "wrapup": … }`
 through the kit's `CliFormat.printJson(value, { indent: 0 })`; the
-only commands that do — `db query` has its own `--format table|json` axis,
-everything else emits plain stdout text by convention). Every command
+only commands with that axis — `db query` has its own `--format table|json`
+axis, `doctor` and the two `coverage` commands take `--format
+markdown|json`, and everything else emits plain stdout text by
+convention). Every command
 writes through Effect's `Console.log` / `Console.error`, and every JSON
 payload (the `record` actions, `register-agent`, `check-test-path`) through
 `CliFormat.printJson(value, { indent: 0 })`; no handler writes
@@ -449,14 +493,16 @@ logging), plus `DataReader`, `DataStore`, `ProjectDiscovery`,
 The root platform in `main.ts` carries no database. `ProjectDataLive` is
 attached with `effect/cli`'s `Command.provide` to exactly the commands
 that use the engine's data services: `doctor`, `db prune`, `agent triage`,
-`agent wrapup`, and the `agent record` group. Every other command — `db
+`agent wrapup`, the `agent record` group, and `coverage check` /
+`coverage rebaseline`. Every other command — `db
 path` / `reset` / `query` and the hook commands (`check-test-path`,
 `register-agent`, `end-agent`) — opens
 and migrates no project `data.db` of its own. The sidecar subcommands
 provide the engine's `SidecarPlatformLive(paths, env)` locally — three
 SQLite scopes on three uniquely-tagged clients so the databases do not
 contend on one connection; `register-agent` and `end-agent` take that `env`,
-and `db reset` its `VITEST_AGENT_AGENT_ID` gate, from the `ProjectDir`
+and `db reset` and `coverage rebaseline` their `VITEST_AGENT_AGENT_ID`
+gate, from the `ProjectDir`
 service rather than `process.env`. See [the engine module](engine.md). Per-call
 layer construction is acceptable here because the CLI is short-lived; the
 MCP server, by contrast, builds its layers once for the life of the
@@ -467,7 +513,7 @@ process (`McpStdio.launch` over `Layer.launch`).
 - Commands in `commands/` are thin `effect/cli` `Command.make(...)` glue.
   A command with non-trivial output delegates to a pure function in
   `lib/` (`format-doctor.ts`, `format-db-query.ts`,
-  `version-formatter.ts`, `render-failure.ts`, `failure-code.ts`); utility commands emit plain
+  `format-coverage-check.ts`, `version-formatter.ts`, `render-failure.ts`, `failure-code.ts`); utility commands emit plain
   stdout text inline. Tests live next to the `lib/` functions, not the
   commands, which are too thin to test meaningfully. Add a
   `lib/format-<name>.ts` + `.test.ts` pair only when a command produces
@@ -491,7 +537,7 @@ process (`McpStdio.launch` over `Layer.launch`).
   rejects with the kit's `CliTestFailure`, whose message carries the child's
   stderr, so a CI-only failure shows it (issue #383).
 - A new subcommand is wired into the relevant parent's `withSubcommands`
-  (`db`, `agent`, or the root in `main.ts`); one that uses the engine's
+  (`db`, `coverage`, `agent`, or the root in `main.ts`); one that uses the engine's
   data services needs `Command.provide(ProjectDataLive)`, because the root
   platform opens no database.
 - A new flag is validated by `effect/cli` at the `Command` layer, but the
@@ -502,7 +548,8 @@ process (`McpStdio.launch` over `Layer.launch`).
   directly, except `db query`, which opens `data.db` read-only by design.
 - The CLI is read-only by default: mutations belong to the reporter
   (during a run), the MCP server, or the `agent` namespace's hook-driven
-  recording.
+  recording. `coverage rebaseline` is the one coverage write, and it is
+  human-only.
 
 ## Hook-driven recording: `resolveSessionForRecording`
 
@@ -542,12 +589,17 @@ discovery data that changes infrequently while keeping the reporter lean.
 That surface later moved wholesale to the MCP server's test-landscape tools
 (`test_status`, `inventory`, `test_overview`, `test_history`, `test_trends`,
 `test_coverage`, `file_coverage`) once "MCP is the data path" superseded the
-CLI-first split, leaving the CLI utility-only as described above.
+CLI-first split, leaving the CLI utility-only as described above. The
+`coverage` command added in 7.0 does not bring that surface back: it
+answers pass or fail for CI and prints a short report, and the per-file
+coverage read stays on the MCP tools.
 
 [^boundaries-test]: `../../packages/cli/__test__/boundaries.test.ts`
 [^version-formatter]: `../../packages/cli/src/lib/version-formatter.ts`
 [^render-failure]: `../../packages/cli/src/lib/render-failure.ts`
 [^project-data-ts]: `../../packages/cli/src/layers/project-data.ts`
+[^coverage-ts]: `../../packages/cli/src/commands/coverage.ts`
+[^format-coverage-check]: `../../packages/cli/src/lib/format-coverage-check.ts`
 [^main-ts]: `../../packages/cli/src/main.ts:115` (`main`), `../../packages/cli/src/main.ts:128` (`projectDir`), `../../packages/cli/src/main.ts:39` (`rootCommand`)
 [^bin-ts]: `../../packages/cli/src/bin.ts:10`
 [^index-ts]: `../../packages/cli/src/index.ts:21`

@@ -19,6 +19,7 @@ import { PathResolutionLive, resolveProjectDir } from "@vitest-agent/engine";
 import { Layer } from "effect";
 import { Command } from "effect/cli";
 import { agentCommand } from "./commands/agent.js";
+import { coverageCommand } from "./commands/coverage.js";
 import { dbCommand } from "./commands/db.js";
 import { doctorCommand } from "./commands/doctor.js";
 import { ProjectDir } from "./layers/project-data.js";
@@ -38,7 +39,7 @@ const AUDIENCE_ENV_VAR = "VITEST_AGENT_AUDIENCE";
 
 const rootCommand = Command.make("vitest-agent").pipe(
 	Command.withSharedFlags(CliAudience.flags()),
-	Command.withSubcommands([dbCommand, doctorCommand, agentCommand]),
+	Command.withSubcommands([dbCommand, doctorCommand, coverageCommand, agentCommand]),
 );
 
 /**

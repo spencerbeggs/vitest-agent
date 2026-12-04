@@ -13,7 +13,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:06:51Z
 sources:
   - id: ui-src
     resource: ../../packages/ui/src/index.ts
@@ -43,7 +43,7 @@ sources:
     resource: ../../packages/ui/__test__/boundaries.test.ts
 x-okfit-integrity:
   generated:
-    body: f6028ff282abed0a
+    body: 78cca25cd85c84f6
 ---
 
 # @vitest-agent/ui
@@ -458,8 +458,15 @@ count columns (`✓ ✗ ↷ ⧖`) every aggregate row carries, right-aligned in
 fixed 4-digit cells with zeros in the `zero` token, and exports the fixed
 `DURATION_CELL_WIDTH` the duration cell after the counts pads to.
 `TagColumns.tsx` renders per-row tag-count cells from a view-level
-`tagUnion(rows)` computed once per frame — a union of one or fewer tags
-collapses to empty and suppresses tag columns entirely for that view. The
+`tagUnion(rows, totalTests?)` computed once per frame. It sums each tag's
+count across the rows. No tags is an empty union. A lone tag collapses to
+empty, and the view renders no tag columns, only when `totalTests` is
+given and every test carries the tag: the whole view is then one kind and
+the column says nothing. A lone tag on some of the tests is kept, because
+tags are authored per file and the untagged rest carry none (issue 816).
+Without `totalTests` a lone tag is kept too. `StreamApp.tsx` passes the
+total in both views, as the sum of the pass, fail and skip counts the
+modules have reported so far. The
 spinner (`src/spinner.ts`, at the root because it is pure, no
 `ink-spinner` dependency) takes its frames and
 interval from the kit's glyph set — the Braille frames of `Glyphs.unicode`,

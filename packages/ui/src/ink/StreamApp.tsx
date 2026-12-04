@@ -161,6 +161,12 @@ const mergeTagCounts = (modules: ReadonlyArray<ModuleRecord>): Record<string, nu
 	return out;
 };
 
+/** How many tests the modules have reported so far. */
+const testTotal = (modules: ReadonlyArray<ModuleRecord>): number => {
+	const { passCount, failCount, skipCount } = sumCounts(modules);
+	return passCount + failCount + skipCount;
+};
+
 const projectElapsedMs = (group: ProjectGroup, nowMs: number): number => {
 	if (!group.modules.some(moduleRunning)) {
 		let total = 0;
@@ -492,7 +498,10 @@ const liveRegion = (
 		// MAX_LIVE_RUNNING_ROWS are hidden; finished rows always appear.
 		const nameWidth = Math.max(0, ...groups.map((g) => Fmt.width(g.name)));
 		const groupTagCounts = new Map(groups.map((g) => [g.name, mergeTagCounts(g.modules)]));
-		const workspaceTags = tagUnion(groups.map((g) => groupTagCounts.get(g.name)));
+		const workspaceTags = tagUnion(
+			groups.map((g) => groupTagCounts.get(g.name)),
+			testTotal(groups.flatMap((g) => g.modules)),
+		);
 		let runningVisible = 0;
 		let runningOverflow = 0;
 		const rows: ReactNode[] = [];
@@ -563,7 +572,10 @@ const liveRegion = (
 		// Render every module row in discovery order. Running rows beyond
 		// MAX_LIVE_RUNNING_ROWS are hidden; finished rows always appear.
 		const nameWidth = Math.max(0, ...ordered.map((m) => Fmt.width(m.modulePath)));
-		const moduleTags = tagUnion(ordered.map((m) => m.tagCounts));
+		const moduleTags = tagUnion(
+			ordered.map((m) => m.tagCounts),
+			testTotal(ordered),
+		);
 		let runningVisible = 0;
 		let runningOverflow = 0;
 		const rows: ReactNode[] = [];

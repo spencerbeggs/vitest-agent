@@ -1,8 +1,9 @@
 /**
  * Regression guard for the 2.0 CLI command surface.
  *
- * The top-level tree is exactly `doctor`, `db`, and `agent`. The six
- * reporting commands and the old `cache` group are gone for good; this
+ * The top-level tree is exactly `doctor`, `db`, `coverage` and `agent`. The
+ * reporting commands and the old `cache` group are gone for good (`coverage`
+ * came back in 7.0 as a CI gate, not a report: issue 808); this
  * test fails if any of them is quietly re-introduced. It also confirms
  * the `agent` group renders its warning header, and pins the stream
  * contract: an explicit `--help` prints help on stdout (exit 0), while a
@@ -48,17 +49,33 @@ const runMigratingDbCommand = (args: ReadonlyArray<string>, env: Readonly<Record
 		env: { VITEST_REPORTER_LOG_LEVEL: "debug", ...env },
 	});
 
-const REMOVED_COMMANDS = ["status", "overview", "show", "history", "trends", "coverage", "cache", "_internal"];
+const REMOVED_COMMANDS = ["status", "overview", "show", "history", "trends", "cache", "_internal"];
 
 describe("vitest-agent CLI surface", () => {
-	it("should list doctor, db, and agent at the top level", async () => {
+	it("should list doctor, db, coverage and agent at the top level", async () => {
 		const result = await runCli(["--help"]);
 
 		expect(result.exitCode).toBe(0);
 		expect(result.stdout).toContain("USAGE");
 		expect(result.stdout).toContain("doctor");
 		expect(result.stdout).toContain("db");
+		expect(result.stdout).toContain("coverage");
 		expect(result.stdout).toContain("agent");
+	});
+
+	it("should fail coverage check when no coverage is recorded", async () => {
+		const result = await runCli(["coverage", "check", "--format", "json"]);
+
+		expect(result.exitCode).toBe(1);
+		expect(JSON.parse(result.stdout)).toEqual({ status: "no-coverage", ok: false, scope: "all", project: null });
+	});
+
+	it("should refuse coverage rebaseline in an agent context", async () => {
+		const result = await runCli(["coverage", "rebaseline"], { env: { VITEST_AGENT_AGENT_ID: "agent-1" } });
+
+		expect(result.exitCode).toBe(4);
+		expect(result.stdout).toBe("");
+		expect(result.stderr).toContain("human-only");
 	});
 
 	it("should render the warning header on agent --help", async () => {

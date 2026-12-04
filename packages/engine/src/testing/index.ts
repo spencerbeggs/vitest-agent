@@ -55,6 +55,7 @@ export type {
 	CitedArtifactRow,
 	ClassificationQueryOptions,
 	CommitChangesEntry,
+	CoverageRunSource,
 	CoverageScopeSummary,
 	CurrentTddPhase,
 	FailureSignatureDetail,

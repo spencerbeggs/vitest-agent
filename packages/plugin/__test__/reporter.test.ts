@@ -1311,6 +1311,18 @@ describe("AgentReporter", () => {
 				]);
 			});
 
+			it("keeps the baseline at the high-water mark, above the target and through a drop (issue #808)", async () => {
+				// The target is 95 on lines; the baseline is not capped there.
+				await coverageRun({ config: {} }, 98);
+				await coverageRun({ config: {} }, 96);
+
+				expect(
+					read(
+						"SELECT value FROM coverage_baselines WHERE kind = 'baseline' AND metric = 'lines' AND pattern = '' AND scope_key = 'all'",
+					),
+				).toEqual([{ value: 98 }]);
+			});
+
 			it("stamps a slice's per-file coverage rows with its scope key", async () => {
 				await coverageRun(tagged, 40);
 

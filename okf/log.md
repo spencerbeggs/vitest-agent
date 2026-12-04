@@ -23,6 +23,11 @@
 * Added Coverage is recorded per run scope, and the native threshold check is left alone
 * Updated Dispatcher Matrix
 * Updated Persist Thresholds, Targets and Baselines as Three Facets
+* Updated @vitest-agent/cli
+* Updated Agent plugin hook environment contract
+* Updated The `vitest-agent` CLI command tree
+* Added The coverage check has no baseline on a fresh database, and judges targets only for the whole workspace
+* Added The coverage ratchet lives in the database, and a separate command checks it
 
 ## 2026-12-03
 

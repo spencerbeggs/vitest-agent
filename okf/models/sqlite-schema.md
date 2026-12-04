@@ -10,10 +10,10 @@ tags:
   - tdd
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 3f6a0cc7984fbae5
+    body: 7e41cf0525606d65
 ---
 
 # SQLite Schema
@@ -583,7 +583,15 @@ scopeKey?)`, `getTrends(project, limit?, scopeKey?)` and
 (`CoverageScopeSummary`: `key`, `entries`, `lastRun`; newest first).
 `getCoverage` answers a scope other than `all` only from a run that
 recorded that scope, with `scoped: true`; only `all` falls back to the
-project's newest run.
+project's newest run. `getCoverageSource(project, scopeKey?)` names that
+same run from its `test_runs` row (`timestamp`, `git_commit_sha`,
+`git_branch`, `git_dirty`, `git_worktree_dir`).
+
+A `kind = 'baseline'` row holds the highest total its scope has recorded
+for a metric, with no cap at the target. The reporter raises it at the end
+of each repeatable coverage run, and `vitest-agent coverage rebaseline` is
+the one path that lowers it ([Decision
+94](../decisions/94-coverage-ratchet-and-check.md)).
 
 [^migration-0009]: `../../packages/engine/src/migrations/0009_run_scope.ts`
 [^migration-0010]: `../../packages/engine/src/migrations/0010_coverage_scope.ts`

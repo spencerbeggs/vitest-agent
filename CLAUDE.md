@@ -58,13 +58,16 @@ Six primary capabilities:
    still recorded, #805), and pluggable rendering via
    `VitestAgentReporterFactory`.
 2. **`vitest-agent` CLI** -- `effect/cli`-based utility-only bin with a
-   three-command tree: `doctor`, `db` (`path` / `prune` / `reset` /
-   `query`), and `agent` -- a namespace for hook-driven plumbing
+   four-command tree: `doctor`, `db` (`path` / `prune` / `reset` /
+   `query`), `coverage` (`check` / `rebaseline`, #808: judges the newest
+   recorded coverage of a scope against its baseline and the targets, and
+   exits 1 on a regression or a missed target, so CI can report coverage
+   as its own status), and `agent` -- a namespace for hook-driven plumbing
    (`triage`, `wrapup`, `record`, `register-agent`, `end-agent`,
    `check-test-path`). Test-landscape queries
    (status, overview, coverage, history, trends) moved to the MCP server.
-   `--format` is scoped to `agent triage`, `agent wrapup`, `doctor`, and
-   `db query`.
+   `--format` is scoped to `agent triage`, `agent wrapup`, `doctor`,
+   `db query`, and the two `coverage` commands.
 3. **Suggested actions & failure history** -- actionable suggestions in
    console output, per-test failure persistence, and test classification
    (`stable`, `new-failure`, `persistent`, `flaky`, `recovered`).
@@ -75,8 +78,12 @@ Six primary capabilities:
    `@vitest-agent/sdk`). A missed target never fails the run. Vitest's
    native `coverage.thresholds` is an opt-in hard gate, written as literal
    numbers so `autoUpdate` can rewrite them, optionally with the three
-   `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance functions. Trends are tracked
-   per project. `ConfigValidation` errors when a target sits below its native
+   `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance functions. Trends and the
+   baseline are tracked per project and scope. The baseline is the
+   ratchet: the scope's highest recorded totals, kept in the database and
+   never written to a config file, judged by `coverageRegression` (#808).
+   A coverage read names the run it came from and whether files changed
+   after it (#809). `ConfigValidation` errors when a target sits below its native
    threshold (#806). Rationale: [Decision
    91](okf/decisions/91-coverage-target-verdict.md).
 5. **MCP server** -- Effect-native: `effect/ai`'s `McpServer` over
