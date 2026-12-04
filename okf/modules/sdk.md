@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:24:04Z
+  at: 2026-12-04T19:53:25Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 1cb81a894c3b1a30
+    body: 9558dd4b82963f18
 ---
 
 # @vitest-agent/sdk
@@ -344,9 +344,15 @@ for JSON encode/decode.[^sdk-index] Notable members:
   judged.
 - `RunReportFile.ts` — the `.vitest/<scope>/run.json` envelope
   (`$schema`, `schemaVersion`, `generatedAt`, `reports[]`, optional
-  `runDiagnostics`) plus
+  `runDiagnostics`, optional `origin`) plus
   `RUN_REPORT_FILE_SCHEMA_URL`, a versioned public contract published as a
   JSON Schema document (see Published JSON Schema documents below).
+- `RunOrigin.ts` — `RunOrigin` (issue #810): where a run executed, as
+  `kind` (`local` or `ci`) plus optional `provider`, `runId`, `attempt`,
+  `job`, `commit` and `ref`. The plugin computes it (`runOriginOf`) and
+  passes it as `ReporterRenderInput.origin`; the default reporter writes it
+  to `run.json`, and the published `schemas/5.0/run.json` declares it, an
+  additive change. `vitest-agent db import` reads it.
 - `Options.ts` — `ConsoleOutputs`, `AgentPluginOptions` (the plugin's
   five-field schema surface — see
   [Interface: agent-plugin-options](../interfaces/agent-plugin-options.md)),

@@ -139,6 +139,50 @@ const RunScopeRow = Schema.Struct({
 	description: "One scope the project has runs in: a project filter plus a tag expression.",
 });
 
+const CiTestFailureRow = Schema.Struct({
+	fullName: Schema.String,
+	modulePath: Schema.String.annotate({
+		description: "Project-relative test module path -- disambiguates same-named tests across files.",
+	}),
+	failedRuns: Schema.Finite.annotate({ description: "Imported CI runs in which the test failed." }),
+	failedInLatestRun: Schema.Boolean.annotate({
+		description:
+			"Whether the test failed in the newest imported CI run of the project, in any of its jobs or matrix legs.",
+	}),
+	lastFailedAt: Schema.String.annotate({ description: "ISO-8601 timestamp of the newest CI run it failed in." }),
+	lastFailedCommit: Schema.NullOr(Schema.String).annotate({ description: "Commit that run tested." }),
+	lastFailedRef: Schema.NullOr(Schema.String).annotate({ description: "Branch or tag that run tested." }),
+	lastErrorMessage: Schema.NullOr(Schema.String).annotate({
+		description: "First error message of that failure, cut at 500 characters.",
+	}),
+}).annotate({
+	identifier: "CiTestFailureRow",
+	description: "A test that failed in at least one imported CI run.",
+});
+
+const CiHistory = Schema.Struct({
+	runs: Schema.Finite.annotate({
+		description:
+			"Imported CI runs of the project. A CI job that runs the suite uploads one record, so a workflow with several jobs counts once per job.",
+	}),
+	failedRuns: Schema.Finite.annotate({ description: "How many of those runs failed." }),
+	firstRun: Schema.String.annotate({ description: "ISO-8601 timestamp of the oldest imported CI run." }),
+	lastRun: Schema.String.annotate({ description: "ISO-8601 timestamp of the newest imported CI run." }),
+	lastRunCommit: Schema.NullOr(Schema.String).annotate({ description: "Commit the newest run tested." }),
+	lastRunRef: Schema.NullOr(Schema.String).annotate({ description: "Branch or tag the newest run tested." }),
+	totalTests: Schema.Finite.annotate({
+		description: "Tests with a CI failure, before the `maxTests` cap.",
+	}),
+	tests: Schema.Array(CiTestFailureRow).annotate({
+		description:
+			"Tests that failed in an imported CI run, most recently failed first; narrowed by `testName` / `modulePath` / `scope`. A test missing from this list did not fail in any imported run. `failedRuns` below `runs` means it failed in some CI runs and not in others: flaky in CI, or fixed or broken along the way.",
+	}),
+}).annotate({
+	identifier: "CiHistory",
+	description:
+		"What the project's imported CI run records say (`vitest-agent db import`). A run record lists failures only, so this holds no passing test. These runs appear nowhere else in this result.",
+});
+
 /**
  * The `test_history` tool's success payload.
  *
@@ -181,6 +225,10 @@ export const TestHistoryResult = Schema.Struct({
 	retried: Schema.Array(RetriedTestRow).annotate({
 		description:
 			"Tests that ran more than one attempt in the latest run (Vitest 5.1+), each with every attempt's state and error ids: which attempt failed and how. Narrowed by `testName` / `modulePath`; empty when nothing retried or repeated.",
+	}),
+	ci: Schema.NullOr(CiHistory).annotate({
+		description:
+			"Failures from imported CI run records: whether a test fails in CI, how often and on which commit. `null` when no CI run record has been imported for the project. To fill it, download the CI run-record artifacts and run `vitest-agent db import <dir>`.",
 	}),
 }).annotate({
 	identifier: "TestHistoryResult",
@@ -258,7 +306,7 @@ export const TestHistoryInput = Schema.Struct({
 	),
 	scope: Schema.optionalKey(Schema.String).annotate({
 		description:
-			"A scope key (`all`, or `projects=<a>;tags=<expression>`): keep only runs recorded in that scope, leaving out the ones a file filter or a rerun narrowed. Take the key from `scopes` in this tool's result or from `scope.key` in a `run_tests` result. Narrows `history` and `recovered`. Omit it for runs of every scope.",
+			"A scope key (`all`, or `projects=<a>;tags=<expression>`): keep only runs recorded in that scope, leaving out the ones a file filter or a rerun narrowed. Take the key from `scopes` in this tool's result or from `scope.key` in a `run_tests` result. Narrows `history`, `recovered` and `ci`. Omit it for runs of every scope.",
 	}),
 	worktree: Schema.optionalKey(Schema.String).annotate({
 		description:
@@ -306,7 +354,7 @@ export const handleTestHistory = (
 		};
 		// Effect.all defaults to sequential execution. Keep concurrency
 		// explicit so the three independent reads schedule together.
-		const [history, flaky, persistent, strayOutput, cacheHistory, retried, scopes] = yield* Effect.all(
+		const [history, flaky, persistent, strayOutput, cacheHistory, retried, scopes, imported] = yield* Effect.all(
 			[
 				reader.getHistory(input.project, historyOptions),
 				reader.getFlaky(input.project, scopeOptions),
@@ -315,6 +363,13 @@ export const handleTestHistory = (
 				reader.getModuleCacheHistory({ project: input.project }),
 				reader.getRetriedTests(input.project, scopeOptions),
 				reader.getRunScopes(input.project),
+				reader.getImportedHistory(input.project, {
+					origin: "ci",
+					...(input.testName !== undefined && { testName: input.testName }),
+					...(input.modulePath !== undefined && { modulePath: input.modulePath }),
+					...(input.scope !== undefined && { scopeKey: input.scope }),
+					maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
+				}),
 			],
 			{ concurrency: "unbounded" },
 		);
@@ -361,6 +416,19 @@ export const handleTestHistory = (
 			strayOutput,
 			moduleCache: { runs: cacheHistory.runs.map(({ timestamp, moduleCache }) => ({ timestamp, moduleCache })) },
 			retried,
+			ci:
+				imported.runs === 0 || imported.firstRun === null || imported.lastRun === null
+					? null
+					: {
+							runs: imported.runs,
+							failedRuns: imported.failedRuns,
+							firstRun: imported.firstRun,
+							lastRun: imported.lastRun,
+							lastRunCommit: imported.lastRunCommit,
+							lastRunRef: imported.lastRunRef,
+							totalTests: imported.totalTests,
+							tests: imported.tests,
+						},
 		};
 	}).pipe(Effect.orDie);
 
@@ -371,7 +439,7 @@ export const handleTestHistory = (
  */
 export const testHistoryTool = Tool.make("test_history", {
 	description:
-		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) ; maxTests caps the number of tests (default 50, failing tests first; truncated says whether any were dropped). History defaults to the calling worktree (every checkout of a repository shares one database); worktree: 'all' reads every checkout, and each run carries the branch and worktree it came from. scopes[] lists the scopes the project has runs in (a project filter plus a tag expression); pass one key as scope to read only that scope's runs.",
+		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Also answers whether a test fails in CI. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) ; maxTests caps the number of tests (default 50, failing tests first; truncated says whether any were dropped). History defaults to the calling worktree (every checkout of a repository shares one database); worktree: 'all' reads every checkout, and each run carries the branch and worktree it came from. scopes[] lists the scopes the project has runs in (a project filter plus a tag expression); pass one key as scope to read only that scope's runs. ci: the tests that failed in imported CI run records (vitest-agent db import), with how many CI runs each failed in and the commit of the newest failure; null when none are imported.",
 	parameters: TestHistoryInput,
 	success: TestHistoryResult,
 	dependencies: [DataReader],

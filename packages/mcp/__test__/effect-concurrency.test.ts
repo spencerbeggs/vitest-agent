@@ -105,6 +105,18 @@ describe("MCP tool Effect concurrency", () => {
 				}),
 			getRunScopes: () => Effect.succeed([]),
 			getCoverageScopes: () => Effect.succeed([]),
+			getImportedHistory: () =>
+				Effect.succeed({
+					origin: "ci",
+					runs: 0,
+					failedRuns: 0,
+					firstRun: null,
+					lastRun: null,
+					lastRunCommit: null,
+					lastRunRef: null,
+					totalTests: 0,
+					tests: [],
+				}),
 		} as unknown as DataReader["Service"]);
 
 		const pending = caller("test_history", { project: "parallel-project" });

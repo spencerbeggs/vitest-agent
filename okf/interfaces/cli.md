@@ -27,10 +27,10 @@ sources:
     resource: ../../packages/cli/__test__/bin/help-surface.e2e.test.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T19:53:25Z
 x-okfit-integrity:
   generated:
-    body: 22de2a15572e412f
+    body: 4fcf7421f70291dd
 ---
 
 # The `vitest-agent` CLI command tree
@@ -58,7 +58,8 @@ vitest-agent                  [--audience human|agent|ci | --human | --agent | -
 │   ├── path
 │   ├── prune                 [--keep-recent N] [--keep-runs N] [--max-age-days D]
 │   ├── reset                 [--yes]
-│   └── query <sql>           [--format table|json]
+│   ├── query <sql>           [--format table|json]
+│   └── import <path...>      [--origin ci|local] [--format markdown|json]
 ├── coverage
 │   ├── check                 [--scope KEY] [--project NAME] [--tolerance strict|standard|lenient] [--allow-regression] [--allow-missed-targets] [--format markdown|json]
 │   └── rebaseline            [--scope KEY] [--project NAME] [--format markdown|json]
@@ -124,8 +125,10 @@ a pointer at the parent command instead, such as `Run 'vitest-agent agent
 
 ## `--format`, scoped not universal
 
-Only six commands carry a `--format` flag, and each has its own axis —
+Only seven commands carry a `--format` flag, and each has its own axis —
 a consumer must not assume the values transfer between commands:
+
+- `db import` — `markdown | json`, default `markdown`[^db-ts].
 
 - `agent triage` and `agent wrapup` — `markdown | json | silent`
   (`triage`) or `markdown | json` (`wrapup`)[^triage-ts][^wrapup-ts].
@@ -205,6 +208,16 @@ confirmation.
 for any driver error — a SQL syntax error and a rejected write both surface
 as exit `3`, because the read-only connection makes SQLite itself the
 enforcement point rather than a parser in the CLI[^db-ts].
+
+**`db import`** (issue 810) loads run records (`run.json`) written on
+another machine, CI above all, so the MCP `test_history` tool can report
+the tests that failed there. Each `<path>` is a record or a directory
+searched at any depth for `run.json`. `--origin` applies only to a record
+that names no origin; such a record without the flag is not imported.
+It exits `1` when any path could not be imported, after importing the
+rest: the default output names each such path on stderr, and `--format
+json` lists them in the result's `errors[]` (beside `files`, `imported`,
+`skipped`, `pruned`). Importing a record twice writes nothing.
 
 **`check-test-path` is explicitly outside every other family.** It exits
 `1` with **no stdout** whenever it cannot stand behind a verdict — no
@@ -306,7 +319,7 @@ Every command resolves the project directory the same way —
 `CLAUDE_PROJECT_DIR`, then the cwd — so `db path`, `db reset`, `db query`,
 and `doctor` name the same `data.db` hook-driven recording writes
 to[^main-ts]. `check-test-path` classifies relative to that same resolved
-directory. Only `doctor`, `db prune`, `coverage check`, `coverage rebaseline`,
+directory. Only `doctor`, `db prune`, `db import`, `coverage check`, `coverage rebaseline`,
 `agent triage`, `agent wrapup`,
 and the `agent record` group open (and, on first use, create and migrate)
 that database; `db path`, `db reset`, `db query`, and the hook hot-path
@@ -340,7 +353,8 @@ when present, the `<error_tag>:` after it on the sidecar family, or the exit
 code itself elsewhere); the internal shape of `--suite`'s literal set if a third runner
 is ever added (currently closed to `vitest | bats`); whether a currently
 utility-only surface (`doctor`, `db`) grows a write path — today the CLI is
-read-only except for the `agent` namespace, `db prune` / `db reset`, and
+read-only except for the `agent` namespace, `db prune` / `db reset` /
+`db import`, and
 `coverage rebaseline` (its one coverage write), and that split is itself a
 design choice recorded in [the CLI module](../modules/cli.md), not a
 contractual guarantee to a consumer.

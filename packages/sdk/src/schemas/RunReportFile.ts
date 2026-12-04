@@ -10,6 +10,7 @@
 import { Schema } from "effect";
 import { AgentReport } from "./AgentReport.js";
 import { RunDiagnostics } from "./RunDiagnostics.js";
+import { RunOrigin } from "./RunOrigin.js";
 
 /**
  * Canonical `$schema` URL for `RunReportFile` — the `schemas/5.0/run.json`
@@ -64,6 +65,11 @@ export const RunReportFile = Schema.Struct({
 	generatedAt: IsoInstant,
 	reports: Schema.Array(AgentReport),
 	runDiagnostics: Schema.optionalKey(RunDiagnostics),
+	/**
+	 * Where the run executed (issue #810). Omitted by a writer older than
+	 * the field.
+	 */
+	origin: Schema.optionalKey(RunOrigin),
 }).annotate({
 	identifier: "RunReportFile",
 	// Reader guidance lives in `description`, a standard keyword. The

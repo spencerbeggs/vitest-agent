@@ -1,8 +1,8 @@
 // CLI db command -- manage the vitest-agent database.
 
 import { layer as sqliteClientLayer } from "@effect/sql-sqlite-node/SqliteClient";
-import { Cancelled, CliExit, CliInteractive, Fmt } from "@effected/cli-kit";
-import { DataStore, VitestAgentConfigFile, resolveDataPath } from "@vitest-agent/engine";
+import { Cancelled, CliExit, CliFormat, CliInteractive, Fmt } from "@effected/cli-kit";
+import { DataStore, VitestAgentConfigFile, importRunRecordsEffect, resolveDataPath } from "@vitest-agent/engine";
 import { RunRetentionPolicy, VitestAgentConfig } from "@vitest-agent/sdk";
 import { Console, Effect, FileSystem, Option, Schema, String as Str } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
@@ -199,10 +199,54 @@ const queryCommand = Command.make("query", { sql: sqlArg, format: queryFormatOpt
 	}),
 ).pipe(Command.withDescription("Run a read-only SQL query against the database"));
 
+// import ----------------------------------------------------------------------
+
+const importPathsArg = Argument.String("path").pipe(
+	Argument.withDescription("A run record (run.json), or a directory searched at any depth for run.json files"),
+	Argument.atLeast(1),
+);
+
+const importOriginOption = Flag.Literals("origin", ["ci", "local"]).pipe(
+	Flag.optional,
+	Flag.withDescription("Where the runs executed, for a record that does not say (one written before plugin 7)"),
+);
+
+const importFormatOption = Flag.Literals("format", ["markdown", "json"]).pipe(
+	Flag.withDefault("markdown"),
+	Flag.withDescription("Output format for the import summary"),
+);
+
+const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+const importCommand = Command.make(
+	"import",
+	{ paths: importPathsArg, origin: importOriginOption, format: importFormatOption },
+	({ paths, origin, format }) =>
+		Effect.gen(function* () {
+			const result = yield* importRunRecordsEffect({ paths, origin: Option.getOrUndefined(origin) });
+			if (format === "json") {
+				yield* CliFormat.printJson(result);
+			} else {
+				const already = result.skipped > 0 ? `; ${result.skipped} already imported` : "";
+				const pruned = result.pruned > 0 ? `; dropped ${plural(result.pruned, "older imported run")}` : "";
+				yield* Console.log(
+					`Imported ${plural(result.imported, "run")} from ${plural(result.files, "run record")}${already}${pruned}.`,
+				);
+				for (const error of result.errors) yield* Console.error(`db import: ${error.path} ${error.message}`);
+			}
+			if (result.errors.length > 0) yield* CliExit.set(1);
+		}),
+).pipe(
+	Command.withDescription(
+		"Load run records (run.json) written on another machine, CI above all, so test_history can report the tests that failed there",
+	),
+	Command.provide(ProjectDataLive),
+);
+
 // db parent -------------------------------------------------------------------
 
 const dbParent = Command.make("db").pipe(Command.withDescription("Manage the vitest-agent database"));
 
 export const dbCommand = dbParent.pipe(
-	Command.withSubcommands([pathCommand, pruneCommand, resetCommand, queryCommand]),
+	Command.withSubcommands([pathCommand, pruneCommand, resetCommand, queryCommand, importCommand]),
 );

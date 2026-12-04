@@ -42,8 +42,8 @@ The seven publishable packages, plus the pnpm config dependency, live under `pac
 
 **Post-2.0: incremental migration discipline applies.** 2.x is published
 and consumers carry real `data.db` history, so schema changes land as NEW
-migrations: add `packages/engine/src/migrations/0003_*.ts` and onward
-(`0002_test_artifacts.ts` exists), register each in `migrations/index.ts`'s
+migrations: add `packages/engine/src/migrations/0012_*.ts` and onward
+(`0002_test_artifacts.ts` through `0011_imported_runs.ts` exist), register each in `migrations/index.ts`'s
 `PROJECT_MIGRATIONS`, and never edit `0001_initial.ts` in place. A dead
 table may be dropped and recreated in a new migration; a table with data
 must be ALTERed and backfilled. Breaking renames in SDK schemas, the MCP
@@ -59,7 +59,8 @@ Six primary capabilities:
    `VitestAgentReporterFactory`.
 2. **`vitest-agent` CLI** -- `effect/cli`-based utility-only bin with a
    four-command tree: `doctor`, `db` (`path` / `prune` / `reset` /
-   `query`), `coverage` (`check` / `rebaseline`, #808: judges the newest
+   `query` / `import`, the last loading run records from CI so
+   `test_history` reports the tests that failed there, #810), `coverage` (`check` / `rebaseline`, #808: judges the newest
    recorded coverage of a scope against its baseline and the targets, and
    exits 1 on a regression or a missed target, so CI can report coverage
    as its own status), and `agent` -- a namespace for hook-driven plumbing

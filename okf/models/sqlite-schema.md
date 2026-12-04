@@ -10,10 +10,10 @@ tags:
   - tdd
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T19:53:25Z
 x-okfit-integrity:
   generated:
-    body: 7e41cf0525606d65
+    body: a5e7e06deaea1a85
 ---
 
 # SQLite Schema
@@ -33,7 +33,7 @@ never in place once a migration has shipped.
 
 `PROJECT_MIGRATIONS` is `{ "0001_initial": …, "0002_test_artifacts": …,
 "0003_run_retention": …, "0004_stray_output": …, "0005_scrub_ci_env_vars": …,
-"0006_test_attempts": …, "0007_trace_steps": …, "0008_module_cache": …, "0009_run_scope": …, "0010_coverage_scope": … }`, keyed in application order[^index]. `0001_initial.ts` is the consolidated
+"0006_test_attempts": …, "0007_trace_steps": …, "0008_module_cache": …, "0009_run_scope": …, "0010_coverage_scope": …, "0011_imported_runs": … }`, keyed in application order[^index]. `0001_initial.ts` is the consolidated
 fresh-install schema (pre-2.0 policy: one canonical migration defines the
 whole schema up to that point); every table below except the two `0002`
 widenings and the `test_annotations` recreate comes from
@@ -99,6 +99,9 @@ it[^migration-0001-header].
   *Run persistence* below). Since `0003_run_retention` its `run_id` is
   nullable with `ON DELETE SET NULL`, so a pruned run detaches its history
   rows instead of deleting them (see *Run retention* below).
+- `imported_runs` / `imported_test_failures` — runs loaded from a run
+  record written on another machine, kept apart from `test_runs` and
+  `test_history` (see *Migration 0011* below).
 - `coverage_baselines`, `coverage_trends`, `file_coverage`,
   `source_test_map` — coverage policy state, trend history keyed by
   `targets_hash` (invalidated when `coverageTargets` changes), per-file
@@ -593,6 +596,29 @@ of each repeatable coverage run, and `vitest-agent coverage rebaseline` is
 the one path that lowers it ([Decision
 94](../decisions/94-coverage-ratchet-and-check.md)).
 
+## Migration 0011 — imported runs
+
+`0011_imported_runs.ts` (issue 810) adds two tables for runs loaded from a
+`run.json` run record, normally a CI artifact[^migration-0011]:
+
+- `imported_runs` — one row per project report of an imported record:
+  `import_key` (`UNIQUE`), `origin` (`local` or `ci`), `provider`,
+  `run_id`, `attempt`, `job`, `commit_sha`, `ref`, `project`, `timestamp`,
+  `reason`, the `total` / `passed` / `failed` / `skipped` counts,
+  `duration`, `scope_key`, `scope_repeatable` and `imported_at`.
+- `imported_test_failures` — one row per failing test of that run
+  (`module_path`, `full_name`, `duration`, `error_message`), with
+  `imported_run_id` `ON DELETE CASCADE` from `imported_runs`.
+
+They are separate from `test_runs` and `test_history` on purpose. A run
+record lists failing modules only, so an imported run has no rows for
+passing tests, and every reader of `test_runs` assumes a complete run. No
+existing reader sees imported runs: only `DataReader.getImportedHistory`
+reads them. `DataStore.importRuns` writes in one transaction, skips an
+`import_key` already present, and keeps the newest 200
+(`IMPORTED_RUNS_KEEP`) imported runs per project and origin.
+
+[^migration-0011]: `../../packages/engine/src/migrations/0011_imported_runs.ts`
 [^migration-0009]: `../../packages/engine/src/migrations/0009_run_scope.ts`
 [^migration-0010]: `../../packages/engine/src/migrations/0010_coverage_scope.ts`
 [^platform-ts]: `../../packages/engine/src/platform.ts:67`

@@ -5,5 +5,6 @@ import { defineConfig } from "vitest/config";
 // and the assertion reads the written files, never scraped output.
 export default defineConfig({
 	plugins: [AgentPlugin({ console: { human: "silent", agent: "silent", ci: "silent" } })],
-	test: { coverage: { enabled: false } },
+	// A single named project: the run record must still name it (issue 810).
+	test: { name: "report-fixture", coverage: { enabled: false } },
 });

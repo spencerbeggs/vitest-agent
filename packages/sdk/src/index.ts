@@ -41,6 +41,7 @@ export * from "./schemas/Options.js";
 export * from "./schemas/RenderState.js";
 export * from "./schemas/RunDiagnostics.js";
 export * from "./schemas/RunEvent.js";
+export * from "./schemas/RunOrigin.js";
 export * from "./schemas/RunReportFile.js";
 export * from "./schemas/RunScope.js";
 export * from "./schemas/StrayOutput.js";

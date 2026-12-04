@@ -55,6 +55,60 @@ export interface RunScopeSummary {
 	readonly lastResult: "passed" | "failed" | "interrupted";
 }
 /**
+ * Narrows `DataReader.getImportedHistory`.
+ * @public
+ */
+export interface ImportedHistoryOptions {
+	/** Where the runs executed. Defaults to `ci`. */
+	readonly origin?: "local" | "ci";
+	readonly testName?: string;
+	readonly modulePath?: string;
+	/** Keep only imported runs recorded in this scope (sdk `RunScope.key`). */
+	readonly scopeKey?: string;
+	/** Most tests returned; `totalTests` counts them before the cap. */
+	readonly maxTests?: number;
+}
+/**
+ * One test's failures across a project's imported runs.
+ * @public
+ */
+export interface ImportedTestFailureSummary {
+	readonly fullName: string;
+	readonly modulePath: string;
+	/** Imported runs in which the test failed. */
+	readonly failedRuns: number;
+	readonly lastFailedAt: string;
+	readonly lastFailedCommit: string | null;
+	readonly lastFailedRef: string | null;
+	readonly lastErrorMessage: string | null;
+	/**
+	 * Whether the test failed in the project's newest imported run. Records
+	 * that share that run's provider, run id and attempt (the jobs or matrix
+	 * legs of one CI run) count as the newest run together.
+	 */
+	readonly failedInLatestRun: boolean;
+}
+/**
+ * A project's imported run records and the tests that failed in them
+ * (issue 810), as `DataReader.getImportedHistory` answers.
+ * @public
+ */
+export interface ImportedHistory {
+	readonly origin: "local" | "ci";
+	/** Imported runs of the project: one per project report of a run record. */
+	readonly runs: number;
+	/** How many of those failed. */
+	readonly failedRuns: number;
+	readonly firstRun: string | null;
+	readonly lastRun: string | null;
+	readonly lastRunCommit: string | null;
+	readonly lastRunRef: string | null;
+	/** Tests with a failure, before `maxTests`. */
+	readonly totalTests: number;
+	/** Most recently failed first. */
+	readonly tests: ReadonlyArray<ImportedTestFailureSummary>;
+}
+/**
  * One scope a project has a coverage trend in, as
  * `DataReader.getCoverageScopes` lists it.
  * @public
@@ -610,6 +664,15 @@ export class DataReader extends Context.Service<
 			project: string,
 			options?: RetriedTestQueryOptions,
 		) => Effect.Effect<ReadonlyArray<RetriedTest>, DataStoreError>;
+		/**
+		 * The project's imported run records and the tests that failed in them
+		 * (issue 810). Imported runs are kept apart from the project's own:
+		 * no other reader sees them.
+		 */
+		readonly getImportedHistory: (
+			project: string,
+			options?: ImportedHistoryOptions,
+		) => Effect.Effect<ImportedHistory, DataStoreError>;
 		/** Annotations recorded for a test in the project's latest run. */
 		readonly getAnnotationsForTest: (
 			project: string,

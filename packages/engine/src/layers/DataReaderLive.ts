@@ -39,6 +39,9 @@ import type {
 	FlakyTest,
 	HistoryQueryOptions,
 	HypothesisDetail,
+	ImportedHistory,
+	ImportedHistoryOptions,
+	ImportedTestFailureSummary,
 	MainAgentRef,
 	ModuleCacheHistory,
 	ModuleCacheHistoryOptions,
@@ -1515,6 +1518,118 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				}
 				return grouped;
 			});
+
+		const getImportedHistory = (
+			project: string,
+			options?: ImportedHistoryOptions,
+		): Effect.Effect<ImportedHistory, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("getImportedHistory").pipe(Effect.annotateLogs({ project, ...options }));
+				const origin = options?.origin ?? "ci";
+				const testName = options?.testName ?? null;
+				const modulePath = options?.modulePath ?? null;
+				const scopeKey = options?.scopeKey ?? null;
+				const summary = yield* sql<{
+					runs: number;
+					failed_runs: number | null;
+					first_run: string | null;
+					last_run: string | null;
+				}>`SELECT COUNT(*) AS runs,
+						SUM(CASE WHEN reason = 'failed' THEN 1 ELSE 0 END) AS failed_runs,
+						MIN(timestamp) AS first_run,
+						MAX(timestamp) AS last_run
+					FROM imported_runs
+					WHERE project = ${project} AND origin = ${origin}
+						AND (${scopeKey} IS NULL OR scope_key = ${scopeKey})`;
+				const latest = yield* sql<{
+					id: number;
+					commit_sha: string | null;
+					ref: string | null;
+					provider: string | null;
+					run_id: string | null;
+					attempt: string | null;
+				}>`
+					SELECT id, commit_sha, ref, provider, run_id, attempt FROM imported_runs
+					WHERE project = ${project} AND origin = ${origin}
+						AND (${scopeKey} IS NULL OR scope_key = ${scopeKey})
+					ORDER BY timestamp DESC, id DESC LIMIT 1`;
+				const latestRun = latest[0];
+				// The jobs and matrix legs of one CI run each upload a record, so
+				// the newest run is every record sharing its provider, run id and
+				// attempt. A record with no run id stands alone.
+				const latestIds =
+					latestRun === undefined
+						? []
+						: latestRun.run_id === null
+							? [latestRun.id]
+							: (yield* sql<{ id: number }>`
+									SELECT id FROM imported_runs
+									WHERE project = ${project} AND origin = ${origin}
+										AND (${scopeKey} IS NULL OR scope_key = ${scopeKey})
+										AND run_id = ${latestRun.run_id}
+										AND provider IS ${latestRun.provider}
+										AND attempt IS ${latestRun.attempt}`).map((r) => r.id);
+				const latestSet = new Set(latestIds);
+				const rows = yield* sql<{
+					full_name: string;
+					module_path: string;
+					failed_runs: number;
+					last_failed_at: string;
+					last_commit: string | null;
+					last_ref: string | null;
+					last_error: string | null;
+					run_ids: string;
+				}>`WITH failures AS (
+						SELECT f.full_name, f.module_path, f.error_message,
+							r.id AS run_id, r.timestamp, r.commit_sha, r.ref,
+							ROW_NUMBER() OVER (
+								PARTITION BY f.module_path, f.full_name ORDER BY r.timestamp DESC, r.id DESC, f.id DESC
+							) AS rn
+						FROM imported_test_failures f
+						JOIN imported_runs r ON r.id = f.imported_run_id
+						WHERE r.project = ${project} AND r.origin = ${origin}
+							AND (${scopeKey} IS NULL OR r.scope_key = ${scopeKey})
+							AND (${testName} IS NULL OR f.full_name = ${testName})
+							AND (${modulePath} IS NULL OR f.module_path = ${modulePath})
+					)
+					SELECT full_name, module_path,
+						COUNT(DISTINCT run_id) AS failed_runs,
+						MAX(CASE WHEN rn = 1 THEN timestamp END) AS last_failed_at,
+						MAX(CASE WHEN rn = 1 THEN commit_sha END) AS last_commit,
+						MAX(CASE WHEN rn = 1 THEN ref END) AS last_ref,
+						MAX(CASE WHEN rn = 1 THEN error_message END) AS last_error,
+						GROUP_CONCAT(DISTINCT run_id) AS run_ids
+					FROM failures
+					GROUP BY module_path, full_name
+					ORDER BY last_failed_at DESC, failed_runs DESC, module_path, full_name`;
+				const tests = rows.map(
+					(r): ImportedTestFailureSummary => ({
+						fullName: r.full_name,
+						modulePath: r.module_path,
+						failedRuns: r.failed_runs,
+						lastFailedAt: r.last_failed_at,
+						lastFailedCommit: r.last_commit,
+						lastFailedRef: r.last_ref,
+						lastErrorMessage: r.last_error,
+						failedInLatestRun: r.run_ids.split(",").some((id) => latestSet.has(Number(id))),
+					}),
+				);
+				return {
+					origin,
+					runs: summary[0]?.runs ?? 0,
+					failedRuns: summary[0]?.failed_runs ?? 0,
+					firstRun: summary[0]?.first_run ?? null,
+					lastRun: summary[0]?.last_run ?? null,
+					lastRunCommit: latestRun?.commit_sha ?? null,
+					lastRunRef: latestRun?.ref ?? null,
+					totalTests: tests.length,
+					tests: options?.maxTests === undefined ? tests : tests.slice(0, options.maxTests),
+				};
+			}).pipe(
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "read", table: "imported_runs", reason: extractSqlReason(e) }),
+				),
+			);
 
 		const getRetriedTests = (
 			project: string,
@@ -3547,6 +3662,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			getTestsForFile,
 			getErrors,
 			getRetriedTests,
+			getImportedHistory,
 			getAnnotationsForTest,
 			getArtifactsForTest,
 			getNotes,

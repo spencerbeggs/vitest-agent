@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:24:04Z
+  at: 2026-12-04T19:53:25Z
 x-okfit-integrity:
   generated:
-    body: e2089427c4903455
+    body: f8c0764bfb6e9566
 ---
 
 # @vitest-agent/mcp
@@ -500,7 +500,10 @@ large repository, and the result reports `worktree`, `totalTests` and
 `truncated`. `test_history` also takes a `scope` key (issue #802): it
 becomes `HistoryQueryOptions.scopeKey`, keeping only repeatable runs of
 that scope in `history` and `recovered`, and the result echoes it as
-`scope` and lists `scopes[]` from `DataReader.getRunScopes`. `test_status`
+`scope` and lists `scopes[]` from `DataReader.getRunScopes`. Its `ci`
+block (issue #810) comes from `DataReader.getImportedHistory(project, {
+origin: "ci", … })` with the same `testName` / `modulePath` / `maxTests`,
+and is `null` when the project has no imported CI run. `test_status`
 entries carry the latest run's `scope` from
 `ProjectRunSummary.scope`. A test's `fullName` is
 not file-qualified, so two modules can declare the same name: `test({

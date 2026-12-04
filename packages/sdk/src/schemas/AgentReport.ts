@@ -78,6 +78,14 @@ export type TagCountEntry = typeof TagCountEntry.Type;
 export const AgentReport = Schema.Struct({
 	timestamp: Schema.String,
 	project: Schema.optional(Schema.String),
+	/**
+	 * The name the project's runs are recorded under: the Vitest project
+	 * name, or `default` for an unnamed one (issue #810). Always written,
+	 * unlike `project`, which a single-project run leaves out, so a run
+	 * record imported on another machine joins the same project's history.
+	 * Omitted on a report written before the field existed.
+	 */
+	projectKey: Schema.optional(Schema.String),
 	reason: TestRunReason,
 	summary: ReportSummary,
 	failed: Schema.Array(ModuleReport),

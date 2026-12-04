@@ -497,6 +497,61 @@ export interface RegisterAgentInput {
 	readonly agentId?: string;
 }
 /**
+ * One test that failed in an imported run (issue 810).
+ * @public
+ */
+export interface ImportedTestFailureInput {
+	readonly modulePath: string;
+	readonly fullName: string;
+	readonly duration: number | null;
+	readonly errorMessage: string | null;
+}
+/**
+ * One project report of a run record, as `DataStore.importRuns` writes it
+ * (issue 810). `importKey` identifies it: a second import of the same key
+ * writes nothing.
+ * @public
+ */
+export interface ImportedRunInput {
+	readonly importKey: string;
+	/** Where the run executed. */
+	readonly origin: "local" | "ci";
+	readonly provider: string | null;
+	readonly runId: string | null;
+	readonly attempt: string | null;
+	readonly job: string | null;
+	readonly commitSha: string | null;
+	readonly ref: string | null;
+	readonly project: string;
+	readonly timestamp: string;
+	readonly reason: "passed" | "failed" | "interrupted";
+	readonly total: number;
+	readonly passed: number;
+	readonly failed: number;
+	readonly skipped: number;
+	readonly duration: number;
+	readonly scopeKey: string | null;
+	readonly scopeRepeatable: boolean | null;
+	readonly failures: ReadonlyArray<ImportedTestFailureInput>;
+}
+/**
+ * What `DataStore.importRuns` did: rows written, rows skipped because their
+ * key was already imported, and older imported runs dropped past the
+ * per-project cap.
+ * @public
+ */
+export interface ImportRunsResult {
+	readonly imported: number;
+	readonly skipped: number;
+	readonly pruned: number;
+}
+/**
+ * Newest imported runs `DataStore.importRuns` keeps for each project and
+ * origin.
+ * @public
+ */
+export const IMPORTED_RUNS_KEEP = 200;
+/**
  * What `DataStore.pruneRuns` removed: `test_runs` rows deleted (their
  * cascaded rows are not counted) and orphaned `files` rows garbage-collected.
  * @public
@@ -728,6 +783,13 @@ export class DataStore extends Context.Service<
 		 * its project and is never pruned.
 		 */
 		readonly pruneRuns: (policy: RunRetentionPolicy) => Effect.Effect<PruneRunsResult, DataStoreError>;
+		/**
+		 * Write run records from another machine into `imported_runs` and
+		 * `imported_test_failures` (issue 810), in one transaction. A key
+		 * already imported is skipped. Afterwards each project keeps its newest
+		 * {@link IMPORTED_RUNS_KEEP} imported runs of each origin.
+		 */
+		readonly importRuns: (runs: ReadonlyArray<ImportedRunInput>) => Effect.Effect<ImportRunsResult, DataStoreError>;
 		readonly associateLatestRunWithSession: (input: AssociateRunSessionInput) => Effect.Effect<void, DataStoreError>;
 		readonly backfillTestCaseTurns: (chatId: string) => Effect.Effect<number, DataStoreError>;
 		/**

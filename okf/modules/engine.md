@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:24:04Z
+  at: 2026-12-04T19:53:25Z
 x-okfit-integrity:
   generated:
-    body: 4c736d0443876ff6
+    body: 5110e913e2c25df7
 ---
 
 # @vitest-agent/engine
@@ -464,6 +464,19 @@ test. A test's tags come from the `test_cases` row of its newest run,
 found through `test_modules.relative_module_id`. `tags` is `null` when
 that row's `test_history.run_id` is NULL because the run was pruned, so
 the caller can tell unknown tags from none.
+
+Runs recorded on another machine are imported, not merged (issue #810,
+migration `0011_imported_runs`). `importedRunsOf`
+(`lib/import-run-report.ts`) maps a run record to rows, and
+`importRunRecordsEffect` (`programs/import-run-records.ts`) reads files or
+directories, searched at any depth for `run.json`, and collects a path it
+cannot import in `errors` rather than failing. `DataStore.importRuns(rows)`
+writes in one transaction, skips an `import_key` already present, and keeps
+the newest 200 (`IMPORTED_RUNS_KEEP`) imported runs per project and origin.
+`DataReader.getImportedHistory(project, { origin?, testName?, modulePath?,
+maxTests? })` returns the run counts, the window, and per-test failure
+summaries. No other reader sees these tables; see [Model: SQLite
+schema](../models/sqlite-schema.md) for why.
 
 `programs/coverage-check.ts` holds the two coverage-gate programs the CLI's
 `coverage` commands wrap (issue 808, [Decision
