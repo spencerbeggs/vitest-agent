@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T03:01:42Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 2f8a62d1839ca9bd
+    body: 8d7fa484ae4906de
 ---
 
 # @vitest-agent/sdk
@@ -197,7 +197,7 @@ by concern:
   function for a given source line, feeding the engine's stable
   failure-signature hash).
 - **Formatting** — `ansi.ts` (`stripAnsi`), `format-scoped-coverage-note.ts`
-  (the single source of the "partial run" sentence, described below). Range compression for uncovered lines is `@effected/cli-kit`'s
+  (the single source of the "filtered run" sentence, described below). Range compression for uncovered lines is `@effected/cli-kit`'s
   `Fmt.ranges`, called by the plugin's `CoverageAnalyzerLive`.
 - **Paths and identity** — `posix-path.ts` (above), `test-location.ts`
   (`classifyTestPath` and its constants), `canonicalize-git-url.ts`
@@ -414,11 +414,12 @@ and `CoverageRenderState` carry the optional `targets` and
 
 `utils/format-scoped-coverage-note.ts` exports the pure
 `formatScopedCoverageNote(testedFileCount, totalFileCount?)`, producing
-`"Coverage thresholds skipped: partial run (N of M test files)"` (or
+`"Coverage is from a filtered run (N of M test files)"` (or
 `"(N test files)"` when the total is unknown). It is the single source of
-that sentence across every surface that needs it: the MCP `run_tests`
-result's structured `scopedNote` field, and both `@vitest-agent/ui`
-dispatch entry points.
+that sentence for both `@vitest-agent/ui` dispatch entry points. The
+note says only where the numbers came from: since issue #807 Vitest's
+native threshold check still applies to the run, and the MCP `run_tests`
+result no longer carries a `scopedNote` field.
 
 ### Published JSON Schema documents (`schemas/`)
 

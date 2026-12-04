@@ -82,8 +82,7 @@ export const CoverageReport = Schema.Struct({
 	belowTarget: Schema.optional(Schema.Array(FileCoverageReport)),
 	belowTargetFiles: Schema.optional(Schema.Array(Schema.String)),
 	// Issue #391: threshold globs whose aggregate is below their numbers.
-	// Absent when none fall short (and on scoped runs, where a partial
-	// coverage map says nothing about a glob's aggregate).
+	// Absent when none fall short.
 	globShortfalls: Schema.optional(Schema.Array(GlobShortfall)),
 }).annotate({ identifier: "CoverageReport" });
 /** @public */

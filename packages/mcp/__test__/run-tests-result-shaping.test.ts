@@ -3,7 +3,7 @@
  * #336): scope derivation (files / project / tags sanitization and the
  * composed tag expression), the filter-driven `no-match` discriminator, and
  * the `ok` / `no-match` payload shapes (scope echo, projectRoot echo,
- * scopedNote, classifications).
+ * classifications).
  *
  * Seam: `vitestLoader` is substituted with a fake `createVitest` whose
  * `start()` resolves plain values, so no nested Vitest runs. The fixture
@@ -17,7 +17,6 @@ import { join } from "node:path";
 import { ProjectDiscoveryTest } from "@vitest-agent/engine";
 import { DataStoreTestLayer } from "@vitest-agent/engine/testing";
 import type { AgentReport } from "@vitest-agent/sdk";
-import { formatScopedCoverageNote } from "@vitest-agent/sdk";
 import { Layer, ManagedRuntime, Result } from "effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { McpSession } from "../src/session.js";
@@ -190,7 +189,7 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 	});
 
 	describe("ok payload", () => {
-		it("echoes an unscoped run: null scope fields, null scopedNote, no project key, empty classifications", async () => {
+		it("echoes an unscoped run: null scope fields, no scopedNote, no project key, empty classifications", async () => {
 			arrange();
 			const result = await run({});
 			expect(result.kind).toBe("ok");
@@ -205,11 +204,11 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 				repeatable: true,
 			});
 			expect("project" in result).toBe(false);
-			expect(result.scopedNote).toBeNull();
+			expect("scopedNote" in result).toBe(false);
 			expect(result.classifications).toEqual({});
 		});
 
-		it("echoes a scoped run verbatim with the scoped-coverage note and the top-level project", async () => {
+		it("echoes a scoped run verbatim with the top-level project", async () => {
 			arrange({ unhandledErrors: [new Error("boom")], totalSpecs: 3 });
 			const tags = { none: ["slow"] };
 			const result = await run({ files: ["a.test.ts"], project: "p", tags, coverage: true });
@@ -224,16 +223,7 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 				key: "projects=p;tags=not slow",
 				repeatable: false,
 			});
-			expect(result.scopedNote).toBe(formatScopedCoverageNote(0, 3));
 			expect(result.report.unhandledErrors?.[0]?.message).toBe("boom");
-		});
-
-		it("carries no scoped-coverage note for a scoped run that collected no coverage (#805)", async () => {
-			arrange({ totalSpecs: 3, unhandledErrors: [new Error("boom")] });
-			const result = await run({ files: ["a.test.ts"] });
-			expect(result.kind).toBe("ok");
-			if (result.kind !== "ok") return;
-			expect(result.scopedNote).toBeNull();
 		});
 	});
 });
@@ -358,7 +348,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				scopedNote: null,
 			});
 			expect(payload).toEqual({
 				kind: "ok",
@@ -367,7 +356,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				report,
 				classifications: {},
 				verdicts: { tests: "passed", coverage: noCoverage },
-				scopedNote: null,
 			});
 			expect("project" in payload).toBe(false);
 		});
@@ -383,7 +371,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				scopedNote: null,
 				coverageVerdict: missed,
 			});
 			expect(payload.verdicts).toEqual({ tests: "passed", coverage: missed });
@@ -393,7 +380,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report: { ...report, summary: { ...report.summary, failed: 1 } },
 				classifications: undefined,
-				scopedNote: null,
 			});
 			expect(failing.verdicts.tests).toBe("failed");
 		});
@@ -405,7 +391,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: new Map([["t", "flaky"]]),
-				scopedNote: "note",
 			});
 			expect(payload).toEqual({
 				kind: "ok",
@@ -422,7 +407,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				report,
 				classifications: { t: "flaky" },
 				verdicts: { tests: "passed", coverage: noCoverage },
-				scopedNote: "note",
 			});
 			expect("suggestedActions" in payload).toBe(false);
 		});
@@ -434,7 +418,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				scopedNote: null,
 			};
 			expect(toOkPayload({ ...base, suggestedActions: [action] }).suggestedActions).toEqual([action]);
 			expect("suggestedActions" in toOkPayload({ ...base, suggestedActions: [] })).toBe(false);
@@ -451,7 +434,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				scopedNote: null,
 				suggestedActions: [action],
 				runDiagnostics,
 			});
@@ -467,7 +449,6 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				projectRoot: "/repo",
 				report,
 				classifications: undefined,
-				scopedNote: null,
 			});
 			expect("runDiagnostics" in payload).toBe(false);
 			expect("suggestedActions" in payload).toBe(false);

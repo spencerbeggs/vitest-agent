@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: dea42aed192ffd91
+    body: dfa080605b33fdbc
 ---
 
 # @vitest-agent/engine
@@ -425,6 +425,24 @@ existed), `getRunScopes(project)` lists the scopes a project has runs in as
 `lastRun`, `lastResult`, most recent first), and
 `HistoryQueryOptions.scopeKey` narrows `getHistory` to repeatable runs of
 that key. See [Model: SQLite schema](../models/sqlite-schema.md).
+
+Coverage is stored per scope too (issue #807, migration
+`0010_coverage_scope`, see [Decision
+93](../decisions/93-coverage-per-scope.md)). `coverage_trends`,
+`file_coverage` and `coverage_baselines` carry `scope_key`.
+`DataStore.writeCoverage(runId, rows, scopeKey?)`,
+`writeTrends(project, runId, entry, scopeKey?)` and
+`writeBaselines(baselines, scopeKey?)` write under the key, `all` when
+omitted; `writeThresholds` and `writeTargets` restate config and always
+write under `all`. The trend's 50-entry window is per project and scope.
+`DataReader.getCoverage(project, scopeKey?)`, `getTrends(project, limit?,
+scopeKey?)` and `getBaselines(project, scopeKey?)` read one scope, `all`
+by default; `getCoverageScopes(project)` lists the scopes a project has a
+trend in as `CoverageScopeSummary[]` (`key`, `entries`, `lastRun`, newest
+first). `getCoverage` falls back to the project's newest run only for
+`all`; any other scope answers only from a run that recorded it, with
+`scoped: true`. `pruneRuns` keeps each project's newest coverage run of
+every scope.
 
 ## XDG path resolution
 

@@ -44,6 +44,10 @@ export type TestCoverageResultType = Schema.Schema.Type<typeof TestCoverageResul
  */
 export const TestCoverageInput = Schema.Struct({
 	project: Schema.optionalKey(Schema.String).annotate({ description: "Project name" }),
+	scope: Schema.optionalKey(Schema.String).annotate({
+		description:
+			"A scope key, as `test_history` lists them in `scopes[].key` and `run_tests` returns in `scope.key`: `all`, or `projects=<a>,<b>;tags=<expr>`. Default `all`, the whole workspace. Coverage of a project or tag slice is its own series.",
+	}),
 });
 /**
  * The decoded {@link TestCoverageInput}.
@@ -63,7 +67,7 @@ export const handleTestCoverage = (
 	Effect.gen(function* () {
 		const reader = yield* DataReader;
 		const project = input.project ?? "default";
-		const coverageOpt = yield* reader.getCoverage(project);
+		const coverageOpt = yield* reader.getCoverage(project, input.scope);
 		if (Option.isNone(coverageOpt)) {
 			return { dataAvailable: false as const, project };
 		}

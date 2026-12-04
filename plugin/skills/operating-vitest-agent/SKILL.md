@@ -68,12 +68,14 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
      "scoped"`), a run without `coverage: true` (`"no-coverage"`), and a
      project with no targets (`"no-targets"`).
    - Native `coverage.thresholds`, when a project sets them, are a hard
-     gate on a full run. A call scoped with `files`, `project`, `tags` or
-     `lastFailed` is a partial run, and the reporter skips them for it.
-     The `ok` result's `scopedNote` says so and how many of the project's
-     test files ran.
-   - `report.coverage.scoped` and the stored `test_runs.scoped` flag mark
-     a partial run. Baselines ratchet only on a full run.
+     gate on every coverage run. A filtered coverage run in such a project
+     fails Vitest's own check, because its totals are lower than a whole
+     run's.
+   - Coverage is saved per scope. A `project` or `tags` slice has its own
+     trend and baseline, read back by passing the run's `scope.key` as
+     `scope` to `test_trends`, `test_coverage` or `file_coverage`. A run
+     narrowed by `files` or `lastFailed` returns its coverage and saves none
+     of it.
 7. **Concurrent runs each get their own coverage directory.** Every
    `run_tests` call writes coverage to its own temporary directory. A plain
    `vitest run` does the same for the `agent` executor only: a human's

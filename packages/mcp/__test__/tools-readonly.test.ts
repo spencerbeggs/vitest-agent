@@ -268,7 +268,7 @@ describe("test_history: served schema and single-test scoping (was server-test-h
 describe("test_trends", () => {
 	it("returns dataAvailable=false for a project with no trend entries", async () => {
 		const result = await call("test_trends", { project: "nope" });
-		expect(result.structuredContent).toEqual({ dataAvailable: false, project: "nope" });
+		expect(result.structuredContent).toEqual({ dataAvailable: false, project: "nope", scope: "all", scopes: [] });
 	});
 
 	it("returns the trend record after seeding", async () => {

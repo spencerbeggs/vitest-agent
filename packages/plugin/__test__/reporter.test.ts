@@ -1174,7 +1174,7 @@ describe("AgentReporter", () => {
 			expect(coverageReady.gaps.map((g) => g.file)).toEqual(["/abs/src/foo.ts"]);
 		});
 
-		it("does not emit ThresholdViolation events on a partial run even when a metric is below threshold", async () => {
+		it("emits ThresholdViolation events on a partial run too: Vitest applies its native check to it (issue #807)", async () => {
 			const events: RunEvent[] = [];
 			const reporter = new AgentReporter({
 				cacheDir: tmpDir,
@@ -1206,11 +1206,11 @@ describe("AgentReporter", () => {
 
 			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
 
-			expect(events.some((e) => e._tag === "ThresholdViolation")).toBe(false);
+			expect(events.some((e) => e._tag === "ThresholdViolation")).toBe(true);
 			expect(events.some((e) => e._tag === "CoverageReady")).toBe(true);
 		});
 
-		it("neutralizes vitest.coverageProvider.options.thresholds on a partial run", async () => {
+		it("leaves vitest.coverageProvider.options.thresholds alone on a partial run (issue #807)", async () => {
 			const reporter = new AgentReporter({
 				cacheDir: tmpDir,
 				consoleMode: "silent",
@@ -1224,99 +1224,107 @@ describe("AgentReporter", () => {
 				autoUpdate: false,
 				"src/special/**": { lines: 100 },
 			};
-			const mockVitest = {
+			const before = structuredClone(thresholds);
+			reporter._vitest = {
 				config: {},
 				version: "test",
 				filenamePattern: ["src/foo.test.ts"],
 				coverageProvider: { options: { thresholds } },
 			};
-			reporter._vitest = mockVitest;
 
+			reporter.onTestRunStart([]);
 			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
-
-			expect(thresholds.lines).toBeUndefined();
-			expect(thresholds.functions).toBeUndefined();
-			expect(thresholds.branches).toBeUndefined();
-			expect(thresholds.statements).toBeUndefined();
-			expect(thresholds["src/special/**"]).toBeUndefined();
-			expect(thresholds.perFile).toBe(true);
-			expect(thresholds.autoUpdate).toBe(false);
-		});
-
-		it("restores neutralized thresholds on the next onTestRunStart (watch-mode rerun)", async () => {
-			const reporter = new AgentReporter({
-				cacheDir: tmpDir,
-				consoleMode: "silent",
-			});
-			const thresholds: Record<string, unknown> = {
-				lines: 90,
-				functions: 90,
-				branches: 90,
-				statements: 90,
-				perFile: true,
-				autoUpdate: false,
-				"src/special/**": { lines: 100 },
-			};
-			const mockVitest = {
-				config: {},
-				version: "test",
-				filenamePattern: ["src/foo.test.ts"],
-				coverageProvider: { options: { thresholds } },
-			};
-			reporter._vitest = mockVitest;
-
-			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
-
-			// Sanity: the partial run neutralized the keys, as covered above.
-			expect(thresholds.lines).toBeUndefined();
-
-			// Watch mode: same reporter instance, same provider object, a new
-			// run begins via onTestRunStart.
 			reporter.onTestRunStart([]);
 
-			expect(thresholds.lines).toBe(90);
-			expect(thresholds.functions).toBe(90);
-			expect(thresholds.branches).toBe(90);
-			expect(thresholds.statements).toBe(90);
-			expect(thresholds["src/special/**"]).toEqual({ lines: 100 });
-			// Unrelated shape-only keys were never touched.
-			expect(thresholds.perFile).toBe(true);
-			expect(thresholds.autoUpdate).toBe(false);
+			expect(thresholds).toEqual(before);
 		});
 
-		it("leaves thresholds untouched and records an empty snapshot on a full (non-partial) run", async () => {
-			const reporter = new AgentReporter({
-				cacheDir: tmpDir,
-				consoleMode: "silent",
+		describe("coverage per scope (issue #807)", () => {
+			const coverageAt = (pct: number) => ({
+				getCoverageSummary: () => ({
+					statements: { pct },
+					branches: { pct },
+					functions: { pct },
+					lines: { pct },
+				}),
+				files: () => ["/abs/src/covered.ts"],
+				fileCoverageFor: () => ({
+					toSummary: () => ({
+						statements: { pct },
+						branches: { pct },
+						functions: { pct },
+						lines: { pct },
+					}),
+					getUncoveredLines: () => [],
+				}),
 			});
-			const thresholds: Record<string, unknown> = {
-				lines: 90,
-				functions: 90,
-				branches: 90,
-				statements: 90,
-				perFile: true,
-				autoUpdate: false,
+			const coverageRun = async (vitest: Record<string, unknown>, pct: number): Promise<void> => {
+				const reporter = new AgentReporter({
+					cacheDir: tmpDir,
+					consoleMode: "silent",
+					coverageTargets: { global: { lines: 95 } } as Record<string, unknown>,
+				});
+				reporter._vitest = { version: "test", ...vitest };
+				reporter.onTestRunStart([{}]);
+				reporter.onCoverage(coverageAt(pct));
+				await reporter.onTestRunEnd(
+					[makeTestModule({ moduleId: "/abs/src/covered.test.ts", tests: [makeTestCase()] })],
+					[],
+					"passed",
+				);
 			};
-			const mockVitest = {
-				config: {},
-				version: "test",
-				// No filenamePattern, no projectFilter — a full run.
-				coverageProvider: { options: { thresholds } },
+			const read = <T>(query: string): Array<T> => {
+				const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+				const rows = db.prepare(query).all() as Array<T>;
+				db.close();
+				return rows;
 			};
-			reporter._vitest = mockVitest;
-			reporter.onTestRunStart(new Array(1));
+			const tagged = { config: { cliOptions: { tagsFilter: ["!e2e"] } } };
 
-			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+			it("gives a tag-filtered coverage run its own trend series, apart from the whole workspace's", async () => {
+				await coverageRun({ config: {} }, 80);
+				await coverageRun(tagged, 40);
+				await coverageRun(tagged, 45);
+				await coverageRun({ config: {} }, 82);
 
-			expect(thresholds.lines).toBe(90);
-			expect(thresholds.functions).toBe(90);
-			expect(thresholds.branches).toBe(90);
-			expect(thresholds.statements).toBe(90);
+				expect(
+					read("SELECT scope_key, lines, direction FROM coverage_trends ORDER BY scope_key, timestamp, id"),
+				).toEqual([
+					{ scope_key: "all", lines: 80, direction: "stable" },
+					{ scope_key: "all", lines: 82, direction: "improving" },
+					{ scope_key: "tags=!e2e", lines: 40, direction: "stable" },
+					{ scope_key: "tags=!e2e", lines: 45, direction: "improving" },
+				]);
+			});
 
-			// A subsequent onTestRunStart must not re-add anything (snapshot
-			// was empty) and must not throw.
-			expect(() => reporter.onTestRunStart([])).not.toThrow();
-			expect(thresholds.lines).toBe(90);
+			it("ratchets a slice's baseline apart from the whole workspace's", async () => {
+				await coverageRun({ config: {} }, 80);
+				await coverageRun(tagged, 40);
+
+				expect(
+					read(
+						"SELECT scope_key, value FROM coverage_baselines WHERE kind = 'baseline' AND metric = 'lines' AND pattern = '' ORDER BY scope_key",
+					),
+				).toEqual([
+					{ scope_key: "all", value: 80 },
+					{ scope_key: "tags=!e2e", value: 40 },
+				]);
+			});
+
+			it("stamps a slice's per-file coverage rows with its scope key", async () => {
+				await coverageRun(tagged, 40);
+
+				expect(read("SELECT DISTINCT scope_key FROM file_coverage")).toEqual([{ scope_key: "tags=!e2e" }]);
+			});
+
+			it("saves no coverage for a run a file filter narrowed", async () => {
+				await coverageRun({ config: {}, filenamePattern: ["src/covered.test.ts"] }, 40);
+
+				expect(read("SELECT COUNT(*) AS cnt FROM test_runs")).toEqual([{ cnt: 1 }]);
+				expect(read("SELECT COUNT(*) AS cnt FROM coverage_trends")).toEqual([{ cnt: 0 }]);
+				expect(read("SELECT COUNT(*) AS cnt FROM file_coverage")).toEqual([{ cnt: 0 }]);
+				expect(read("SELECT COUNT(*) AS cnt FROM coverage_baselines")).toEqual([{ cnt: 0 }]);
+			});
 		});
 
 		it("skips writing coverage thresholds/targets rows on a partial run (issue #237 follow-up)", async () => {

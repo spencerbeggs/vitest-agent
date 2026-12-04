@@ -153,10 +153,9 @@ export const strayOutputNoteFor = (inputs: DispatchInputs): string | null => {
 /**
  * Build the scoped-coverage note for this run, or `null` on a full
  * (non-scoped) run. Shared by {@link dispatch} and the Ink entry's `dispatchInk` so
- * both render paths surface the same information (issue #160 gap 1) —
- * Vitest's coverage thresholds are meaningless against a subset of the
- * project's test files, so every cell's own threshold-flavored coverage
- * text is followed by an explanation of why to disregard it.
+ * both render paths surface the same information (issue #160 gap 1):
+ * the coverage numbers above it come from a subset of the project's test
+ * files.
  *
  * @internal
  */

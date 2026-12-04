@@ -21,7 +21,6 @@ import {
 	buildAgentReport,
 	buildConsoleLeaks,
 	collectConsoleLeakEntries,
-	formatScopedCoverageNote,
 	makeRunScope,
 	readStrayOutput,
 	suggestedActionsFromRunDiagnostics,
@@ -93,13 +92,6 @@ const RunTestsOk = Schema.Struct({
 	}).annotate({
 		description:
 			"The run's two verdicts (issue #806). `tests` is the test result. `coverage` is coverage against the project's coverageTargets: a signal that never fails the run and says nothing about a native `coverage.thresholds` gate the project may also set, and `not-evaluated` unless the call passed `coverage: true` unfiltered and the project sets targets.",
-	}),
-	scopedNote: Schema.optional(Schema.NullOr(Schema.String)).annotate({
-		description:
-			"Set (issue #160) when this call collected coverage (`coverage: true`) and was scoped to a subset of the " +
-			"project's test files (files/project/tags filter supplied). Vitest enforces coverage.thresholds against the whole-project denominator regardless of " +
-			"how many files ran, so a scoped run's threshold check is unreliable; this note explains why no coverage " +
-			"verdict should be trusted for this call. `null`/absent means the run was unscoped or collected no coverage.",
 	}),
 	suggestedActions: Schema.optionalKey(Schema.Array(SuggestedActionRecord)).annotate({
 		description:
@@ -927,7 +919,6 @@ export function toOkPayload(args: {
 	readonly projectRoot: string;
 	readonly report: AgentReport;
 	readonly classifications: ReadonlyMap<string, string> | undefined;
-	readonly scopedNote: string | null;
 	/** Config-time suggested actions the plugin published (issue #544); omitted from the payload when absent or empty. */
 	readonly suggestedActions?: ReadonlyArray<SuggestedActionRecord>;
 	/** Run diagnostics the plugin published (issue #544); their actions follow the config actions. */
@@ -969,7 +960,6 @@ export function toOkPayload(args: {
 				filesBelowTarget: 0,
 			},
 		},
-		scopedNote: args.scopedNote,
 		...(suggestedActions.length > 0 ? { suggestedActions } : {}),
 		...(args.runDiagnostics !== undefined && { runDiagnostics: args.runDiagnostics }),
 	};
@@ -1232,29 +1222,11 @@ const runVitest = (args: {
 			);
 		}
 
-		// Issue #160: a filtered coverage call (files/project/tags) only exercises
-		// a subset of the project's test files. Vitest enforces
-		// coverage.thresholds against the whole-project denominator
-		// regardless of how many files ran, so surface why a coverage
-		// verdict from this call should not be trusted. Best-effort:
-		// `globTestSpecifications()` failing (e.g. an unusual project
-		// config) degrades to a note with no total-file count rather
-		// than failing the whole call.
-		let scopedNote: string | null = null;
-		if (hasFilter && input.coverage === true) {
-			const totalFileCount = yield* step(() => vitest.globTestSpecifications()).pipe(
-				Effect.map((specs): number | undefined => specs.length),
-				Effect.orElseSucceed(() => undefined),
-			);
-			scopedNote = formatScopedCoverageNote(testModules.length, totalFileCount);
-		}
-
 		return toOkPayload({
 			scope,
 			projectRoot: resolvedRoot,
 			report,
 			classifications,
-			scopedNote,
 			...(configSuggestedActions !== undefined && { suggestedActions: configSuggestedActions }),
 			...(runDiagnostics !== undefined && { runDiagnostics }),
 			...(coverageVerdict !== undefined && { coverageVerdict }),

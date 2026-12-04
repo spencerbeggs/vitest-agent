@@ -32,17 +32,21 @@ sources:
     title: Model a run's scope explicitly instead of inferring partial runs
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T01:07:48Z
+  at: 2026-12-04T03:01:42Z
 x-okfit-integrity:
   generated:
-    body: 166b0ee5ae9667c2
+    body: 8a12647f74826b5f
   verified:
     by: human:spencer
-    at: 2026-12-04T00:49:57Z
-    content: b7b7077367b04de7
+    at: 2026-12-04T03:04:27Z
+    content: b8506f8dd885162a
 verified:
   - by: human:spencer
     at: 2026-12-04T00:49:57Z
+  - by: human:spencer
+    at: 2026-12-04T01:56:04Z
+  - by: human:spencer
+    at: 2026-12-04T03:04:27Z
 ---
 
 # A run states its scope instead of the reporter inferring a partial run
@@ -111,9 +115,10 @@ project's `AgentReport.scope`, and passes it to `writeRun`. It publishes
 the scope on the Vitest instance under `Symbol.for("vitest-agent:run-scope")`
 so the MCP server reads the same value without importing the
 plugin[^reporter]. The coverage boolean is derived:
-`isPartial = !isWholeRun(scope)`. Coverage behaviour for a non-whole run
-is unchanged: `processScoped`, the native threshold neutralisation of
-Decision 59, and no baseline or trend writes.
+`isPartial = !isWholeRun(scope)`, and a non-whole run routes coverage
+through `processScoped`. How coverage is saved per scope, and the removal
+of Decision 59's threshold neutralisation, are [Decision
+93](./93-coverage-per-scope.md).
 
 Engine migration `0009_run_scope` adds five `test_runs` columns
 (`scope_key`, `scope_projects`, `scope_tags`, `scope_repeatable`,
@@ -155,15 +160,15 @@ repeatable runs of that scope[^history].
   `packages/plugin/src/utils/is-partial-run.ts` are removed.
 - `AgentReport.scope` is optional, so the hosted `schemas/5.0/run.json`
   gained it in place as an additive change.
-- `test_trends` is unchanged. Trend rows are written only by whole-suite
-  runs. Coverage per scope is issue #807.
+- Coverage per scope (issue #807) is [Decision
+  93](./93-coverage-per-scope.md).
 
 ## Related
 
 - [Decision 59 — Detect Partial Runs and Neutralise the Native Threshold
   Check](./59-detect-partial-runs-and-neutralise-the-native-threshold-check.md),
-  whose detection half this Decision replaces. Its threshold neutralisation
-  and `testNamePattern` rule still stand.
+  whose detection half this Decision replaces. Its `testNamePattern` rule
+  still stands; Decision 93 removed its threshold neutralisation.
 - [Module: plugin](../modules/plugin.md)
 - [Model: SQLite schema](../models/sqlite-schema.md)
 - [Interface: MCP tools](../interfaces/mcp-tools.md)

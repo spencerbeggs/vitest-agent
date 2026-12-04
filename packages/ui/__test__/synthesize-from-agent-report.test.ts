@@ -162,11 +162,11 @@ describe("synthesizeFromAgentReport — coverage", () => {
 		expect(events.some((e) => e._tag === "ThresholdViolation")).toBe(false);
 	});
 
-	it("carries scoped/scopedFiles/totalFiles onto CoverageReady and emits no ThresholdViolation for a scoped run (issue #160 gap 1)", () => {
+	it("carries scoped/scopedFiles/totalFiles onto CoverageReady, with the violations a scoped run still has (issue #807)", () => {
 		const events = synthesizeFromAgentReport(
 			baseReport({
 				coverage: {
-					// Below threshold, but scoped — must NOT synthesize violations.
+					// Below threshold: Vitest's native check applies to a scoped run too.
 					totals: { lines: 40, branches: 40, functions: 40, statements: 40 },
 					thresholds: { global: { lines: 80, branches: 80 }, patterns: [] },
 					scoped: true,
@@ -177,7 +177,7 @@ describe("synthesizeFromAgentReport — coverage", () => {
 				},
 			}),
 		);
-		expect(events.some((e) => e._tag === "ThresholdViolation")).toBe(false);
+		expect(events.filter((e) => e._tag === "ThresholdViolation")).toHaveLength(2);
 		const coverageReady = events.find((e) => e._tag === "CoverageReady");
 		expect(coverageReady).toMatchObject({ scoped: true, scopedFiles: 2, totalFiles: 47 });
 	});
