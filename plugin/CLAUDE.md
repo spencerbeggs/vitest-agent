@@ -151,7 +151,7 @@ Nine skills:
 | `writing-tests` | the model, and a pointer from `tdd-cycle` | both | Router for the Vitest features agents skip; `references/` for assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments |
 | `setup` | the user (`disable-model-invocation: true`) | both | Wire `AgentPlugin` into a project |
 | `configure` | the user (`disable-model-invocation: true`) | both | Show the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
-| `eject` | the user (`disable-model-invocation: true`) | both | Migrate a config off the removed `AgentPlugin.discover()` to explicit projects and authored tags |
+| `eject` | the user (`disable-model-invocation: true`) | both | Migrate a project from plugin 6 to 7: a config off the removed `AgentPlugin.discover()` to explicit projects and authored tags, then the coverage and sidecar changes |
 
 The nine former TDD primitives, `debugging`, `coverage-improvement` and `configuration` are now sections or reference pages of the skills above, not skills. A new `SKILL.md` needs its own moment, invocation or audience; a topic is a reference page. Name tools, skills and agents in bodies with pluginfinity tokens (`{{skill configure}}`) where the spelling differs per host.
 

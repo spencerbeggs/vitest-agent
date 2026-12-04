@@ -1,6 +1,6 @@
 ---
 name: eject
-description: Migrate a Vitest config off AgentPlugin.discover() to explicit projects and authored tags
+description: Migrate a project from @vitest-agent/plugin 6 to 7, starting with a Vitest config that calls AgentPlugin.discover()
 disable-model-invocation: true
 ---
 
@@ -11,8 +11,27 @@ disable-model-invocation: true
 each test file by its filename. A config that still calls them does not load.
 
 This skill rewrites the project's Vitest config so it states its own projects
-and tags. Work through the steps in order. The aim is the same tests, in the
-same projects, with the same tags as before.
+and tags. Then it makes the other changes plugin 7 needs. Work through the steps
+in order. The aim is the same tests, in the same projects, with the same tags as
+before.
+
+A project that never called `AgentPlugin.discover()` starts at step 3 and
+skips step 5.
+
+## Before you start
+
+Read the installed version in `node_modules/@vitest-agent/plugin/package.json`.
+
+- **Version 6:** the old config still loads. Record what it resolves to, then
+  install version 7 after step 5. Use the project's own package manager for
+  each command below.
+
+  ```sh
+  npx vitest list --filesOnly --json=before-files.json
+  ```
+
+- **Version 7:** the old config does not load, so nothing can be recorded. In
+  step 7, compare against the test files on disk.
 
 ## 1. Read what the config does today
 
@@ -28,13 +47,6 @@ something you write out:
 | `discover({ configure: { "<name>": {...} } })` | `test` fields merged into one project |
 | `.addProject({ name, path })` | A project for a folder that is not a workspace package |
 | `AgentPlugin({ discoverStrategy })` | The same strategy, used to tag files. `false` meant no tagging |
-
-If the old plugin version is still installed, record what the config resolves
-to before you change it, so step 6 has something to compare against:
-
-```sh
-npx vitest list --filesOnly --json=before-files.json
-```
 
 ## 2. Write the projects
 
@@ -57,10 +69,16 @@ gave each package this project, with paths anchored at the package:
 ```
 
 - List only packages that have test files. Discovery skipped the rest.
+- A repository with one package got one project, named for the root
+  `package.json`. Its paths have no `packages/pkg/` prefix.
+- Discovery also excluded `node_modules`, `.git` and `dist` at any depth under
+  `src/` and `__test__/`. `configDefaults.exclude` covers the first two. Add
+  `packages/pkg/{src,__test__}/**/dist/**` when a package has a nested `dist`.
 - Add `packages/pkg/src/**/*.{test,spec}.*` to `include` for a package that
   keeps tests beside its source.
 - Add `setupFiles: ["packages/pkg/vitest.setup.ts"]` for a package that has
-  that file. Discovery wired it for you.
+  that file. Discovery wired the first of `vitest.setup.ts`, `.tsx`, `.js` and
+  `.jsx` it found.
 - Merge each `configure` entry and each `buildProject` change into the project
   it named. Leave out a package whose `buildProject` returned `null`.
 - Write each `.addProject()` entry as one more project.
@@ -106,7 +124,8 @@ says so. For a whole file, add a `@module-tag` line to a comment at the top:
 - **Tag these files before you run anything.** An untagged `e2e` file falls
   back to Vitest's five-second timeout and loses its retries.
 
-Leave the other files untagged unless something filters on `unit`. Search the
+Discovery tagged every other test file `unit`. Leave those files untagged
+unless something filters on `unit`. Search the
 scripts and CI workflows for `--tags-filter`: a filter such as `unit` matches
 nothing once those files carry no tag. Either add `@module-tag unit` to them,
 or change the filter to `"!int && !e2e"`.
@@ -124,7 +143,40 @@ Prefer a tag and a filter now: tag those tests `slow`, and run
 `--tags-filter slow` in the slow one. Keep the old `include` and `exclude`
 logic in the config only if the user wants the behavior unchanged.
 
-## 6. Check that nothing was lost
+## 6. Make the other changes plugin 7 needs
+
+Search the repository for each name below and apply the change beside it.
+
+| Found | Change |
+| --- | --- |
+| `COVERAGE_LEVELS`, `COVERAGE_LEVELS_PER_FILE` | Write the numbers. Set `coverageTargets` to a plain object. Remove a `coverage.thresholds` that read from a level. |
+| `coverage.enabled: true` | Remove it and keep the provider and excludes. Add `--coverage` to the scripts that need coverage. A plain run is now recorded without it. |
+| `coverage.enabled: false` used to keep a run out of the database | Set `AgentPlugin({ persist: false })` or `VITEST_AGENT_PERSIST=0`. |
+| `@vitest-agent/sidecar` in a manifest | Remove the dependency. Nothing replaces it. |
+| `agent inject-env`, `agent sidecar-path` | Remove the call. The agent plugin's own hook does the work. |
+| `@vitest-agent/sdk/dispatch`, `buildEnvPrefix`, `rewriteBashCommand` | Remove the import. These are gone. |
+
+The old levels held these numbers:
+
+| Level | Lines, functions, statements | Branches |
+| --- | --- | --- |
+| `none` | 0 | 0 |
+| `basic` | 50 | 50 |
+| `standard` | 70 | 65 |
+| `strict` | 80 | 75 |
+| `full` | 90 | 85 |
+
+A level's `coverageTargets` half held the numbers of the next level up, and `full` held its own. A `COVERAGE_LEVELS_PER_FILE` level also set `perFile: true` in its thresholds.
+
+**Ask the user whether coverage may fail a run.** In plugin 7 a missed target
+is a separate verdict and never fails the run.
+
+- To fail a CI job on coverage, add `vitest-agent coverage check` as a step
+  after the coverage run.
+- To keep a hard gate, write literal numbers in `coverage.thresholds`. Vitest
+  then applies them to a filtered coverage run too.
+
+## 7. Check that nothing was lost
 
 ```sh
 npx vitest list --filesOnly --json=after-files.json
@@ -136,11 +188,11 @@ npx vitest list --tags-filter="e2e or int" --json=tagged.json
 - `tagged.json` lists exactly the files you tagged in step 4.
 - The suite passes.
 
-Delete the three JSON files afterwards.
+Delete the JSON files afterwards.
 
-## 7. Tell the user
+## 8. Tell the user
 
-Say which projects the config now lists, which files you tagged, and anything
-you could not carry over. Point out that a new test file is collected only if
+Say which projects the config now lists, which files you tagged, which step 6
+changes you made, and anything you could not carry over. Point out that a new test file is collected only if
 a project's `include` matches it, and gets a longer timeout only if it carries
 a tag.
