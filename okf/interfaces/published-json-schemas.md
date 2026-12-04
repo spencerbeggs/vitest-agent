@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-22T14:03:34Z
+  at: 2026-12-04T00:48:55Z
 sources:
   - id: schemastore-config
     resource: ../../packages/sdk/lib/configs/schemastore.config.ts
@@ -31,7 +31,7 @@ sources:
     resource: ../../packages/sdk/__test__/schema-drift.e2e.test.ts
 x-okfit-integrity:
   generated:
-    body: e98f0bd606f9afb6
+    body: 19179d1c9712bbaf
 ---
 
 # Interface: published JSON Schema documents
@@ -128,7 +128,10 @@ added that way, as was the report's optional `moduleCache` (a `ModuleCacheStat` 
 `enabled`, `transformMs`, `trackedMs`, `share` and `modulesWritten`, the entries the project's own cache manifest lists that were written this run), and the
 envelope's optional `runDiagnostics` (the
 `RunDiagnostics`, `PerformanceHint`, `PostRunTiming` and `PersistenceStatus`
-definitions).[^run-report-schema-doc] See
+definitions), and the report's optional `scope` (a `RunScope` definition
+with `key`, `projects`, `tags`, `repeatable` and `filters`, plus the
+`RunScopeFilter` literals, see [Decision
+92](../decisions/92-run-scope-model.md)).[^run-report-schema-doc] See
 [Decision 67](../decisions/67-report-files-are-a-versioned-public-contract.md)
 for why the envelope carries its own version independent of any package
 release.

@@ -806,6 +806,57 @@
 			"required": ["enabled", "transformMs", "trackedMs", "share"],
 			"additionalProperties": true
 		},
+		"RunScopeFilter": {
+			"type": "string",
+			"enum": ["files", "testName", "changed", "related", "shard", "lastFailed", "sinceLastRun", "watch"]
+		},
+		"RunScope": {
+			"type": "object",
+			"properties": {
+				"key": {
+					"type": "string",
+					"description": "The scope's identity: `all` for the whole suite, else `projects=<a>,<b>` and `tags=<expression>` joined by `;`. Two runs with the same projects and tag expression have the same key."
+				},
+				"projects": {
+					"anyOf": [
+						{
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						{
+							"type": "null"
+						}
+					],
+					"description": "The project filter, sorted; `null` when the run was not narrowed by project."
+				},
+				"tags": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"description": "The tag expression; `null` when the run had no tag filter."
+				},
+				"repeatable": {
+					"type": "boolean",
+					"description": "`false` when a filter in `filters` narrowed the run further, so the run is not a full sample of the scope `key` names."
+				},
+				"filters": {
+					"type": "array",
+					"description": "The non-repeatable filters that applied; empty on a repeatable run.",
+					"items": {
+						"$ref": "#/$defs/RunScopeFilter"
+					}
+				}
+			},
+			"required": ["key", "projects", "tags", "repeatable", "filters"],
+			"additionalProperties": true
+		},
 		"AgentReport": {
 			"type": "object",
 			"properties": {
@@ -893,6 +944,16 @@
 					"anyOf": [
 						{
 							"$ref": "#/$defs/ModuleCacheStat"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"scope": {
+					"anyOf": [
+						{
+							"$ref": "#/$defs/RunScope"
 						},
 						{
 							"type": "null"

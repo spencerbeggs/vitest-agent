@@ -53,7 +53,14 @@ describe("run_tests echoes the resolved scope on success (e2e)", () => {
 
 		expect(result.kind).toBe("ok");
 		if (result.kind !== "ok") return;
-		expect(result.scope).toEqual({ project: null, files: [], tags: null, lastFailed: false });
+		expect(result.scope).toEqual({
+			project: null,
+			files: [],
+			tags: null,
+			lastFailed: false,
+			key: "all",
+			repeatable: true,
+		});
 	});
 
 	test("a files-scoped run echoes the resolved files back", { timeout: 120_000 }, async ({ runtime }) => {
@@ -62,7 +69,14 @@ describe("run_tests echoes the resolved scope on success (e2e)", () => {
 
 		expect(result.kind).toBe("ok");
 		if (result.kind !== "ok") return;
-		expect(result.scope).toEqual({ project: null, files: ["leaky.test.ts"], tags: null, lastFailed: false });
+		expect(result.scope).toEqual({
+			project: null,
+			files: ["leaky.test.ts"],
+			tags: null,
+			lastFailed: false,
+			key: "all",
+			repeatable: false,
+		});
 	});
 
 	test("a project-scoped run echoes the resolved project back", { timeout: 120_000 }, async ({ runtime }) => {
@@ -71,7 +85,14 @@ describe("run_tests echoes the resolved scope on success (e2e)", () => {
 
 		expect(result.kind).toBe("ok");
 		if (result.kind !== "ok") return;
-		expect(result.scope).toEqual({ project: "scope-echo", files: [], tags: null, lastFailed: false });
+		expect(result.scope).toEqual({
+			project: "scope-echo",
+			files: [],
+			tags: null,
+			lastFailed: false,
+			key: "projects=scope-echo",
+			repeatable: true,
+		});
 	});
 
 	test("a tag-scoped run echoes the structured tag filter back verbatim", { timeout: 120_000 }, async ({ runtime }) => {
@@ -97,7 +118,14 @@ describe("run_tests echoes the resolved scope on success (e2e)", () => {
 
 		expect(result.kind).toBe("ok");
 		if (result.kind !== "ok") return;
-		expect(result.scope).toEqual({ project: "scope-echo", files: [], tags: { none: ["int"] }, lastFailed: false });
+		expect(result.scope).toEqual({
+			project: "scope-echo",
+			files: [],
+			tags: { none: ["int"] },
+			lastFailed: false,
+			key: "projects=scope-echo;tags=not int",
+			repeatable: true,
+		});
 	});
 
 	test("lastFailed with no recorded failures returns no-match echoing the flag", { timeout: 120_000 }, async ({

@@ -3,6 +3,7 @@ import { FiniteNumber, ReportError, TestClassification, TestRunReason, TestState
 import { ConsoleLeaks } from "./ConsoleLeaks.js";
 import { CoverageReport } from "./Coverage.js";
 import { ModuleCacheStat } from "./ModuleCache.js";
+import { RunScope } from "./RunScope.js";
 import { StrayOutput } from "./StrayOutput.js";
 
 /**
@@ -91,6 +92,12 @@ export const AgentReport = Schema.Struct({
 	 * #741). Omitted when the run produced no timing data.
 	 */
 	moduleCache: Schema.optional(ModuleCacheStat),
+	/**
+	 * What the run was asked to cover (issue #802). Run-level: every project
+	 * report of one run carries the same scope. Omitted on a report recorded
+	 * before scopes existed.
+	 */
+	scope: Schema.optional(RunScope),
 }).annotate({ identifier: "AgentReport" });
 /** @public */
 export type AgentReport = typeof AgentReport.Type;

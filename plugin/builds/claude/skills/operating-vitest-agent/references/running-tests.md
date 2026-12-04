@@ -21,6 +21,8 @@ You want to run the Vitest suite, or part of it, from an agent. Run tests with `
 
 There is **no** `filter` field. Passing one (`run_tests({ filter: "@my/pkg" })`) is rejected with an error naming the unrecognized key and the accepted params — the run does not start. To scope to one package, pass its Vitest project name as `project`; to scope to one file, pass it in `files`. The `ok` result echoes the resolved `scope` (`project`, `files`, `tags`, `lastFailed`) so you can confirm what actually ran.
 
+`scope` also says how the run was recorded. `scope.key` names the slice: `all` for the whole suite, else the project and tag filter, such as `projects=api;tags=not slow`. Two runs with the same `project` and `tags` have the same key, so a tag-filtered run is a slice you can run again and compare. `scope.repeatable` is `false` when `files` or `lastFailed` narrowed the run further. Pass a key as `scope` to `test_history` to read only that slice's runs. Its `scopes[]` lists the keys a project has.
+
 `project` matches the project **name** defined in `vitest.config.ts`, not the npm package name. They often differ — check your config for the actual project name.
 
 `tags` sub-filters AND together (with each other and with `project`/`files`): `all` → `"a and b"`, `any` → `"(a or b)"`, `none` → `"not a and not b"`.
@@ -31,7 +33,7 @@ There is **no** `filter` field. Passing one (`run_tests({ filter: "@my/pkg" })`)
 
 | `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `"ok"` | `report`, `verdicts` (`{ tests, coverage }`, below), `classifications` (map of test full-name → `stable`/`new-failure`/`persistent`/`flaky`/`recovered`), `scope` (the resolved `project`/`files`/`tags`/`lastFailed` that actually ran), optional `project` | The run completed |
+| `"ok"` | `report`, `verdicts` (`{ tests, coverage }`, below), `classifications` (map of test full-name → `stable`/`new-failure`/`persistent`/`flaky`/`recovered`), `scope` (the resolved `project`/`files`/`tags`/`lastFailed` that actually ran, plus the `key` and `repeatable` it was recorded with), optional `project` | The run completed |
 | `"no-match"` | `filter` (the resolved `project`/`files`/`tags`/`resolvedExpression`/`lastFailed`) | A filter was supplied but matched zero tests |
 | `"timeout"` | `timeoutSeconds`, `message` | The run exceeded `timeout`. Retry scoped, or with a larger `timeout`. Tests that finished before the budget ran out are saved as an `interrupted` run, so the query tools can read them |
 | `"error"` | `message` | The run errored |
@@ -61,7 +63,7 @@ To get a coverage verdict, call `run_tests({ coverage: true })` with no filter. 
 
 ## Native thresholds on subset runs: skipped, not failed
 
-Native `coverage.thresholds` are an opt-in hard gate, and many projects set none. Global thresholds are measured against the whole project, so a subset's coverage would always fall short of them. The reporter detects a partial run and turns off Vitest's `coverage.thresholds` check for it, so a passing subset run exits zero. A run is partial when a `files`, `project`, `tags` or `lastFailed` filter was supplied, or when fewer spec files started than the project has.
+Native `coverage.thresholds` are an opt-in hard gate, and many projects set none. Global thresholds are measured against the whole project, so a subset's coverage would always fall short of them. The reporter detects a partial run and turns off Vitest's `coverage.thresholds` check for it, so a passing subset run exits zero. A run is partial when a `files`, `project`, `tags` or `lastFailed` filter was supplied.
 
 The `ok` result's `scopedNote` field explains why (e.g. `"Coverage
 thresholds skipped: partial run (1 of 47 test files)"`). The structured signal is

@@ -71,6 +71,7 @@ export type {
 	ProjectRunSummary,
 	RetriedTest,
 	RetriedTestQueryOptions,
+	RunScopeSummary,
 	SessionDetail,
 	SettingsListEntry,
 	SettingsRow,

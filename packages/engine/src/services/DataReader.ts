@@ -13,6 +13,7 @@ import type {
 	GoalDetail,
 	HistoryRecord,
 	ModuleCacheStat,
+	RunScope,
 	StrayOutput,
 	TraceStep,
 	TrendRecord,
@@ -34,6 +35,23 @@ export interface ProjectRunSummary {
 	readonly strayOutput: StrayOutput | null;
 	/** The latest run's module cache stat (issue 741); `null` when it recorded none. */
 	readonly moduleCache: ModuleCacheStat | null;
+	/** The latest run's scope (issue 802); `null` on a partial run recorded before scopes existed. */
+	readonly scope: RunScope | null;
+}
+/**
+ * One scope a project has runs in, as `DataReader.getRunScopes` lists it.
+ * @public
+ */
+export interface RunScopeSummary {
+	readonly key: string;
+	readonly projects: ReadonlyArray<string> | null;
+	readonly tags: string | null;
+	/** Runs recorded in this scope. */
+	readonly runs: number;
+	/** How many of those a non-repeatable filter narrowed further. */
+	readonly narrowedRuns: number;
+	readonly lastRun: string;
+	readonly lastResult: "passed" | "failed" | "interrupted";
 }
 /**
  * Options for `DataReader.getModuleCacheHistory`.
@@ -259,6 +277,12 @@ export interface HistoryQueryOptions {
 	/** Max runs kept per (module_path, full_name) pair, most-recent-first. Default 20 (the writer keeps 10). */
 	readonly limit?: number;
 	/**
+	 * Keep only runs recorded in this scope (`RunScope.key`, issue 802), and
+	 * of those only the repeatable ones: a run a file filter or a rerun
+	 * narrowed is not a sample of the scope.
+	 */
+	readonly scopeKey?: string;
+	/**
 	 * Keep only runs recorded from this git worktree root (`test_runs.git_worktree_dir`),
 	 * plus runs that recorded none (older rows). Unset reads every checkout.
 	 */
@@ -482,6 +506,8 @@ export class DataReader extends Context.Service<
 	{
 		readonly getLatestRun: (project: string) => Effect.Effect<Option.Option<AgentReport>, DataStoreError>;
 		readonly getRunsByProject: () => Effect.Effect<ReadonlyArray<ProjectRunSummary>, DataStoreError>;
+		/** The scopes a project has runs in, most recently run first (issue 802). */
+		readonly getRunScopes: (project: string) => Effect.Effect<ReadonlyArray<RunScopeSummary>, DataStoreError>;
 		/** Recent runs' module cache stats, newest first; see {@link ModuleCacheHistory}. */
 		readonly getModuleCacheHistory: (
 			options?: ModuleCacheHistoryOptions,

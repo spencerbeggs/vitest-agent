@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T00:48:55Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 895b7b688e36f76a
+    body: 2f8a62d1839ca9bd
 ---
 
 # @vitest-agent/sdk
@@ -283,7 +283,14 @@ for JSON encode/decode.[^sdk-index] Notable members:
   was removed in issue 558 with the engine's `FormatSelector`; see
   [Decision 77](../decisions/77-three-stage-output-pipeline-without-format-selection.md).
 - `AgentReport.ts` — the test-run report shape and its constituents,
-  including the optional run-level `strayOutput`.
+  including the optional run-level `strayOutput` and `scope`.
+- `RunScope.ts` — `RunScope` (`key`, `projects`, `tags`, `repeatable`,
+  `filters`) and the `RunScopeFilter` literals (`files`, `testName`,
+  `changed`, `related`, `shard`, `lastFailed`, `sinceLastRun`, `watch`):
+  what a run was asked to cover (issue #802, [Decision
+  92](../decisions/92-run-scope-model.md)). Optional on `AgentReport`, so
+  the published `schemas/5.0/run.json` gained it in place. Persisted in the
+  `test_runs.scope_*` columns.
 - `StrayOutput.ts` — `StrayOutput` (`total`, `stdout`, `stderr`, `bytes`,
   `samples`) and `StrayOutputSample` (`stream`, `text`): what a run wrote
   straight to the terminal past Vitest's console capture. It is optional
@@ -374,6 +381,18 @@ consumer-facing promise.
 `target`: the `stdout`/`github-summary`/`file` member is
 `{ content, contentType }`, and the `report` member adds a flat `filename`
 for Vitest 5's `.vitest/<scope>/` report directory.
+
+`utils/run-scope.ts` builds and reads scopes. `makeRunScope({ projects,
+tags, filters })` normalizes the project filter (`normalizeScopeProjects`:
+trimmed, deduplicated, sorted, `null` when empty) and the tag expressions
+(`normalizeScopeTags`: whitespace collapsed; several become one,
+parenthesized, sorted and joined by `&&`), and computes the key with
+`runScopeKey`: `all` (`WHOLE_SCOPE_KEY`) or `projects=<a>,<b>` and
+`tags=<expression>` joined by `;`. `WHOLE_RUN_SCOPE` is the scope of a run
+with no filter. `isWholeRun(scope)` is true when the scope is repeatable
+and its key is `all`; the plugin treats any other run as partial for
+coverage. `formatRunScope(scope)` renders one line, such as `project sdk,
+narrowed by a file filter`.
 
 `utils/coverage-verdict.ts` judges coverage against `coverageTargets`,
 apart from the test result ([Decision

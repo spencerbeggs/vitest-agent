@@ -13,6 +13,13 @@
 * Updated Coverage targets — plain-number targets, exclusions, and remap ordering
 * Updated MCP tool and prompt surface
 * Updated vitest-agent
+* Updated @vitest-agent/engine
+* Added A run states its scope instead of the reporter inferring a partial run
+* Updated Detect Partial Runs and Neutralise the Native Threshold Check
+* Updated Drop Vitest 4, Require vitest 5
+* Updated Published JSON Schema documents
+* Updated Report files
+* Updated SQLite Schema
 
 ## 2026-12-03
 

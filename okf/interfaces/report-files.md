@@ -10,7 +10,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-22T07:37:33Z
+  at: 2026-12-04T00:48:55Z
 sources:
   - id: report-writer
     resource: ../../packages/plugin/src/utils/report-writer.ts
@@ -18,7 +18,7 @@ sources:
     resource: ../../packages/sdk/src/schemas/RunReportFile.ts
 x-okfit-integrity:
   generated:
-    body: e9922471800b10bc
+    body: 5c0abd4bc3d56d8d
 ---
 
 # Interface: report files
@@ -82,7 +82,10 @@ modules, the optional `consoleLeaks` block, and the optional run-level
 bytes arrive on one stream shared by every project), and the optional
 per-project `moduleCache` block (issue 741: whether `fsModuleCache` was on,
 the time files spent transforming modules and its share of tracked time, and
-the cache entries the run wrote; exact hit counts are unavailable). `generatedAt` is an
+the cache entries the run wrote; exact hit counts are unavailable), and the
+optional run-level `scope` (issue 802: the `RunScope` the run was asked to
+cover, the same value on every project's report; see [Decision
+92](../decisions/92-run-scope-model.md)). `generatedAt` is an
 ISO-8601 instant. The optional envelope-level `runDiagnostics` carries what
 belongs to the whole run rather than one project: Vitest `performanceHints`,
 the `postRun` timing, and the `persistence` status. It is present whenever the

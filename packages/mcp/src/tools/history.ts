@@ -117,6 +117,28 @@ const RetriedTestRow = Schema.Struct({
 	description: "A test that ran more than one attempt (a retry or a repeat) in the project's latest run.",
 });
 
+const RunScopeRow = Schema.Struct({
+	key: Schema.String.annotate({
+		description: "The scope's identity: `all` for the whole suite, else `projects=<a>;tags=<expression>`.",
+	}),
+	projects: Schema.NullOr(Schema.Array(Schema.String)).annotate({
+		description: "The project filter; `null` when runs of this scope were not narrowed by project.",
+	}),
+	tags: Schema.NullOr(Schema.String).annotate({ description: "The tag expression; `null` when there is none." }),
+	runs: Schema.Finite.annotate({ description: "Runs recorded in this scope." }),
+	narrowedRuns: Schema.Finite.annotate({
+		description:
+			"How many of those a file filter, a test name pattern, a shard or a rerun narrowed further. A `scope` read leaves them out.",
+	}),
+	lastRun: Schema.String.annotate({ description: "ISO-8601 timestamp of the scope's most recent run." }),
+	lastResult: Schema.Literals(["passed", "failed", "interrupted"]).annotate({
+		description: "Result of the scope's most recent run.",
+	}),
+}).annotate({
+	identifier: "RunScopeRow",
+	description: "One scope the project has runs in: a project filter plus a tag expression.",
+});
+
 /**
  * The `test_history` tool's success payload.
  *
@@ -128,6 +150,14 @@ export const TestHistoryResult = Schema.Struct({
 		description:
 			"The git worktree root the history was narrowed to (issue #769): runs recorded from that checkout plus older runs " +
 			"that recorded none. `null` means every checkout of the repository, which all share one database.",
+	}),
+	scope: Schema.NullOr(Schema.String).annotate({
+		description:
+			"The scope key `history` and `recovered` were narrowed to (the `scope` input); `null` means runs of every scope.",
+	}),
+	scopes: Schema.Array(RunScopeRow).annotate({
+		description:
+			"The scopes this project has runs in, most recently run first. Pass a `key` as the `scope` input to read one scope's history.",
 	}),
 	totalTests: Schema.Finite.annotate({
 		description:
@@ -226,6 +256,10 @@ export const TestHistoryInput = Schema.Struct({
 			description: `Max tests returned (default ${DEFAULT_MAX_TESTS}). Tests with a recent failure come first; \`truncated\` says whether any were dropped.`,
 		}),
 	),
+	scope: Schema.optionalKey(Schema.String).annotate({
+		description:
+			"A scope key (`all`, or `projects=<a>;tags=<expression>`): keep only runs recorded in that scope, leaving out the ones a file filter or a rerun narrowed. Take the key from `scopes` in this tool's result or from `scope.key` in a `run_tests` result. Narrows `history` and `recovered`. Omit it for runs of every scope.",
+	}),
 	worktree: Schema.optionalKey(Schema.String).annotate({
 		description:
 			'Which checkout\'s runs to read. Omit it for the calling worktree (from the hook-injected caller directory; every checkout when that is absent), pass a path inside another checkout (resolved to its worktree root), or "all" for every checkout.',
@@ -268,10 +302,11 @@ export const handleTestHistory = (
 			...scopeOptions,
 			...(input.limit !== undefined && { limit: input.limit }),
 			maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
+			...(input.scope !== undefined && { scopeKey: input.scope }),
 		};
 		// Effect.all defaults to sequential execution. Keep concurrency
 		// explicit so the three independent reads schedule together.
-		const [history, flaky, persistent, strayOutput, cacheHistory, retried] = yield* Effect.all(
+		const [history, flaky, persistent, strayOutput, cacheHistory, retried, scopes] = yield* Effect.all(
 			[
 				reader.getHistory(input.project, historyOptions),
 				reader.getFlaky(input.project, scopeOptions),
@@ -279,6 +314,7 @@ export const handleTestHistory = (
 				reader.getStrayOutputHistory({ project: input.project }),
 				reader.getModuleCacheHistory({ project: input.project }),
 				reader.getRetriedTests(input.project, scopeOptions),
+				reader.getRunScopes(input.project),
 			],
 			{ concurrency: "unbounded" },
 		);
@@ -313,6 +349,8 @@ export const handleTestHistory = (
 		return {
 			project: input.project,
 			worktree,
+			scope: input.scope ?? null,
+			scopes,
 			totalTests,
 			truncated: totalTests > history.tests.length,
 			hasData,
@@ -333,7 +371,7 @@ export const handleTestHistory = (
  */
 export const testHistoryTool = Tool.make("test_history", {
 	description:
-		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) ; maxTests caps the number of tests (default 50, failing tests first; truncated says whether any were dropped). History defaults to the calling worktree (every checkout of a repository shares one database); worktree: 'all' reads every checkout, and each run carries the branch and worktree it came from.",
+		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) ; maxTests caps the number of tests (default 50, failing tests first; truncated says whether any were dropped). History defaults to the calling worktree (every checkout of a repository shares one database); worktree: 'all' reads every checkout, and each run carries the branch and worktree it came from. scopes[] lists the scopes the project has runs in (a project filter plus a tag expression); pass one key as scope to read only that scope's runs.",
 	parameters: TestHistoryInput,
 	success: TestHistoryResult,
 	dependencies: [DataReader],

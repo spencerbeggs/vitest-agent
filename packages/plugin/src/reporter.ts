@@ -66,6 +66,7 @@ import {
 	finalAttemptErrors,
 	hasNativeThreshold,
 	isTimeoutError,
+	isWholeRun,
 	normalizeTraceSteps,
 	suggestedActionsFromRunDiagnostics,
 } from "@vitest-agent/sdk";
@@ -80,8 +81,6 @@ import { captureEnvVars } from "./utils/capture-env.js";
 import { captureSettings, hashSettings } from "./utils/capture-settings.js";
 import { collectPerformanceHints } from "./utils/collect-performance-hints.js";
 import { formatFailureSummary, shouldWriteFailureSummary } from "./utils/failure-summary.js";
-import type { CliScopeFilters } from "./utils/is-partial-run.js";
-import { isPartialRun } from "./utils/is-partial-run.js";
 import { collectModuleCacheStats } from "./utils/module-cache-stats.js";
 import { processFailure } from "./utils/process-failure.js";
 import type { ReportWriter } from "./utils/report-writer.js";
@@ -90,7 +89,9 @@ import { resolveNoColor } from "./utils/resolve-no-color.js";
 import { resolveRunAttribution } from "./utils/resolve-run-attribution.js";
 import { resolveThresholds } from "./utils/resolve-thresholds.js";
 import { routeRenderedOutput } from "./utils/route-rendered-output.js";
-import { publishCoverageVerdict, publishRunDiagnostics } from "./utils/run-diagnostics.js";
+import { publishCoverageVerdict, publishRunDiagnostics, publishRunScope } from "./utils/run-diagnostics.js";
+import type { CliScopeFilters } from "./utils/run-scope.js";
+import { resolveRunScope } from "./utils/run-scope.js";
 import { runsInCi } from "./utils/runs-in-ci.js";
 import type { StrayOutputCapture } from "./utils/stray-output-capture.js";
 import { strayOutputCaptureOf } from "./utils/stray-output-capture.js";
@@ -900,19 +901,22 @@ export class AgentReporter {
 	 */
 	private hookStartedAt: Map<string, number> = new Map();
 	/**
-	 * Count of test specifications Vitest started for the current run,
-	 * captured from `onTestRunStart`'s `specifications` argument. Used
-	 * alongside a fresh `globTestSpecifications()` total in `onTestRunEnd`
-	 * as one of `isPartialRun`'s signals (issue #160 gap 2) — a tags-only
-	 * `run_tests` filter narrows the run without setting `filenamePattern`
-	 * or `projectFilter`, so the spec-count comparison is the only signal
-	 * that catches it. `undefined` when `onTestRunStart` never fired
-	 * (tests invoking `onTestRunEnd` directly); `onTestRunEnd` falls back
-	 * to the executed module count in that case.
+	 * The watch rerun Vitest announced through `onWatcherRerun` and has not
+	 * started yet. `onTestRunStart` moves it to `watchRerun`, so a rerun's
+	 * trigger belongs to exactly the run it started (issue #802).
 	 *
 	 * @internal
 	 */
-	private startedSpecCount: number | undefined;
+	private pendingWatchRerun: { readonly trigger: string | undefined } | undefined;
+	/**
+	 * The watch rerun the current run is, or `undefined` when the run is not
+	 * one. Its trigger is one of `resolveRunScope`'s signals: Vitest reports a
+	 * rerun of a few files with the path that changed, or with a label such
+	 * as `rerun failed`.
+	 *
+	 * @internal
+	 */
+	private watchRerun: { readonly trigger: string | undefined } | undefined;
 	/**
 	 * Original values of coverage-threshold keys deleted from
 	 * `vitest.coverageProvider.options.thresholds` while neutralizing a
@@ -948,7 +952,7 @@ export class AgentReporter {
 	 * ran in between; no difference means the pattern, if any, was already
 	 * baked into the resolved config (issue #401 regression: a project-level
 	 * `testNamePattern` must not make every run partial). See
-	 * `hasTestNameFilter` in `utils/is-partial-run.ts` for the decision rule.
+	 * `hasTestNameFilter` in `utils/run-scope.ts` for the decision rule.
 	 *
 	 * @internal
 	 */
@@ -1283,10 +1287,11 @@ export class AgentReporter {
 		this.runStartCount += 1;
 		this.runStartedAt = performance.now();
 		this.runStartedAtEpoch = Date.now();
-		// Captured unconditionally (issue #160 gap 2) — `onTestRunEnd` needs
-		// this count regardless of whether anything is subscribed to the
-		// run-event channel.
-		this.startedSpecCount = _specifications.length;
+		// The rerun this run is, if Vitest announced one (issue #802). Moved
+		// unconditionally: `onTestRunEnd` reads it whether or not anything is
+		// subscribed to the run-event channel.
+		this.watchRerun = this.pendingWatchRerun;
+		this.pendingWatchRerun = undefined;
 		// Stray output is per run: what a watch-mode idle period wrote is not this run's.
 		this.strayCapture?.reset();
 		// Restore any coverage-threshold keys neutralized by a partial run
@@ -1788,6 +1793,7 @@ export class AgentReporter {
 	 * files changed.
 	 */
 	onWatcherRerun(files: ReadonlyArray<string>, trigger?: string): void {
+		this.pendingWatchRerun = { trigger };
 		if (!this.wantsRunEvents()) return;
 		this.emit({
 			_tag: "WatcherRerun",
@@ -2039,25 +2045,11 @@ export class AgentReporter {
 			// `hasTestNameFilter` for the snapshot-diff rule that does.
 			configOverride?: { testNamePattern?: RegExp | undefined };
 		} | null;
-		// Best-effort spec-count signal (issue #160 gap 2): a tags-only
-		// `run_tests` filter sets neither `filenamePattern` nor
-		// `projectFilter`, so the spec-count comparison is the only signal
-		// that catches it. `globTestSpecifications()` failing, or being
-		// absent (tests invoking `onTestRunEnd` directly), degrades to
-		// "not partial" via this channel — never a throw — by leaving
-		// `totalSpecCount` equal to `startedSpecCount`.
-		const startedSpecCount = this.startedSpecCount ?? modules.length;
-		let totalSpecCount = startedSpecCount;
-		try {
-			const specs = await vitestForPartialCheck?.globTestSpecifications?.();
-			if (specs !== undefined) totalSpecCount = specs.length;
-		} catch {
-			// Best-effort — keep totalSpecCount === startedSpecCount.
-		}
-		const isPartial = isPartialRun({
+		// The run's scope (issue #802): the project filter and the tag
+		// expression, plus the filters a later run cannot repeat. Every signal
+		// is something Vitest was told; none is a count of what ran.
+		const runScope = resolveRunScope({
 			filenamePattern: vitestForPartialCheck?.filenamePattern,
-			startedSpecCount,
-			totalSpecCount,
 			projectFilter: opts.projectFilter,
 			cliFilters: vitestForPartialCheck?.config?.cliOptions,
 			isFirstRun: this.runStartCount <= 1,
@@ -2066,7 +2058,23 @@ export class AgentReporter {
 				initial: this.initialTestNamePattern,
 				current: vitestForPartialCheck?.configOverride?.testNamePattern,
 			},
+			isWatchRerun: this.watchRerun !== undefined,
+			watchTrigger: this.watchRerun?.trigger,
 		});
+		publishRunScope(stashedVitest, runScope);
+		const isPartial = !isWholeRun(runScope);
+		// How many test files the project set holds, for the "N of M" in the
+		// scoped-coverage note. A display count only, read after the scope is
+		// known; a failed or absent glob leaves the note without its total.
+		let totalSpecCount: number | undefined;
+		if (isPartial) {
+			try {
+				const specs = await vitestForPartialCheck?.globTestSpecifications?.();
+				if (specs !== undefined) totalSpecCount = specs.length;
+			} catch {
+				// Best-effort: the note renders without a total.
+			}
+		}
 		// Convention-derived source files exercised by the executed test
 		// modules — mirrors the test->source mapping already used for
 		// `writeSourceMap` below. Used to scope threshold-worthy files on a
@@ -2281,7 +2289,7 @@ export class AgentReporter {
 					...(baselines ? { baselines } : {}),
 					// Issue #160 gap 1: thread the real spec-count total onto a
 					// scoped run's CoverageReport so the note can render "N of M".
-					...(isPartial ? { totalFiles: totalSpecCount } : {}),
+					...(totalSpecCount !== undefined ? { totalFiles: totalSpecCount } : {}),
 					// Coverage-map keys are absolute; the glob patterns are
 					// root-relative. The analyzer relativizes keys for globbing only.
 					...(coverageRoot !== undefined ? { root: coverageRoot } : {}),
@@ -2393,7 +2401,7 @@ export class AgentReporter {
 					{ omitPassingTests: opts.omitPassingTests, ...(coverageRoot !== undefined && { root: coverageRoot }) },
 					isMultiProject ? projectName : undefined,
 				);
-				uiReports.push(withModuleCache(report, projectName, moduleCacheStats));
+				uiReports.push({ ...withModuleCache(report, projectName, moduleCacheStats), scope: runScope });
 			}
 
 			// Resolve env/executor/detail via the three output-pipeline services
@@ -2524,8 +2532,8 @@ export class AgentReporter {
 			const isMultiProjectFallback = fallbackProjectGroups.size > 1 || !!opts.projectFilter;
 			fallbackReports = [];
 			for (const [projectName, projectModules] of fallbackProjectGroups) {
-				fallbackReports.push(
-					withModuleCache(
+				fallbackReports.push({
+					...withModuleCache(
 						buildAgentReport(
 							projectModules,
 							errors,
@@ -2536,7 +2544,8 @@ export class AgentReporter {
 						projectName,
 						moduleCacheStats,
 					),
-				);
+					scope: runScope,
+				});
 			}
 		} catch (err) {
 			process.stderr.write(`vitest-agent: ${formatFatalError(err)}\n`);
@@ -2710,6 +2719,7 @@ export class AgentReporter {
 							failed: baseReport.summary.failed,
 							skipped: baseReport.summary.skipped,
 							scoped: isPartial,
+							scope: runScope,
 							actorType: attribution.actorType,
 							agentId: attribution.agentId,
 							conversationId: attribution.conversationId,
@@ -3058,7 +3068,7 @@ export class AgentReporter {
 								return cls ? { ...test, classification: cls } : test;
 							}),
 						}));
-						const classifiedReport: AgentReport = { ...baseReport, failed: failedWithClassifications };
+						const classifiedReport: AgentReport = { ...baseReport, failed: failedWithClassifications, scope: runScope };
 
 						// Aggregate per-tag pass/fail/skip counts for this project
 						const tagCounts: Record<string, { passed: number; failed: number; skipped: number }> = {};

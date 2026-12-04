@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T00:48:55Z
 x-okfit-integrity:
   generated:
-    body: cbbc825e02bf3d70
+    body: 3e781bcfe9a0b5eb
 ---
 
 # @vitest-agent/plugin
@@ -89,7 +89,7 @@ implementing `VitestAgentReporterFactory` and passing it as `reporter`.
   `classify-helpers.ts`, `find-test-files.ts`, `walker-fs.ts`, `tag.ts`,
   `inject-tags.ts`, `is-test-shaped-package.ts`, `run-script-lock.ts`,
   `is-benign-vite-source-map-warning.ts`, `resolve-thresholds.ts`,
-  `resolve-coverage-dir-isolation.ts`, `is-partial-run.ts`,
+  `resolve-coverage-dir-isolation.ts`, `run-scope.ts`,
   `capture-env.ts`, `capture-settings.ts`, `process-failure.ts`,
   `build-reporter-kit.ts`, `route-rendered-output.ts`, `report-writer.ts`,
   `stray-output-capture.ts`, `build-module-info.ts`.
@@ -767,58 +767,76 @@ misrepresent a value nothing in that run re-validated. The rows land in
 `coverage_baselines` under `kind = 'threshold'` / `'target'`, never
 colliding with the `'baseline'` rows the ratchet writes.
 
-## Partial-run detection and threshold suppression
+## Run scope and threshold suppression
 
 Vitest enforces `coverage.thresholds` against the whole-project
-denominator regardless of how many test files ran — its coverage
+denominator regardless of how many test files ran. Its coverage
 provider's `allTestsRun` flag gates only `autoUpdate`, not
 `checkThresholds`, which runs unconditionally after every reporter's
 `onTestRunEnd`. A `vitest run foo.test.ts` therefore fails on coverage
-nothing in the run touched. **Detection:** `onTestRunStart` stores
-`specifications.length` as `startedSpecCount`; `onTestRunEnd` globs the
-project-wide total (best-effort — a missing method or throw makes the
-counts equal, degrading to "not partial"). Both counts, Vitest's
-`filenamePattern`, the reporter's own `projectFilter`, the stashed Vitest
-instance's `config.cliOptions` (as `cliFilters`), and a three-way
-`testNamePattern` input (decided by `hasTestNameFilter`) feed the pure `isPartialRun`; any one signal
-makes the run partial. The spec-count comparison cannot catch
-a CLI `--project` run — `globTestSpecifications()` applies the same
-project filter, so started equals total — which is why the `cliFilters`
-signal exists (issue #401): the pure `hasCliScopeFilter` helper reports
-partial when `project`, `tagsFilter`, `related`, or `shard` is non-empty,
-`changed` is truthy, or `lastFailed` or `sinceLastRun` is `true` (Vitest
-5.1's `--last-failed` and `--since-last-run`) on the first run of the
-reporter. Vitest narrows only a session's initial run by those two flags
-while `cliOptions` keeps them set, so `AgentReporter` counts
-`onTestRunStart` calls and passes `isFirstRun` to `isPartialRun`; a
-later watch-mode rerun ignores them and is caught, when it is partial, by
-the other signals. `--since-last-run` needs its
-own key because Vitest sets the resolved `changed` option for it but never
-`cliOptions.changed`. `config.cliOptions` is the raw options object
+nothing in the run touched.
+
+**Scope:** `onTestRunEnd` resolves the run's scope with the pure
+`resolveRunScope(signals)` in `src/utils/run-scope.ts` (issue #802,
+[Decision 92](../decisions/92-run-scope-model.md)). The scope is the sdk's
+`RunScope`: the project filter and the tag expression as one `key`, plus
+the narrower filters that applied and a `repeatable` flag. The signals are
+Vitest's `filenamePattern`, the reporter's own `projectFilter`, the stashed
+Vitest instance's `config.cliOptions` (as `CliScopeFilters`: `project`,
+`tagsFilter`, `changed`, `related`, `shard`, `dir`, `lastFailed`,
+`sinceLastRun`), whether this is the first run, a three-way
+`testNamePattern` snapshot, and the watch rerun trigger. The project
+filter and tag expression form the key. Each other signal adds a filter:
+`files` (a `filenamePattern` or `--dir`), `testName`, `changed`,
+`related`, `shard`, `lastFailed` and `sinceLastRun` (first run only), and
+`watch`. Nothing counts specifications.
+
+Vitest narrows only a session's initial run by `--last-failed` and
+`--since-last-run` while `cliOptions` keeps them set, so `AgentReporter`
+counts `onTestRunStart` calls and passes `isFirstRun`. `--since-last-run`
+needs its own key because Vitest sets the resolved `changed` option for it
+but never `cliOptions.changed`. For watch mode, `onWatcherRerun` stores its
+trigger as a pending rerun and `onTestRunStart` moves it onto the run it
+started. A trigger other than `rerun all tests`, `change pattern`,
+`change filename pattern` or `reset filename pattern` adds the `watch`
+filter; a rerun with no trigger adds none.
+
+`config.cliOptions` is the raw options object
 `startVitest(mode, filters, options)` captures, so it carries real CLI
 flags and the programmatic filters MCP `run_tests` passes but not
-settings baked into `vitest.config.ts` — deliberately, since a permanent
-config-file `tagsFilter` is the project's own scope, not a partial run.
+settings baked into `vitest.config.ts`. That is deliberate: a permanent
+config-file `tagsFilter` is the project's own suite, not a filter on it.
 `testNamePattern` is not part of `CliScopeFilters`: it arrives as
-`{ cli, initial, current }` — `cli` is `config.cliOptions.testNamePattern`
-(the raw pre-resolution string; `undefined` when the pattern comes only
-from `vitest.config.ts`), `initial` is the `configOverride.testNamePattern`
-value `AgentReporter.onInit` snapshots at startup (Vitest's `_setServer`
-copies the resolved pattern — config file merged with `-t` — into
-`configOverride` before reporters are created), and `current` is
+`{ cli, initial, current }` and `hasTestNameFilter` decides it. `cli` is
+`config.cliOptions.testNamePattern` (the raw pre-resolution string;
+`undefined` when the pattern comes only from `vitest.config.ts`),
+`initial` is the `configOverride.testNamePattern` value
+`AgentReporter.onInit` snapshots at startup (Vitest's `_setServer` copies
+the resolved pattern, config file merged with `-t`, into `configOverride`
+before reporters are created), and `current` is
 `configOverride.testNamePattern` at `onTestRunEnd`. When `current` differs
-from `initial` (compared by RegExp source, not identity), the run is
-partial iff `current` is truthy — a watch-mode `t` filter applied through
-`Vitest.changeNamePattern` is partial, a cleared one is full; otherwise
-the run is partial iff `cli` is truthy — `-t foo` is partial, while
-`-t ""`, no flag, or a config-file-only pattern is full. Neither source
-alone suffices: bare `cliOptions` would count `-t ""` and never see a
-watch-mode change, and bare `configOverride` would make every run partial
-for a project whose config file sets a pattern.
+from `initial` (compared by RegExp source, not identity), there is a
+filter iff `current` is truthy: a watch-mode `t` filter applied through
+`Vitest.changeNamePattern` is a filter, a cleared one is not. Otherwise
+there is a filter iff `cli` is truthy: `-t foo` is one, while `-t ""`, no
+flag, or a config-file-only pattern is not. Neither source alone
+suffices: bare `cliOptions` would count `-t ""` and never see a watch-mode
+change, and bare `configOverride` would mark every run for a project whose
+config file sets a pattern.
+
+The reporter sets the scope on every project's `AgentReport.scope`, passes
+it to `DataStore.writeRun` (the `test_runs.scope_*` columns), and
+publishes it on the Vitest instance under
+`Symbol.for("vitest-agent:run-scope")` through `publishRunScope` in
+`src/utils/run-diagnostics.ts`, so MCP `run_tests` returns the scope the
+run was recorded under. A run is partial when `!isWholeRun(scope)`. On a
+partial run only, `globTestSpecifications()` supplies the total for the
+"N of M" in the scoped-coverage note; a failed glob drops the total.
+
 **Routing:** a partial run derives tested source files by
 the `*.test.ts → *.ts` convention, routes coverage through
 `CoverageAnalyzer.processScoped`, writes `test_runs.scoped` from
-`isPartial`, and emits no `ThresholdViolation`; baseline, trend,
+`isPartial` beside the scope columns, and emits no `ThresholdViolation`; baseline, trend,
 threshold, and target writes are all skipped. **Neutralising Vitest's
 native check:** because `checkThresholds` reads
 `coverageProvider.options.thresholds` in place after the reporter runs,
@@ -892,6 +910,11 @@ The first project's reporter also publishes the run's `CoverageVerdict`
 run-level, so one reporter speaks for the run. Every run overwrites the
 slot, a run without coverage included, so a watch-mode rerun never reports
 a stale verdict. `run_tests` reads it into `verdicts.coverage`.
+
+The reporter also publishes the run's `RunScope` under
+`Symbol.for("vitest-agent:run-scope")` through `publishRunScope`
+(`utils/run-diagnostics.ts`), overwritten on every run. `run_tests` reads
+it into `scope.key` and `scope.repeatable` (issue #802).
 
 - **Performance hints.** Vitest prints its environment, import, transform,
   and isolate hints from `BaseReporter`, which the plugin strips when it owns
@@ -1022,8 +1045,8 @@ terminal and markdown formatters render every project in one block
 (a Projects header, per-project rows, one Total), so a single reporter
 that sees all projects produces that output without instances having to
 coordinate. `AgentReporter` still accepts a `projectFilter` option, and
-`onTestRunEnd` and `isPartialRun` still honour it, but the plugin never
-sets it.
+`onTestRunEnd` and `resolveRunScope` still honour it (it joins the
+scope's project filter), but the plugin never sets it.
 
 ### Native Coverage Table Suppression
 

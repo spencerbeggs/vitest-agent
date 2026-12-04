@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T00:48:55Z
 x-okfit-integrity:
   generated:
-    body: d39a1ddc6253c824
+    body: 3b506beba2411de9
 ---
 
 # @vitest-agent/mcp
@@ -497,7 +497,12 @@ every checkout rather than guessing. The root becomes `worktreeDir` on all
 three reads. `maxTests` (default `DEFAULT_MAX_TESTS`, 50) caps
 `getHistory`'s tests, since a project-only call returned about 460 KB on a
 large repository, and the result reports `worktree`, `totalTests` and
-`truncated`. A test's `fullName` is
+`truncated`. `test_history` also takes a `scope` key (issue #802): it
+becomes `HistoryQueryOptions.scopeKey`, keeping only repeatable runs of
+that scope in `history` and `recovered`, and the result echoes it as
+`scope` and lists `scopes[]` from `DataReader.getRunScopes`. `test_status`
+entries carry the latest run's `scope` from
+`ProjectRunSummary.scope`. A test's `fullName` is
 not file-qualified, so two modules can declare the same name: `test({
 action: "get" })` refuses to guess an ambiguous `fullName` given without
 `modulePath` and answers `ambiguous: true` with the matching
@@ -557,6 +562,14 @@ changes it. `coverage` is the `CoverageVerdict` the plugin published under
 decoded against the sdk schema). With no published verdict it is
 `not-evaluated` with reason `no-coverage`. See [Decision
 91](../decisions/91-coverage-target-verdict.md).
+
+The `ok` payload's `scope` adds `key` and `repeatable` (issue 802). The
+server reads the `RunScope` the plugin published under
+`Symbol.for("vitest-agent:run-scope")` (`readRunScope`, decoded against the
+sdk schema). With none published it derives the scope from the call's own
+filters with `scopeOfFilters`: the `project`, the resolved tag expression,
+and the `files` and `lastFailed` filters. See [Decision
+92](../decisions/92-run-scope-model.md).
 
 ## `run_tests` root handling
 

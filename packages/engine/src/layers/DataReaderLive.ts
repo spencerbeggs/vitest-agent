@@ -11,11 +11,12 @@ import type {
 	GoalStatus,
 	HistoryRecord,
 	ModuleCacheStat,
+	RunScope,
 	StrayOutput,
 	TraceStep,
 	TrendRecord,
 } from "@vitest-agent/sdk";
-import { DataStoreError, StrayOutputSample, extractSqlReason } from "@vitest-agent/sdk";
+import { DataStoreError, RunScopeFilter, StrayOutputSample, extractSqlReason } from "@vitest-agent/sdk";
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 import type {
@@ -38,6 +39,7 @@ import type {
 	ProjectRunSummary,
 	RetriedTest,
 	RetriedTestQueryOptions,
+	RunScopeSummary,
 	SessionDetail,
 	SettingsListEntry,
 	SettingsRow,
@@ -116,6 +118,35 @@ const moduleCacheFromRow = (row: ModuleCacheColumns): ModuleCacheStat | null =>
 				...(row.module_cache_modules_written !== null && { modulesWritten: row.module_cache_modules_written }),
 			};
 
+/** The `test_runs.scope_*` columns as a row reads them (all NULL on a row older than migration 0009). */
+interface ScopeColumns {
+	readonly scope_key: string | null;
+	readonly scope_projects: string | null;
+	readonly scope_tags: string | null;
+	readonly scope_repeatable: number | null;
+	readonly scope_filters: string | null;
+}
+
+const decodeScopeProjects = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.String)));
+const decodeScopeFilters = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(RunScopeFilter)));
+
+/**
+ * The run's scope from its `test_runs` row, or `null` when the row has no
+ * scope key: a partial run recorded before migration 0009, whose filter was
+ * never stored. Pure; the inverse is `DataStoreLive`'s `scopeColumns`.
+ */
+const scopeFromRow = (row: ScopeColumns): RunScope | null =>
+	row.scope_key === null
+		? null
+		: {
+				key: row.scope_key,
+				projects:
+					row.scope_projects === null ? null : Option.getOrElse(decodeScopeProjects(row.scope_projects), () => []),
+				tags: row.scope_tags,
+				repeatable: row.scope_repeatable !== 0,
+				filters: Option.getOrElse(decodeScopeFilters(row.scope_filters ?? "[]"), () => []),
+			};
+
 /** @public */
 export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.effect(
 	DataReader,
@@ -170,7 +201,12 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					module_cache_transform_ms: number | null;
 					module_cache_tracked_ms: number | null;
 					module_cache_modules_written: number | null;
-				}>`SELECT id, timestamp, reason, duration, total, passed, failed, skipped, project, stray_total, stray_stdout, stray_stderr, stray_bytes, stray_samples, module_cache_enabled, module_cache_transform_ms, module_cache_tracked_ms, module_cache_modules_written
+					scope_key: string | null;
+					scope_projects: string | null;
+					scope_tags: string | null;
+					scope_repeatable: number | null;
+					scope_filters: string | null;
+				}>`SELECT id, timestamp, reason, duration, total, passed, failed, skipped, project, stray_total, stray_stdout, stray_stderr, stray_bytes, stray_samples, module_cache_enabled, module_cache_transform_ms, module_cache_tracked_ms, module_cache_modules_written, scope_key, scope_projects, scope_tags, scope_repeatable, scope_filters
 					FROM test_runs
 					WHERE project = ${project}
 					ORDER BY timestamp DESC LIMIT 1`;
@@ -312,6 +348,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				const projectName = run.project;
 				const strayOutput = strayOutputFromRow(run);
 				const moduleCache = moduleCacheFromRow(run);
+				const scope = scopeFromRow(run);
 
 				// Per-file coverage rows for this run, split into the two
 				// tiers introduced by migration 0005. `lowCoverage`
@@ -422,6 +459,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					...(coverage ? { coverage } : {}),
 					...(strayOutput !== null ? { strayOutput } : {}),
 					...(moduleCache !== null ? { moduleCache } : {}),
+					...(scope !== null ? { scope } : {}),
 				};
 
 				return Option.some(report);
@@ -452,6 +490,11 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					module_cache_transform_ms: number | null;
 					module_cache_tracked_ms: number | null;
 					module_cache_modules_written: number | null;
+					scope_key: string | null;
+					scope_projects: string | null;
+					scope_tags: string | null;
+					scope_repeatable: number | null;
+					scope_filters: string | null;
 				}>`SELECT
 						t1.project,
 						t1.timestamp as last_run,
@@ -468,7 +511,12 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 						t1.module_cache_enabled,
 						t1.module_cache_transform_ms,
 						t1.module_cache_tracked_ms,
-						t1.module_cache_modules_written
+						t1.module_cache_modules_written,
+						t1.scope_key,
+						t1.scope_projects,
+						t1.scope_tags,
+						t1.scope_repeatable,
+						t1.scope_filters
 					FROM test_runs t1
 					INNER JOIN (
 						SELECT project, MAX(timestamp) as max_ts
@@ -487,6 +535,51 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					skipped: r.skipped,
 					strayOutput: strayOutputFromRow(r),
 					moduleCache: moduleCacheFromRow(r),
+					scope: scopeFromRow(r),
+				}));
+			}).pipe(
+				Effect.annotateLogs("service", "DataReader"),
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "read", table: "test_runs", reason: extractSqlReason(e) }),
+				),
+			);
+
+		const getRunScopes = (project: string): Effect.Effect<ReadonlyArray<RunScopeSummary>, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("getRunScopes").pipe(Effect.annotateLogs({ project }));
+				const rows = yield* sql<{
+					scope_key: string;
+					scope_projects: string | null;
+					scope_tags: string | null;
+					runs: number;
+					narrowed_runs: number;
+					last_run: string;
+					last_result: string;
+				}>`WITH ranked AS (
+						SELECT scope_key, scope_projects, scope_tags, scope_repeatable, timestamp, reason,
+							ROW_NUMBER() OVER (PARTITION BY scope_key ORDER BY timestamp DESC, id DESC) AS rn
+						FROM test_runs
+						WHERE project = ${project} AND scope_key IS NOT NULL
+					)
+					SELECT scope_key,
+						MAX(CASE WHEN rn = 1 THEN scope_projects END) AS scope_projects,
+						MAX(CASE WHEN rn = 1 THEN scope_tags END) AS scope_tags,
+						COUNT(*) AS runs,
+						SUM(CASE WHEN scope_repeatable = 0 THEN 1 ELSE 0 END) AS narrowed_runs,
+						MAX(timestamp) AS last_run,
+						MAX(CASE WHEN rn = 1 THEN reason END) AS last_result
+					FROM ranked
+					GROUP BY scope_key
+					ORDER BY last_run DESC`;
+				return rows.map((r) => ({
+					key: r.scope_key,
+					projects:
+						r.scope_projects === null ? null : Option.getOrElse(decodeScopeProjects(r.scope_projects), () => []),
+					tags: r.scope_tags,
+					runs: r.runs,
+					narrowedRuns: r.narrowed_runs,
+					lastRun: r.last_run,
+					lastResult: r.last_result as "passed" | "failed" | "interrupted",
 				}));
 			}).pipe(
 				Effect.annotateLogs("service", "DataReader"),
@@ -584,6 +677,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				// first; the output order stays module path, then name.
 				const worktreeDir = options?.worktreeDir ?? null;
 				const maxTests = options?.maxTests ?? null;
+				const scopeKey = options?.scopeKey ?? null;
 				const rows = yield* sql<{
 					module_path: string;
 					full_name: string;
@@ -601,6 +695,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 							AND (${testName} IS NULL OR th.full_name = ${testName})
 							AND (${modulePath} IS NULL OR th.module_path = ${modulePath})
 							AND (${worktreeDir} IS NULL OR r.git_worktree_dir IS NULL OR r.git_worktree_dir = ${worktreeDir})
+							AND (${scopeKey} IS NULL OR (r.scope_key = ${scopeKey} AND r.scope_repeatable = 1))
 					),
 					ranked AS (
 						SELECT *, ROW_NUMBER() OVER (
@@ -3257,6 +3352,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 		return {
 			getLatestRun,
 			getRunsByProject,
+			getRunScopes,
 			getStrayOutputHistory,
 			getModuleCacheHistory,
 			getHistory,
