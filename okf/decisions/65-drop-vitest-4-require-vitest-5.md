@@ -39,13 +39,15 @@ verified:
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2026-11-21T18:38:02Z
+  - by: human:spencer
+    at: 2026-12-04T00:50:00Z
 x-okfit-integrity:
   generated:
     body: b5c227a2d742a10f
   verified:
     by: human:spencer
-    at: 2026-11-21T18:38:02Z
-    content: 53e05be9bb0eee6a
+    at: 2026-12-04T00:50:00Z
+    content: c2ffe32207ef5df2
 ---
 
 # Drop Vitest 4, Require vitest 5

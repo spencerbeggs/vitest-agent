@@ -2,7 +2,7 @@
 type: Decision
 title: A run states its scope instead of the reporter inferring a partial run
 description: "A run records an explicit scope: the project filter plus the tag expression as one key, a repeatable flag, and the list of narrower filters that applied. It replaces the inferred partial-run boolean and the spec-count signal."
-status: draft
+status: stable
 tags: [architecture, testing, mcp]
 x-okfit-supersedes: ./59-detect-partial-runs-and-neutralise-the-native-threshold-check.md
 sources:
@@ -36,6 +36,13 @@ generated:
 x-okfit-integrity:
   generated:
     body: d6701733159a53ab
+  verified:
+    by: human:spencer
+    at: 2026-12-04T00:49:57Z
+    content: b7b7077367b04de7
+verified:
+  - by: human:spencer
+    at: 2026-12-04T00:49:57Z
 ---
 
 # A run states its scope instead of the reporter inferring a partial run
