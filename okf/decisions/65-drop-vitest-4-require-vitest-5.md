@@ -8,7 +8,7 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T02:45:16Z
+  at: 2026-12-04T00:48:55Z
 sources:
   - id: plugin-package-json
     resource: ../../packages/plugin/package.json
@@ -24,8 +24,8 @@ sources:
     resource: ../../pnpm-workspace.yaml
   - id: final-attempt-errors
     resource: ../../packages/sdk/src/utils/build-report.ts
-  - id: is-partial-run
-    resource: ../../packages/plugin/src/utils/is-partial-run.ts
+  - id: run-scope
+    resource: ../../packages/plugin/src/utils/run-scope.ts
   - id: failure-signature
     resource: ../../packages/engine/src/utils/failure-signature.ts
   - id: owner-minor
@@ -39,13 +39,15 @@ verified:
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2026-11-21T18:38:02Z
+  - by: human:spencer
+    at: 2026-12-04T00:50:00Z
 x-okfit-integrity:
   generated:
-    body: a901e051fb79ff79
+    body: b5c227a2d742a10f
   verified:
     by: human:spencer
-    at: 2026-11-21T18:38:02Z
-    content: 53e05be9bb0eee6a
+    at: 2026-12-04T00:50:00Z
+    content: c2ffe32207ef5df2
 ---
 
 # Drop Vitest 4, Require vitest 5
@@ -128,7 +130,8 @@ the plugin and the MCP server. The family started depending on behaviour
   failed) instead of `result().errors[0]`, the first attempt's, and the
   `retryCount` / `repeatCount` diagnostics it now persists.[^final-attempt-errors]
 - The `--last-failed` and `--since-last-run` rerun flags, which
-  `isPartialRun` must recognise as scoped runs.[^is-partial-run]
+  the reporter must record as narrowed runs (`resolveRunScope` lists them as the
+  `lastFailed` and `sinceLastRun` filters).[^run-scope]
 - The `TestTimeoutError` / `HookTimeoutError` names on timeout errors, which
   failure signatures normalise back to `Error` so hashes recorded under 5.0
   stay stable.[^failure-signature] The around-hook "hook timed out after N
@@ -151,6 +154,6 @@ MCP server, not a major.[^owner-minor]
 [^plugin-tag-ts]: `../../packages/plugin/src/utils/tag.ts`
 [^pnpm-workspace-catalogs]: `../../pnpm-workspace.yaml`
 [^final-attempt-errors]: `../../packages/sdk/src/utils/build-report.ts` (`finalAttemptErrors`)
-[^is-partial-run]: `../../packages/plugin/src/utils/is-partial-run.ts`
+[^run-scope]: `../../packages/plugin/src/utils/run-scope.ts`
 [^failure-signature]: `../../packages/engine/src/utils/failure-signature.ts`
 [^owner-minor]: conversation with the repository owner, 2026-11-20

@@ -103,6 +103,7 @@ describe("MCP tool Effect concurrency", () => {
 					await gate.wait;
 					return [];
 				}),
+			getRunScopes: () => Effect.succeed([]),
 		} as unknown as DataReader["Service"]);
 
 		const pending = caller("test_history", { project: "parallel-project" });

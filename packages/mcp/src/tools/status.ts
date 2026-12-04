@@ -2,7 +2,7 @@
 
 import { ToolOutputSchema } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
-import { CacheManifestEntry, ModuleCacheStat, StrayOutput } from "@vitest-agent/sdk";
+import { CacheManifestEntry, ModuleCacheStat, RunScope, StrayOutput } from "@vitest-agent/sdk";
 import { Effect, Option, Schema } from "effect";
 import { Tool } from "effect/ai";
 
@@ -20,6 +20,10 @@ const StatusEntry = Schema.Struct({
 	moduleCache: Schema.optionalKey(ModuleCacheStat).annotate({
 		description:
 			"How well Vitest's fs module cache served the project's latest run: whether it was on, the time spent transforming modules and its share of tracked time, and the cache entries written (misses saved). Exact hit counts are not available. Absent when the run recorded none.",
+	}),
+	scope: Schema.optionalKey(RunScope).annotate({
+		description:
+			"What the project's latest run was asked to cover: the project filter and tag expression (`key`), and whether a narrower filter made it not `repeatable`. A status from a run that is not the whole suite (`key` other than `all`, or `repeatable: false`) covers only that slice. Absent on a partial run recorded before scopes existed.",
 	}),
 }).annotate({ identifier: "TestStatusEntry" });
 
@@ -97,15 +101,18 @@ export const handleTestStatus = (input: TestStatusInputType): Effect.Effect<Test
 		const summaries = yield* reader.getRunsByProject();
 		const strayByProject = new Map(summaries.map((summary) => [summary.project, summary.strayOutput] as const));
 		const cacheByProject = new Map(summaries.map((summary) => [summary.project, summary.moduleCache] as const));
+		const scopeByProject = new Map(summaries.map((summary) => [summary.project, summary.scope] as const));
 		const entries = (
 			input.project === undefined ? manifest.projects : manifest.projects.filter((e) => e.project === input.project)
 		).map((entry) => {
 			const strayOutput = strayByProject.get(entry.project) ?? null;
 			const moduleCache = cacheByProject.get(entry.project) ?? null;
+			const scope = scopeByProject.get(entry.project) ?? null;
 			return {
 				...entry,
 				...(strayOutput !== null && { strayOutput }),
 				...(moduleCache !== null && { moduleCache }),
+				...(scope !== null && { scope }),
 			};
 		});
 		if (entries.length === 0) {

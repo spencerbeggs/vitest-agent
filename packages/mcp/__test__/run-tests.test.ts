@@ -160,7 +160,7 @@ describe("RunTestsResult schema with no-match", () => {
 		const okEnc = Schema.decodeUnknownSync(RunTestsResult)({
 			kind: "ok",
 			projectRoot: "/repo",
-			scope: { project: null, files: [], tags: null, lastFailed: false },
+			scope: { project: null, files: [], tags: null, lastFailed: false, key: "all", repeatable: true },
 			report: {
 				timestamp: "2026-05-15T00:00:00.000Z",
 				reason: "passed",

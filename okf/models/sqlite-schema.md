@@ -10,10 +10,10 @@ tags:
   - tdd
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-12-04T00:48:55Z
 x-okfit-integrity:
   generated:
-    body: 1887676b07278711
+    body: 9a704931c9d1ddc0
 ---
 
 # SQLite Schema
@@ -33,7 +33,7 @@ never in place once a migration has shipped.
 
 `PROJECT_MIGRATIONS` is `{ "0001_initial": …, "0002_test_artifacts": …,
 "0003_run_retention": …, "0004_stray_output": …, "0005_scrub_ci_env_vars": …,
-"0006_test_attempts": …, "0007_trace_steps": …, "0008_module_cache": … }`, keyed in application order[^index]. `0001_initial.ts` is the consolidated
+"0006_test_attempts": …, "0007_trace_steps": …, "0008_module_cache": …, "0009_run_scope": … }`, keyed in application order[^index]. `0001_initial.ts` is the consolidated
 fresh-install schema (pre-2.0 policy: one canonical migration defines the
 whole schema up to that point); every table below except the two `0002`
 widenings and the `test_annotations` recreate comes from
@@ -62,7 +62,9 @@ it[^migration-0001-header].
   `stray_stdout` / `stray_stderr` (non-blank line counts), `stray_bytes`, and
   `stray_samples` (a JSON array of `{ stream, text }`, the sdk recorder's
   first five lines), all `NULL` when the run recorded nothing (see *Migration
-  0004* below).
+  0004* below). `scoped` (0 or 1) says whether the run was partial; since
+  `0009_run_scope` the five `scope_*` columns record which scope it covered
+  (see *Migration 0009* below).
 - `test_modules` / `test_suites` / `test_cases` — the file → suite → test
   hierarchy for one run, each `ON DELETE CASCADE` from its parent so
   deleting a `test_runs` row (a prune) removes every downstream row
@@ -503,6 +505,41 @@ latest run (`getLatestRun`), the project summaries (`getRunsByProject`) and
 `getModuleCacheHistory({ project?, limit? })`, which feeds `test_history` and
 the `triage_brief` line.
 
+## Migration 0009 — the run's scope
+
+`0009_run_scope.ts` (issue 802) adds five nullable columns to `test_runs`
+and records which scope each run covered[^migration-0009]. A scope is the
+sdk `RunScope`: the project filter plus the tag expression, with a flag for
+filters a later run cannot repeat by name (see [Decision
+92](../decisions/92-run-scope-model.md)). It is run-level, so every project
+row of one invocation carries the same five values:
+
+- `scope_key` (`TEXT`): the identity, `all` or `projects=…;tags=…`.
+- `scope_projects` (`TEXT`): the sorted project filter as a JSON array;
+  `NULL` means every project.
+- `scope_tags` (`TEXT`): the tag expression; `NULL` means no tag filter.
+- `scope_repeatable` (`INTEGER`): 0 when a narrower filter applied.
+- `scope_filters` (`TEXT`): those filters as a JSON array.
+
+The migration takes the ALTER path because the table has live readers and
+writers. It backfills: a `scoped = 0` row covered the whole suite, so it
+gets key `all`, repeatable 1 and filters `[]`. A `scoped = 1` row keeps a
+`NULL` key and gets repeatable 0, because the filter that made it partial
+was never stored. The index `idx_test_runs_scope(project, scope_key,
+timestamp)` serves per-scope reads. `scoped` stays and is still written,
+for readers older than this migration.
+
+`DataStore.writeRun` takes `TestRunInput.scope`. Omitted, the row records
+the whole-suite scope when `scoped` is false and a `NULL`-key,
+non-repeatable scope when it is true. `DataReader` returns the scope on
+`getRunsByProject` (`ProjectRunSummary.scope`, `null` for a `NULL` key),
+lists a project's scopes with `getRunScopes(project)` (`RunScopeSummary`:
+`key`, `projects`, `tags`, `runs`, `narrowedRuns`, `lastRun`,
+`lastResult`; `NULL` keys skipped), and narrows `getHistory` with
+`HistoryQueryOptions.scopeKey`, which keeps only repeatable runs of that
+key.
+
+[^migration-0009]: `../../packages/engine/src/migrations/0009_run_scope.ts`
 [^platform-ts]: `../../packages/engine/src/platform.ts:67`
 [^stores]: `../../packages/engine/src/stores.ts:37`
 [^index]: `../../packages/engine/src/migrations/index.ts:21`

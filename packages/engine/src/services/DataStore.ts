@@ -18,6 +18,7 @@ import type {
 	RegistrationConflictError,
 	ResolvedThresholds,
 	RunRetentionPolicy,
+	RunScope,
 	StrayOutput,
 	TddTaskAlreadyEndedError,
 	TddTaskNotFoundError,
@@ -137,6 +138,13 @@ export interface TestRunInput {
 	 * stores as NULL in every `module_cache_*` column.
 	 */
 	readonly moduleCache?: ModuleCacheStat | null;
+	/**
+	 * What the run was asked to cover (issue 802). Run-level: every project
+	 * row of one invocation carries the same scope. Omitted, the row records
+	 * the whole-suite scope when `scoped` is false, and an unknown,
+	 * non-repeatable scope when it is true.
+	 */
+	readonly scope?: RunScope;
 }
 /** @public */
 export interface ModuleInput {

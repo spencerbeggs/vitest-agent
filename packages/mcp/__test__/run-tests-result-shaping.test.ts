@@ -196,7 +196,14 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 			expect(result.kind).toBe("ok");
 			if (result.kind !== "ok") return;
 			expect(result.projectRoot).toBe(root);
-			expect(result.scope).toEqual({ project: null, files: [], tags: null, lastFailed: false });
+			expect(result.scope).toEqual({
+				project: null,
+				files: [],
+				tags: null,
+				lastFailed: false,
+				key: "all",
+				repeatable: true,
+			});
 			expect("project" in result).toBe(false);
 			expect(result.scopedNote).toBeNull();
 			expect(result.classifications).toEqual({});
@@ -209,7 +216,14 @@ describe("run_tests result shaping (issue #336 characterization)", () => {
 			expect(result.kind).toBe("ok");
 			if (result.kind !== "ok") return;
 			expect(result.project).toBe("p");
-			expect(result.scope).toEqual({ project: "p", files: ["a.test.ts"], tags, lastFailed: false });
+			expect(result.scope).toEqual({
+				project: "p",
+				files: ["a.test.ts"],
+				tags,
+				lastFailed: false,
+				key: "projects=p;tags=not slow",
+				repeatable: false,
+			});
 			expect(result.scopedNote).toBe(formatScopedCoverageNote(0, 3));
 			expect(result.report.unhandledErrors?.[0]?.message).toBe("boom");
 		});
@@ -349,7 +363,7 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 			expect(payload).toEqual({
 				kind: "ok",
 				projectRoot: "/repo",
-				scope: { project: null, files: [], tags: null, lastFailed: false },
+				scope: { project: null, files: [], tags: null, lastFailed: false, key: "all", repeatable: true },
 				report,
 				classifications: {},
 				verdicts: { tests: "passed", coverage: noCoverage },
@@ -397,7 +411,14 @@ describe("run_tests pure shaping helpers (issue #336)", () => {
 				kind: "ok",
 				project: "p",
 				projectRoot: "/repo",
-				scope: { project: "p", files: ["a.test.ts"], tags, lastFailed: false },
+				scope: {
+					project: "p",
+					files: ["a.test.ts"],
+					tags,
+					lastFailed: false,
+					key: "projects=p;tags=unit",
+					repeatable: false,
+				},
 				report,
 				classifications: { t: "flaky" },
 				verdicts: { tests: "passed", coverage: noCoverage },

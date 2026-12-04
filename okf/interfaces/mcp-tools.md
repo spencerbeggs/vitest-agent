@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T00:48:55Z
 x-okfit-integrity:
   generated:
-    body: 0eb633436a9c5f36
+    body: 6b03dafa784d86b0
 ---
 
 # MCP tool and prompt surface
@@ -396,7 +396,38 @@ those output schemas). Vitest throws `VITEST_FILES_NOT_FOUND` in run mode
 when the filter selects nothing, even with `passWithNoTests`; the tool
 maps that to `no-match`, never `{ kind: "error" }`. With `cache: false`
 Vitest records no failures, so `lastFailed` always yields `no-match`.
-The plugin's `isPartialRun` already treats `lastFailed` as a subset run.
+The plugin records a `lastFailed` run under its scope with the
+`lastFailed` filter, so the run is not `repeatable`.
+
+## Run scope
+
+A run's scope is the sdk `RunScope` (issue #802, [Decision
+92](../decisions/92-run-scope-model.md)): the project filter and the tag
+expression as one `key` (`all` for the whole suite, else
+`projects=<a>,<b>;tags=<expression>`), and `repeatable: false` when a
+narrower filter (files, a test name pattern, `changed`, `related`, a shard,
+`lastFailed`, `sinceLastRun`, or a watch rerun) also applied. Three tools
+carry it:
+
+- `run_tests`: the `ok` variant's `scope` adds `key` and `repeatable`. The
+  server reads both from the scope the plugin published on the Vitest
+  instance (`Symbol.for("vitest-agent:run-scope")`), so they match the
+  recorded run. When the project does not load the plugin, `scopeOfFilters`
+  derives them from the call's own `project`, tag expression, `files` and
+  `lastFailed`.
+- `test_status`: each entry carries `scope`, the full `RunScope` of the
+  project's latest run. It is absent on a partial run recorded before
+  migration `0009_run_scope`, whose filter was never stored.
+- `test_history`: the result adds `scopes[]`, the scopes the project has
+  runs in, most recently run first. Each row has `key`, `projects`,
+  `tags`, `runs`, `narrowedRuns` (runs a narrower filter made not
+  repeatable), `lastRun` and `lastResult`. The optional `scope` input takes
+  a key and keeps only repeatable runs of that scope, narrowing `history`
+  and `recovered`. The result echoes it as `scope` (`null` for every
+  scope).
+
+`test_trends` takes no scope. Trend rows are written only by whole-suite
+runs; coverage per scope is issue #807.
 
 ## Related
 

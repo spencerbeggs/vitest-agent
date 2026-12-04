@@ -34,7 +34,7 @@ const columnInfo = Effect.gen(function* () {
 
 describe("0008_module_cache", () => {
 	it("is registered in PROJECT_MIGRATIONS after 0007", () => {
-		expect(Object.keys(PROJECT_MIGRATIONS).slice(6)).toEqual(["0007_trace_steps", "0008_module_cache"]);
+		expect(Object.keys(PROJECT_MIGRATIONS).slice(6, 8)).toEqual(["0007_trace_steps", "0008_module_cache"]);
 	});
 
 	it("adds the four nullable module_cache_* columns to test_runs", async () => {

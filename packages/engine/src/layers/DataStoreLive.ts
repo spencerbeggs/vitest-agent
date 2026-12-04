@@ -8,6 +8,7 @@ import type {
 	ModuleCacheStat,
 	ResolvedThresholds,
 	RunRetentionPolicy,
+	RunScope,
 	StrayOutput,
 	TraceStep,
 	TrendEntry,
@@ -25,6 +26,7 @@ import {
 	TddTaskAlreadyEndedError,
 	TddTaskNotFoundError,
 	ToolResultPayload,
+	WHOLE_SCOPE_KEY,
 	coerceErrorText,
 	extractSqlReason,
 } from "@vitest-agent/sdk";
@@ -113,6 +115,34 @@ const moduleCacheColumns = (
 				transformMs: stat.transformMs,
 				trackedMs: stat.trackedMs,
 				modulesWritten: stat.modulesWritten ?? null,
+			};
+
+/**
+ * The five `test_runs.scope_*` column values for a run's scope (pure; the
+ * inverse lives in `DataReaderLive`). A caller that passes no scope gets the
+ * whole-suite scope, or an unknown one (NULL key, not repeatable) when it
+ * said the run was partial.
+ */
+const scopeColumns = (
+	scope: RunScope | undefined,
+	scoped: boolean,
+): {
+	readonly key: string | null;
+	readonly projects: string | null;
+	readonly tags: string | null;
+	readonly repeatable: number;
+	readonly filters: string;
+} =>
+	scope === undefined
+		? scoped
+			? { key: null, projects: null, tags: null, repeatable: 0, filters: "[]" }
+			: { key: WHOLE_SCOPE_KEY, projects: null, tags: null, repeatable: 1, filters: "[]" }
+		: {
+				key: scope.key,
+				projects: scope.projects === null ? null : JSON.stringify(scope.projects),
+				tags: scope.tags,
+				repeatable: scope.repeatable ? 1 : 0,
+				filters: JSON.stringify(scope.filters),
 			};
 
 const isLegalLifecycleTransition = (from: string, to: string): boolean => {
@@ -241,7 +271,8 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				const hostMetadataJson = input.hostMetadata == null ? null : JSON.stringify(input.hostMetadata);
 				const stray = strayOutputColumns(input.strayOutput);
 				const cache = moduleCacheColumns(input.moduleCache);
-				yield* sql`INSERT INTO test_runs (invocation_id, project, settings_hash, timestamp, commit_sha, branch, reason, duration, total, passed, failed, skipped, scoped, snapshot_added, snapshot_matched, snapshot_unmatched, snapshot_updated, snapshot_unchecked, snapshot_total, snapshot_failure, snapshot_did_update, snapshot_files_added, snapshot_files_removed, snapshot_files_unmatched, snapshot_files_updated, actor_type, agent_id, conversation_id, git_branch, git_commit_sha, git_dirty, git_upstream, git_worktree_dir, host_source, host_value, host_metadata, stray_total, stray_stdout, stray_stderr, stray_bytes, stray_samples, module_cache_enabled, module_cache_transform_ms, module_cache_tracked_ms, module_cache_modules_written) VALUES (${input.invocationId}, ${input.project}, ${input.settingsHash}, ${input.timestamp}, ${input.commitSha ?? null}, ${input.branch ?? null}, ${input.reason}, ${input.duration}, ${input.total}, ${input.passed}, ${input.failed}, ${input.skipped}, ${input.scoped ? 1 : 0}, ${input.snapshotAdded ?? 0}, ${input.snapshotMatched ?? 0}, ${input.snapshotUnmatched ?? 0}, ${input.snapshotUpdated ?? 0}, ${input.snapshotUnchecked ?? 0}, ${input.snapshotTotal ?? 0}, ${boolToInt(input.snapshotFailure) ?? 0}, ${boolToInt(input.snapshotDidUpdate) ?? 0}, ${input.snapshotFilesAdded ?? 0}, ${input.snapshotFilesRemoved ?? 0}, ${input.snapshotFilesUnmatched ?? 0}, ${input.snapshotFilesUpdated ?? 0}, ${actorType}, ${agentId}, ${conversationId}, ${input.gitBranch ?? null}, ${input.gitCommitSha ?? null}, ${gitDirtyInt}, ${input.gitUpstream ?? null}, ${input.gitWorktreeDir ?? null}, ${input.hostSource ?? null}, ${input.hostValue ?? null}, ${hostMetadataJson}, ${stray.total}, ${stray.stdout}, ${stray.stderr}, ${stray.bytes}, ${stray.samples}, ${cache.enabled}, ${cache.transformMs}, ${cache.trackedMs}, ${cache.modulesWritten})`;
+				const scope = scopeColumns(input.scope, input.scoped);
+				yield* sql`INSERT INTO test_runs (invocation_id, project, settings_hash, timestamp, commit_sha, branch, reason, duration, total, passed, failed, skipped, scoped, snapshot_added, snapshot_matched, snapshot_unmatched, snapshot_updated, snapshot_unchecked, snapshot_total, snapshot_failure, snapshot_did_update, snapshot_files_added, snapshot_files_removed, snapshot_files_unmatched, snapshot_files_updated, actor_type, agent_id, conversation_id, git_branch, git_commit_sha, git_dirty, git_upstream, git_worktree_dir, host_source, host_value, host_metadata, stray_total, stray_stdout, stray_stderr, stray_bytes, stray_samples, module_cache_enabled, module_cache_transform_ms, module_cache_tracked_ms, module_cache_modules_written, scope_key, scope_projects, scope_tags, scope_repeatable, scope_filters) VALUES (${input.invocationId}, ${input.project}, ${input.settingsHash}, ${input.timestamp}, ${input.commitSha ?? null}, ${input.branch ?? null}, ${input.reason}, ${input.duration}, ${input.total}, ${input.passed}, ${input.failed}, ${input.skipped}, ${input.scoped ? 1 : 0}, ${input.snapshotAdded ?? 0}, ${input.snapshotMatched ?? 0}, ${input.snapshotUnmatched ?? 0}, ${input.snapshotUpdated ?? 0}, ${input.snapshotUnchecked ?? 0}, ${input.snapshotTotal ?? 0}, ${boolToInt(input.snapshotFailure) ?? 0}, ${boolToInt(input.snapshotDidUpdate) ?? 0}, ${input.snapshotFilesAdded ?? 0}, ${input.snapshotFilesRemoved ?? 0}, ${input.snapshotFilesUnmatched ?? 0}, ${input.snapshotFilesUpdated ?? 0}, ${actorType}, ${agentId}, ${conversationId}, ${input.gitBranch ?? null}, ${input.gitCommitSha ?? null}, ${gitDirtyInt}, ${input.gitUpstream ?? null}, ${input.gitWorktreeDir ?? null}, ${input.hostSource ?? null}, ${input.hostValue ?? null}, ${hostMetadataJson}, ${stray.total}, ${stray.stdout}, ${stray.stderr}, ${stray.bytes}, ${stray.samples}, ${cache.enabled}, ${cache.transformMs}, ${cache.trackedMs}, ${cache.modulesWritten}, ${scope.key}, ${scope.projects}, ${scope.tags}, ${scope.repeatable}, ${scope.filters})`;
 				const rows = yield* sql<{ id: number }>`SELECT last_insert_rowid() as id`;
 				return rows[0].id;
 			}).pipe(

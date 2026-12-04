@@ -11,7 +11,7 @@
  * @internal
  */
 
-import type { CoverageVerdict, RunDiagnostics } from "@vitest-agent/sdk";
+import type { CoverageVerdict, RunDiagnostics, RunScope } from "@vitest-agent/sdk";
 
 /**
  * The `Symbol.for` key under which `onTestRunEnd` publishes the run's
@@ -54,4 +54,26 @@ export const COVERAGE_VERDICT_SYMBOL: unique symbol = Symbol.for("vitest-agent:c
  */
 export const publishCoverageVerdict = (vitest: object, verdict: CoverageVerdict): void => {
 	(vitest as Record<symbol, unknown>)[COVERAGE_VERDICT_SYMBOL] = verdict;
+};
+
+/**
+ * The well-known symbol the plugin publishes a run's scope under on the
+ * Vitest instance (issue #802). The MCP server reads it back without
+ * importing the plugin, so the scope `run_tests` returns is the one the run
+ * was recorded with.
+ *
+ * @internal
+ */
+export const RUN_SCOPE_SYMBOL: unique symbol = Symbol.for("vitest-agent:run-scope");
+
+/**
+ * Publish the run's scope on the Vitest instance. Every run overwrites the
+ * slot, so a watch-mode rerun never reports the previous run's scope. A
+ * missing instance (a test that calls `onTestRunEnd` directly) is a no-op.
+ *
+ * @internal
+ */
+export const publishRunScope = (vitest: unknown, scope: RunScope): void => {
+	if (typeof vitest !== "object" || vitest === null) return;
+	(vitest as Record<symbol, unknown>)[RUN_SCOPE_SYMBOL] = scope;
 };

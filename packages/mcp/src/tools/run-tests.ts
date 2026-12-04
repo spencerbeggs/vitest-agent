@@ -14,6 +14,7 @@ import type { AgentReport, ConsoleLeakTask, CoverageVerdict, VitestModuleError }
 import {
 	AgentReport as AgentReportSchema,
 	CoverageVerdict as CoverageVerdictSchema,
+	RunScope as RecordedRunScope,
 	RunDiagnostics,
 	SuggestedActionRecord,
 	VITEST_CONFIG_FILES,
@@ -21,6 +22,7 @@ import {
 	buildConsoleLeaks,
 	collectConsoleLeakEntries,
 	formatScopedCoverageNote,
+	makeRunScope,
 	readStrayOutput,
 	suggestedActionsFromRunDiagnostics,
 } from "@vitest-agent/sdk";
@@ -48,10 +50,19 @@ const RunTestsScope = Schema.Struct({
 	lastFailed: Schema.Boolean.annotate({
 		description: "Whether the run was restricted to the tests that failed in the last run (`lastFailed` input).",
 	}),
+	key: Schema.String.annotate({
+		description:
+			"The identity of the scope the run was recorded under: `all` for the whole suite, else the project filter and the tag expression (`projects=<a>;tags=<expression>`). " +
+			"Two runs with the same project and tags have the same key. Pass it as `scope` to `test_history` to read only runs of this scope.",
+	}),
+	repeatable: Schema.Boolean.annotate({
+		description:
+			"`false` when `files` or `lastFailed` narrowed the run: it is recorded under `key` and is not a full sample of that scope.",
+	}),
 }).annotate({
 	identifier: "RunTestsScope",
 	description:
-		"The filter set actually used for this run, verbatim. Lets an agent tell 'ran exactly what I asked' apart from 'a dropped/misspelled param silently ran everything' without cross-checking summary counts.",
+		"The filter set actually used for this run, verbatim, and the scope it was recorded under. Lets an agent tell 'ran exactly what I asked' apart from 'a dropped/misspelled param silently ran everything' without cross-checking summary counts.",
 });
 
 const RunTestsOk = Schema.Struct({
@@ -267,6 +278,40 @@ export function readCoverageVerdict(vitest: object): CoverageVerdict | undefined
 	if (value === undefined || value === null) return undefined;
 	const decoded = Schema.decodeUnknownResult(CoverageVerdictSchema)(value);
 	return Result.isSuccess(decoded) ? decoded.success : undefined;
+}
+
+/** Same key as the plugin's `RUN_SCOPE_SYMBOL`; see {@link readCoverageVerdict}. */
+const RUN_SCOPE_SYMBOL = Symbol.for("vitest-agent:run-scope");
+
+/**
+ * The scope the plugin recorded the run under (issue #802), read off the
+ * Vitest instance. `undefined` when the project does not load the plugin, or
+ * the slot holds something that is not a scope.
+ *
+ * @internal
+ */
+export function readRunScope(vitest: object): RecordedRunScope | undefined {
+	const value = (vitest as Record<symbol, unknown>)[RUN_SCOPE_SYMBOL];
+	if (value === undefined || value === null) return undefined;
+	const decoded = Schema.decodeUnknownResult(RecordedRunScope)(value);
+	return Result.isSuccess(decoded) ? decoded.success : undefined;
+}
+
+/**
+ * The scope a call's own filters describe: what the plugin records for the
+ * same call. Used when the plugin published none.
+ *
+ * @internal exported for tests
+ */
+export function scopeOfFilters(scope: RunScope): RecordedRunScope {
+	return makeRunScope({
+		projects: scope.project,
+		tags: scope.resolvedExpression ?? undefined,
+		filters: [
+			...(scope.files.length > 0 ? (["files"] as const) : []),
+			...(scope.lastFailed ? (["lastFailed"] as const) : []),
+		],
+	});
 }
 
 /**
@@ -889,8 +934,11 @@ export function toOkPayload(args: {
 	readonly runDiagnostics?: RunDiagnostics;
 	/** The coverage verdict the plugin published (issue #806); `not-evaluated` when absent. */
 	readonly coverageVerdict?: CoverageVerdict;
+	/** The scope the plugin recorded the run under (issue #802); derived from the call's filters when absent. */
+	readonly recordedScope?: RecordedRunScope;
 }): RunTestsOkType {
 	const { scope } = args;
+	const recorded = args.recordedScope ?? scopeOfFilters(scope);
 	const suggestedActions = [
 		...(args.suggestedActions ?? []),
 		...(args.runDiagnostics !== undefined ? suggestedActionsFromRunDiagnostics(args.runDiagnostics) : []),
@@ -904,6 +952,8 @@ export function toOkPayload(args: {
 			files: scope.files,
 			tags: scope.tags ?? null,
 			lastFailed: scope.lastFailed,
+			key: recorded.key,
+			repeatable: recorded.repeatable,
 		},
 		report: args.report,
 		classifications: args.classifications ? Object.fromEntries(args.classifications) : {},
@@ -1144,6 +1194,7 @@ const runVitest = (args: {
 		// The plugin's run diagnostics (issue #544), published the same way.
 		const runDiagnostics = readRunDiagnostics(vitest);
 		const coverageVerdict = readCoverageVerdict(vitest);
+		const recordedScope = readRunScope(vitest);
 		const report = {
 			...baseReport,
 			...(leaks !== undefined && { consoleLeaks: leaks }),
@@ -1207,6 +1258,7 @@ const runVitest = (args: {
 			...(configSuggestedActions !== undefined && { suggestedActions: configSuggestedActions }),
 			...(runDiagnostics !== undefined && { runDiagnostics }),
 			...(coverageVerdict !== undefined && { coverageVerdict }),
+			...(recordedScope !== undefined && { recordedScope }),
 		});
 	});
 

@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-04T00:48:55Z
 x-okfit-integrity:
   generated:
-    body: 58f671e4ab71c2a6
+    body: dea42aed192ffd91
 ---
 
 # @vitest-agent/engine
@@ -412,6 +412,19 @@ with tests that failed inside the run window ranked first, and its
 `HistoryRecord` carries the uncapped `totalTests` and, per run, the
 `branch` (`git_branch`, else the legacy `branch` column) and `worktreeDir`
 it came from[^data-reader-live].
+
+Runs also carry their scope (issue #802, migration `0009_run_scope`, see
+[Decision 92](../decisions/92-run-scope-model.md)). `DataStore.writeRun`
+takes an optional `TestRunInput.scope` (the sdk `RunScope`) and writes the
+five `test_runs.scope_*` columns; omitted, it records the whole-suite scope
+when `scoped` is false and a `NULL`-key, non-repeatable scope when it is
+true. On the read side, `getRunsByProject` returns
+`ProjectRunSummary.scope` (`null` for a run recorded before scopes
+existed), `getRunScopes(project)` lists the scopes a project has runs in as
+`RunScopeSummary[]` (`key`, `projects`, `tags`, `runs`, `narrowedRuns`,
+`lastRun`, `lastResult`, most recent first), and
+`HistoryQueryOptions.scopeKey` narrows `getHistory` to repeatable runs of
+that key. See [Model: SQLite schema](../models/sqlite-schema.md).
 
 ## XDG path resolution
 

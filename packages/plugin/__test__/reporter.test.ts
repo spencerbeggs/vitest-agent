@@ -1359,31 +1359,115 @@ describe("AgentReporter", () => {
 			expect(rows.cnt).toBe(0);
 		});
 
-		it("persists scoped=true from the spec-count signal alone — no filenamePattern or projectFilter (tags-only run, issue #160 gap 2)", async () => {
+		it("does not judge a run partial from how many specifications started (issue #802)", async () => {
 			const reporter = new AgentReporter({
 				cacheDir: tmpDir,
 				consoleMode: "silent",
 			});
-			const mockVitest = {
+			// 2 specifications started out of 10, and nothing said why. The
+			// count alone is not a filter: the run is recorded as the whole suite.
+			reporter._vitest = {
 				config: {},
 				version: "test",
-				// No filenamePattern, no projectFilter — a tags-only `run_tests`
-				// call narrows the run without either signal. Only the
-				// spec-count comparison can catch it.
 				globTestSpecifications: async () => new Array(10).fill({}),
 			};
-			reporter._vitest = mockVitest;
-			// 2 specifications started, out of 10 total.
 			reporter.onTestRunStart([{}, {}]);
 
 			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
 
-			const dbPath = path.join(tmpDir, "data.db");
-			const db = new DatabaseSync(dbPath, { readOnly: true });
-			const row = db.prepare("SELECT scoped FROM test_runs LIMIT 1").get() as { scoped: number };
+			const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+			const row = db.prepare("SELECT scoped, scope_key, scope_repeatable FROM test_runs LIMIT 1").get();
 			db.close();
 
-			expect(row.scoped).toBe(1);
+			expect(row).toEqual({ scoped: 0, scope_key: "all", scope_repeatable: 1 });
+		});
+
+		it("records a tag-filtered run as a repeatable scope, the same key on every run (issue #802)", async () => {
+			const rows: Array<unknown> = [];
+			for (const tagsFilter of [["!slow"], [" !slow "]]) {
+				const reporter = new AgentReporter({ cacheDir: tmpDir, consoleMode: "silent" });
+				reporter._vitest = { config: { cliOptions: { tagsFilter } }, version: "test" };
+				reporter.onTestRunStart([{}]);
+				await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+			}
+			const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+			rows.push(
+				...db.prepare("SELECT scoped, scope_key, scope_tags, scope_repeatable, scope_filters FROM test_runs").all(),
+			);
+			db.close();
+
+			const expected = {
+				scoped: 1,
+				scope_key: "tags=!slow",
+				scope_tags: "!slow",
+				scope_repeatable: 1,
+				scope_filters: "[]",
+			};
+			expect(rows).toEqual([expected, expected]);
+		});
+
+		it("records a run with a file filter as not repeatable (issue #802)", async () => {
+			const reporter = new AgentReporter({ cacheDir: tmpDir, consoleMode: "silent" });
+			reporter._vitest = { config: {}, version: "test", filenamePattern: ["math.test.ts"] };
+			reporter.onTestRunStart([{}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+
+			const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+			const row = db.prepare("SELECT scoped, scope_key, scope_repeatable, scope_filters FROM test_runs LIMIT 1").get();
+			db.close();
+
+			expect(row).toEqual({ scoped: 1, scope_key: "all", scope_repeatable: 0, scope_filters: '["files"]' });
+		});
+
+		it("records a watch rerun a changed file triggered as not repeatable, and the next full rerun as whole (issue #802)", async () => {
+			const reporter = new AgentReporter({ cacheDir: tmpDir, consoleMode: "silent" });
+			reporter._vitest = { config: {}, version: "test" };
+			reporter.onTestRunStart([{}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+
+			reporter.onWatcherRerun(["src/math.test.ts"], "src/math.ts");
+			reporter.onTestRunStart([{}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+
+			reporter.onWatcherRerun(["src/math.test.ts"], "rerun all tests");
+			reporter.onTestRunStart([{}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+
+			const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+			const rows = db.prepare("SELECT scope_repeatable, scope_filters FROM test_runs ORDER BY id").all();
+			db.close();
+
+			expect(rows).toEqual([
+				{ scope_repeatable: 1, scope_filters: "[]" },
+				{ scope_repeatable: 0, scope_filters: '["watch"]' },
+				{ scope_repeatable: 1, scope_filters: "[]" },
+			]);
+		});
+
+		it("records a no-trigger rerun of some files as not repeatable: Vitest's UI and API rerun (issue #802)", async () => {
+			const reporter = new AgentReporter({ cacheDir: tmpDir, consoleMode: "silent" });
+			reporter._vitest = {
+				config: {},
+				version: "test",
+				state: { getFilepaths: () => ["/repo/a.test.ts", "/repo/b.test.ts"] },
+			};
+			// The `r` key: every known file, no trigger.
+			reporter.onWatcherRerun(["/repo/a.test.ts", "/repo/b.test.ts"]);
+			reporter.onTestRunStart([{}, {}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+			// The UI's rerun of one file: also no trigger.
+			reporter.onWatcherRerun(["/repo/a.test.ts"]);
+			reporter.onTestRunStart([{}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+
+			const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+			const rows = db.prepare("SELECT scoped, scope_repeatable, scope_filters FROM test_runs ORDER BY id").all();
+			db.close();
+
+			expect(rows).toEqual([
+				{ scoped: 0, scope_repeatable: 1, scope_filters: "[]" },
+				{ scoped: 1, scope_repeatable: 0, scope_filters: '["watch"]' },
+			]);
 		});
 
 		it("persists scoped=true when vitest.config.cliOptions.project is set (CLI --project, issue #401)", async () => {
