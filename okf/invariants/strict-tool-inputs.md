@@ -18,10 +18,10 @@ sources:
     resource: ../../packages/mcp/__test__/union-tools-wire.test.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-02T19:18:11Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: fb725cd84b446e24
+    body: 4a2bb1450d36fe20
 ---
 
 # Strict MCP tool inputs — every served input rejects unknown keys
@@ -44,7 +44,7 @@ ship without also reaching the served schema[^served-enum-drift-test].
 
 Tools reach the server by two routes, and both are strict.
 
-1. **`Tool.make` tools (23 of 30)** register through `@effected/mcp-kit`'s
+1. **`Tool.make` tools (24 of 31)** register through `@effected/mcp-kit`'s
    `McpToolkit.layer(Kit)` in `ServerLayer`, never Effect's own
    `McpServer.toolkit`[^server-ts]. `McpToolkit.layer` is strict by
    default whatever a tool's `Tool.Strict` annotation says: it serves

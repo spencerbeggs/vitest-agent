@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: schemastore-config
     resource: ../../packages/sdk/lib/configs/schemastore.config.ts
@@ -31,7 +31,7 @@ sources:
     resource: ../../packages/sdk/__test__/schema-drift.e2e.test.ts
 x-okfit-integrity:
   generated:
-    body: 19179d1c9712bbaf
+    body: 97d9f4765ffbb1b9
 ---
 
 # Interface: published JSON Schema documents
@@ -131,7 +131,14 @@ envelope's optional `runDiagnostics` (the
 definitions), and the report's optional `scope` (a `RunScope` definition
 with `key`, `projects`, `tags`, `repeatable` and `filters`, plus the
 `RunScopeFilter` literals, see [Decision
-92](../decisions/92-run-scope-model.md)).[^run-report-schema-doc] See
+92](../decisions/92-run-scope-model.md)). Three more arrived the same way
+for plugin 7: the envelope's optional `origin` (a `RunOrigin` definition
+with `kind`, `provider`, `runId`, `attempt`, `job`, `commit` and `ref`),
+the report's optional `projectKey` (the name the project's runs are
+recorded under), and `runDiagnostics.tagSuggestions` (an array of
+`TagSuggestionNotice`).[^run-report-schema-doc] `vitest-agent db import`
+reads `origin`, `projectKey` and `scope` from a record; that import
+surface is experimental in 7.0. See
 [Decision 67](../decisions/67-report-files-are-a-versioned-public-contract.md)
 for why the envelope carries its own version independent of any package
 release.

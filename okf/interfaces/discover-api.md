@@ -1,22 +1,34 @@
 ---
 type: Interface
 title: "AgentPlugin.discover() / DiscoverStrategy"
-description: "The workspace-discovery API: AgentPlugin.discover(), discoverProjects(), the DiscoverStrategy contract, and the WalkerSyncOps filesystem seam the walks read through."
+description: "Removed in @vitest-agent/plugin 7 by Decision 95; history only. The workspace-discovery API as it was through plugin 6: AgentPlugin.discover(), discoverProjects(), the DiscoverStrategy contract, and the WalkerSyncOps filesystem seam the walks read through."
 x-okfit-kind: api
-resource: ../../packages/plugin/src/utils/discover-strategy.ts
-status: stable
+resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/discover-strategy.ts
+status: deprecated
+superseded_by: ../decisions/95-explicit-projects-authored-tags.md
 tags:
   - dx
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-11-05T23:25:05Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 6948ecb1a19c83d5
+    body: a743266d7d771e56
 ---
 
 # AgentPlugin.discover() / DiscoverStrategy
+
+> **Deprecated: this API no longer exists.** `AgentPlugin.discover()`,
+> `discoverProjects()`, `DiscoverStrategy`, the `discoverStrategy` option
+> and the plugin's `WalkerSyncOps` re-export were removed in
+> `@vitest-agent/plugin` 7. A config that still calls them does not load.
+> See [Decision 95](../decisions/95-explicit-projects-authored-tags.md)
+> for the choice and its reasons. A config now writes `test.projects` and
+> `test.tags` itself and spreads `AgentPlugin.TAGS` into `test.tags`. The
+> agent plugin's `/vitest-agent:eject` skill migrates a 6.x config. The
+> text below describes the contract as it was through plugin 6, and its
+> `resource` points at the last commit that had it.
 
 ## What stays stable
 

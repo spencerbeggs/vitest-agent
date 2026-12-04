@@ -37,7 +37,8 @@ src/
                          build-report.ts, validate-phase-transition.ts,
                          function-boundary.ts, console-leaks.ts,
                          match-vitest-command.ts (isVitestInvocation,
-                         detectVitestScripts),
+                         detectVitestScripts; buildEnvPrefix and
+                         rewriteBashCommand were removed in #815),
                          canonicalize-git-url.ts (deprecated; the engine keys
                          repositories by @effected/git's GitRemote.identity),
                          coerce-error-text.ts, ansi.ts (stripAnsi), ...
@@ -73,7 +74,11 @@ lib/configs/        -- schemastore.config.ts + run-report-schema.ts: the
 | `utils/function-boundary.ts` | `findFunctionBoundary(source, line)` via `acorn` + `acorn-typescript`; hash input for engine's `computeFailureSignature` (Decision D10 — format is versioned) |
 | `schemas/CoverageTargets.ts` | `CoverageTargets` record schema (`Schema.Positive`, `100: true` shortcut) with `validateCoverageTargetsShape` diagnostics. The `CoverageLevel` presets were removed in #806 |
 | `utils/coverage-verdict.ts` | `CoverageVerdict` schema (`status`: `met` / `missed` / `not-evaluated`, optional `reason`, `missed`, `filesBelowTarget`), `coverageVerdict(report)`, `coverageVerdictOfState(state.coverage)`, `judgeCoverageTargets`, `coverageTargetsOf`, `formatCoverageVerdict`. A missed target is a signal and never fails a run (#806) |
-| `schemas/Options.ts`, `schemas/Transport.ts` | Slim `AgentPluginOptions` (`console`, `coverageTargets`, `transport`); `Transport` is a single-member discriminated union (`{ kind: "local" }`) so cloud backends land as added members (D40) |
+| `schemas/Options.ts`, `schemas/Transport.ts` | Slim `AgentPluginOptions` (`console`, `coverageTargets`, `transport`, `report`, `persist`); `Transport` is a single-member discriminated union (`{ kind: "local" }`) so cloud backends land as added members (D40) |
+| `utils/coverage-regression.ts` | `coverageRegression(report, tolerance)` judges a report against the baseline it carries, the scope's highest recorded totals: `held`, `regressed` or `no-baseline`. Tolerances `strict`, `standard` (default), `lenient`. Also `judgeCoverageRegression`, `coverageBaselineFloor`, `formatCoverageRegression` (#808) |
+| `schemas/RunScope.ts`, `utils/run-scope.ts` | `RunScope`: the project filter and tag expression as one `key` (`all`, else `projects=<a>,<b>;tags=<expression>`), plus `filters` and `repeatable`. `makeRunScope`, `runScopeKey`, `isWholeRun`, `formatRunScope`. Optional on `AgentReport` and in `run.json` (#802) |
+| `schemas/RunOrigin.ts` | `RunOrigin`: where a run executed (`kind` `local` / `ci`, optional `provider`, `runId`, `attempt`, `job`, `commit`, `ref`). Optional on the `run.json` envelope. `AgentReport.projectKey` names the project a report is recorded under. `vitest-agent db import` reads both (#810, experimental in 7.0) |
+| `utils/tag-suggestions.ts` | `summarizeTestSeries`, `suggestTags`, `tagSuggestionNotices`: which tests the recorded history says should gain or lose the `slow` and `flaky` tags. `removeSlow` needs every recorded duration below the threshold and a file that no longer runs long as a whole (#803) |
 | `schemas/Identity.ts`, `schemas/Agent.ts` | UUID-branded `AgentId` / `ConversationId` / `SessionId` / `TddTaskId`, `ProjectKey`, `ActorType`, `HostKind`; `Agent` + `IdempotencyHit` |
 | `schemas/turns/` | `TurnPayload` discriminated union (7 variants); a new variant also needs an engine migration extending the `turns.type` CHECK |
 

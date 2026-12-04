@@ -1,7 +1,7 @@
 ---
 type: Module
 title: "@vitest-agent/sidecar"
-description: "Retired by Decision 90 (issue 815); history only. A detached SEA binary spawned by the Claude Code hooks to remove Node cold-start from the per-Bash-call inject-env hot path, plus its four per-platform optionalDependencies children."
+description: "Retired in 7.0 by Decision 90 (issue 815); history only. A detached SEA binary spawned by the Claude Code hooks to remove Node cold-start from the per-Bash-call inject-env hot path, plus its four per-platform optionalDependencies children."
 x-okfit-kind: worker
 x-okfit-layer: L3
 resource: https://github.com/spencerbeggs/vitest-agent/tree/36da863fa4e74a02de78aa58e97eb6c0a9138a1b/packages/sidecar
@@ -26,19 +26,24 @@ sources:
     resource: ../../plugin/hooks/session/start.sh
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 79b085305d5083a5
+    body: 754c1a0b57108c31
 ---
 
 # @vitest-agent/sidecar
 
 > **Deprecated: this package no longer exists.** `@vitest-agent/sidecar` and
-> its four `sidecar-*` platform packages were deleted in issue 815; see
-> [Decision 90](../decisions/90-bash-run-attribution.md). The text below
-> describes the package as it was, and its sources point at the last commit
-> that had it. `SidecarPlatformLive` in the engine is unrelated and still
+> its four `sidecar-*` platform packages were retired in the 7.0 release
+> (issue 815); see [Decision 90](../decisions/90-bash-run-attribution.md).
+> The binary existed to prefix agent ids onto a Vitest command quickly. The
+> session env already gives the main agent's shell those ids, so the
+> rewrite only had work to do for a subagent, and a bundled Node hook does
+> that without five extra packages and four cross-compiled binaries.
+> `@vitest-agent/cli` dropped the dependency and `catalog:vitest-agent` no
+> longer serves the package. The text below describes the package as it
+> was, and its sources point at the last commit that had it. `SidecarPlatformLive` in the engine is unrelated and still
 > serves `agent register-agent` / `agent end-agent`.
 
 ## Purpose

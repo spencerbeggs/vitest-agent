@@ -12,10 +12,10 @@ sources:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 40095295e94c6efb
+    body: c39b53790a5242b0
 ---
 
 # Ranked layering — every workspace edge points strictly downward
@@ -76,9 +76,9 @@ assertions[^layering-test]:
    exactly those two offenders, as `upward` and `sameLayer`. This proves
    the check can fail.
 
-The test lives in the carrier's test tree because root-level test files
-are not discovered by `classifyTestPath` — see
-[Invariant: Test-path classification](./test-path-classification.md).
+The test lives in the carrier's test tree because the root
+`vitest.config.ts` lists one project per package and none for the
+workspace root, so a root-level test file is collected by no project.
 
 It is distinct from the four `boundaries.test.ts` files. This test checks
 the dependency graph between packages. The boundaries tests check what

@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 79e2ed52621fed7d
+    body: 57fe079143dbc809
 ---
 
 # MCP tool and prompt surface
@@ -164,9 +164,21 @@ The 31 tools group by shape, not by table:
   `lastRun`, `lastRunCommit`, `lastRunRef`, `totalTests` and `tests[]`
   (`fullName`, `modulePath`, `failedRuns`, `failedInLatestRun`,
   `lastFailedAt`, `lastFailedCommit`, `lastFailedRef`,
-  `lastErrorMessage`). `testName`, `modulePath` and `maxTests` narrow it.
+  `lastErrorMessage`). `testName`, `modulePath`, `scope` and `maxTests`
+  narrow it: `scope` keeps the imported runs whose record carried that
+  scope key. A record joins a project through its report's `projectKey`
+  (the Vitest project name, or `default`).
+  "The latest run" is not one record. The jobs and matrix legs of one CI
+  run each upload a record, so the latest run is every imported record
+  that shares the newest record's provider, run id and attempt, and
+  `failedInLatestRun` is true when the test failed in any of them. A
+  record with no run id stands alone.
   A run record lists failing tests only, so `ci` never says a test passed
-  in CI. An additive output field; the tool count stays 31.
+  in CI, and a test missing from `tests[]` did not fail in any imported
+  run. Imported runs change no other field of any tool. An additive
+  output field; the tool count stays 31. `ci` and `vitest-agent db
+  import` are experimental in 7.0, and the `ci` fields may change in a
+  minor release ([Decision 98](../decisions/98-imported-ci-run-records.md)).
 - **Tag suggestions.** `tag_suggestions` (issue #803) reports which tests
   the recorded history says should gain or lose the `slow` and `flaky`
   tags. It is read-only and never edits a test file. Every input is
@@ -180,7 +192,9 @@ The 31 tools group by shape, not by table:
   `slowFileThresholdMs` with some tests untagged), `addFlaky[]` (a
   failure at or after the earliest pass, or a pass that needed a retry,
   no flaky tag) and `removeSlow[]` (tagged slow, every recorded duration
-  below the threshold). `totals` holds each list's size before the
+  below the threshold, and its file's tests' medians together below
+  `slowFileThresholdMs`, so a test tagged because its file runs long as a
+  whole keeps the tag). `totals` holds each list's size before the
   `limit` cap, `notJudged` counts the tests skipped (`unknownTags`: the
   newest run was pruned, so its tags are unknown; `tooFewRuns`: fewer
   than `minRuns` timed results), `hasData` is `false` when no history is
@@ -379,8 +393,9 @@ What is **not** guaranteed stable: exact tool *description* text (the
 model-facing prose Effect serves alongside each parameter — see [Module:
 @vitest-agent/mcp](../modules/mcp.md) *Hypothesis session binding* for an
 example where description wording was itself the fix for a steering bug),
-and any field explicitly documented as best-effort (`discoveryLastScannedAt`,
-the progress-push resolution of `goalId` / `sessionId`).
+and any field explicitly documented as best-effort (the progress-push
+resolution of `goalId` / `sessionId`). `run_tests` no longer returns
+`discoveryLastScannedAt`: mcp 7 removed it with the plugin's discovery scan.
 
 ## Source files, by family
 

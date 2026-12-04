@@ -34,7 +34,8 @@ src/
                        DataReader/DataStore) and replayWith(store)
   annotations.ts    -- RenderText: deprecated no-op, removed at the next major
   tools/            -- one file per tool (schemas, Tool value, handle<Name>);
-                       _tdd-error-envelope.ts and _project-groups.ts are private
+                       _tdd-error-envelope.ts, _project-groups.ts and
+                       _coverage-freshness.ts are private helpers
   prompts/          -- layer.ts (PromptsLayer) + one pure factory per prompt
   utils/            -- safe-format-fatal-error.ts, replay-marker.ts
   version.ts        -- CURRENT_MCP_VERSION (build-time literal)

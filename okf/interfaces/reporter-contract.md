@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-10-26T18:35:41Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: contract-reporter
     resource: ../../packages/sdk/src/contracts/reporter.ts
@@ -19,7 +19,7 @@ sources:
     resource: ../../packages/sdk/src/formatters/types.ts
 x-okfit-integrity:
   generated:
-    body: 7e67091130e3175c
+    body: 007489ffe26de94f
 ---
 
 # Interface: reporter contract
@@ -114,9 +114,10 @@ addition; fields that are pure user options mirror
 are per-run resolved facts a reporter cannot get any other way:
 
 - `coverageMode: "full" | "ui-only"` — required. Resolved from Vitest's
-  native `coverage.enabled` (`false` maps to `ui-only`); a reporter that
-  branches on persistence availability reads this rather than reaching
-  for coverage config itself.
+  native `coverage.enabled` (`false` maps to `ui-only`). It says whether
+  the run collects coverage. The `ui-only` name is historical: since
+  plugin 7 a run without coverage is still recorded, so a reporter that
+  branches on persistence reads `persist`, not this field.
 - `executor: Executor` (`human` / `agent` / `ci`) and `consoleMode:
   ConsoleMode` — the two fields a reporter reads to answer "what am I
   supposed to produce right now?"

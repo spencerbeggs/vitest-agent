@@ -53,6 +53,10 @@ sources:
     resource: ../../plugin/skills/tdd/SKILL.md
   - id: tdd-cycle-skill
     resource: ../../plugin/skills/tdd-cycle/SKILL.md
+  - id: writing-tests-skill
+    resource: ../../plugin/skills/writing-tests/SKILL.md
+  - id: eject-skill
+    resource: ../../plugin/skills/eject/SKILL.md
   - id: test-run-sh
     resource: ../../plugin/hooks/post-tool-use/test-run.sh
   - id: install-drift-check-sh
@@ -65,10 +69,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:24:04Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: ed78bbc75725aefa
+    body: ab1aad9da1524b62
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -121,12 +125,13 @@ to.
 Each build declares one MCP server, `mcp`, started as `sh
 ${PLUGIN_ROOT}/bin/start-mcp.sh --noop=1`, and both ship the hook set
 below. The Claude Code build also ships one agent, `agents/tdd-task.md`
-(`vitest-agent:tdd-task`), and seven skills. The Copilot build ships five
+(`vitest-agent:tdd-task`), and nine skills. The Copilot build ships seven
 skills and no agent: `tdd-task` and the `tdd` and `tdd-cycle` skills set
 `targets: { copilot: false }` (see [Skills](#skills)). There are no slash
 commands. The former `/tdd`, `/setup`, and `/configure` commands are the
 skills `/vitest-agent:tdd <goal>`, `/vitest-agent:setup`, and
-`/vitest-agent:configure`.[^plugin-claude-md]
+`/vitest-agent:configure`, and `/vitest-agent:eject` is a fourth
+user-invoked skill.[^plugin-claude-md]
 
 ## Key files
 
@@ -235,7 +240,7 @@ Hooks fall into seven functional groups:
   `<important>` block holding `<vitest_agent_reporter>` (a shell `vitest`
   run and `run_tests` are both recorded and attributed to the session, and
   `run_tests` is offered for its structured result, not required, since
-  issue #812; delegate testable work through `/vitest-agent:tdd`) and
+  issue #812, [Decision 97](../decisions/97-shell-runs-first-class.md); delegate testable work through `/vitest-agent:tdd`) and
   `<vitest_agent_operating_facts>`, followed by the triage brief. Where
   the MCP server cannot see the project (`hook_supports server-project`
   fails, which is Copilot), it is a short note saying the MCP tools cannot
@@ -288,12 +293,17 @@ Hooks fall into seven functional groups:
   no artifact call to deny. This is the runtime enforcement layer of the
   TDD discipline; the agent's `tools:` list is documentation, not
   enforcement.
-- **Layout enforcement.** `pre-tool-use/test-location.sh` runs a lexical
-  prefilter, then `vitest-agent agent check-test-path`, which shares
-  `classifyTestPath` with the discovery globs.[^test-location-sh] It
-  denies only the creation of a new test file at an `invalid` location and
-  advises otherwise (Claude Code only). It fails open, and
-  `VITEST_AGENT_TEST_LOCATION_HOOK=off` disables it.
+- **Layout advice.** `pre-tool-use/test-location.sh` matches `Write` only
+  and acts only when the call creates a new test file. It runs a lexical
+  prefilter, then `vitest-agent agent check-test-path`, which judges the
+  path with `classifyTestPath` against the recommended layout (a workspace
+  `src/` or `__test__/` directory).[^test-location-sh] It never denies
+  (issue #801, [Decision 95](../decisions/95-explicit-projects-authored-tags.md)). For a path outside that layout it adds a
+  `<test_location_note>` naming the recommended location and saying to
+  confirm with `vitest list` that a project collects the file. A project's
+  own `include` globs decide what Vitest collects. The note needs a host
+  that shows hook context, so it appears on Claude Code only. The hook
+  fails open, and `VITEST_AGENT_TEST_LOCATION_HOOK=off` disables it.
 - **Install drift (issue #461).** The MCP server is one long-lived Node
   process that keeps every module it has loaded, so an install that moves
   a package it loaded (a pnpm store rename from a peer bump, an upgrade in
@@ -459,16 +469,18 @@ agent that misses them falls back to polling `tdd_task({ action: "get" })`.
 
 ## Skills
 
-Seven skills on Claude Code, five on Copilot:[^plugin-claude-md]
+Nine skills on Claude Code, seven on Copilot:[^plugin-claude-md]
 
 | Skill | Reached by | Hosts | Holds |
 | --- | --- | --- | --- |
 | `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half only: dispatch `tdd-task` under the contract above, relay its progress, clean up[^tdd-skill] |
-| `tdd-cycle` | preload into `tdd-task` (`user-invocable: false`) | Claude Code | The agent's half: the three MCP gates, the test-run rule, test name and shape, commits. Five reference pages: decomposition, test quality, failure interpretation, phase transitions, extended red[^tdd-cycle-skill] |
+| `tdd-cycle` | preload into `tdd-task` (`user-invocable: false`) | Claude Code | The agent's half: the three MCP gates, the test-run rule, test name and shape, commits. Five reference pages: decomposition, test quality, failure interpretation, phase transitions, extended red. Points at `writing-tests` for the features below[^tdd-cycle-skill] |
 | `operating-vitest-agent` | the model | both | Router for driving the MCP tools. Reference pages: running tests, debugging a failure, improving coverage |
-| `test-discovery` | the model, narrowed by `paths` | both | The `__test__/` layout. Points at the MCP `tag_suggestions` tool (auto-allowed through `safe-mcp-ops.txt`) for which tests belong under `slow` or `flaky` |
+| `test-discovery` | the model, narrowed by `paths` | both | Suggested practice: the recommended layout, when to tag a file, when to add a project, and how to find out why a test was not collected. Points at the MCP `tag_suggestions` tool (auto-allowed through `safe-mcp-ops.txt`) for which tests belong under `slow` or `flaky` |
 | `ci-caching` | the model | both | Keeping Vitest 5's fs module cache warm in GitHub Actions with a rotating `actions/cache` key (a per-run key plus a restore prefix) |
-| `setup` | the user (`disable-model-invocation: true`) | both | Verifies Vitest 5.1+, `@vitest-agent/plugin`, and a coverage provider, then emits the canonical config shape |
+| `writing-tests` | the model | both | Router for the Vitest features agents skip. Six reference pages: assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments[^writing-tests-skill] |
+| `setup` | the user (`disable-model-invocation: true`) | both | Verifies Vitest 5.1+, `@vitest-agent/plugin`, and a coverage provider, then emits the canonical config shape: a plain `defineConfig` with `AgentPlugin.TAGS`, `coverageTargets` as numbers, `coverage.enabled` unset |
+| `eject` | the user (`disable-model-invocation: true`) | both | Migrates a Vitest config off the removed `AgentPlugin.discover()` to explicit projects and authored tags[^eject-skill] |
 | `configure` | the user (`disable-model-invocation: true`) | both | Display-only view of the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
 
 A skill needs its own moment, invocation, or audience; a topic is a
@@ -562,9 +574,11 @@ keeps this surface off the npm release cadence.
 
 **Why hooks are shell, not Node.** Hooks fire dozens of times per session;
 a Node hook pays 100 to 200 ms of startup per invocation. Shell scripts use
-`jq` and shell out to `vitest-agent` for any database write.
+`jq` and shell out to `vitest-agent` for any database write. The one
+exception is `attribute-run.ts`, a module hook the host starts only for a
+Bash command containing `test`.
 
-**Why a sidecar CLI rather than an `mcp_tool` hook for hook-to-MCP
+**Why hooks call the CLI rather than an `mcp_tool` hook for hook-to-MCP
 communication.** The `mcp_tool` hook's `input` only accepts substitutions
 from the triggering payload, so it cannot carry hook-computed values. See
 [Decision D16](../decisions/d16-sidecar-cli-over-mcp-tool-hooks.md).
@@ -617,5 +631,7 @@ and Copilot's MCP server cannot see the project.
 [^tdd-task-agent]: `../../plugin/agents/tdd-task.md`
 [^tdd-skill]: `../../plugin/skills/tdd/SKILL.md`
 [^tdd-cycle-skill]: `../../plugin/skills/tdd-cycle/SKILL.md`
+[^writing-tests-skill]: `../../plugin/skills/writing-tests/SKILL.md`
+[^eject-skill]: `../../plugin/skills/eject/SKILL.md`
 [^test-run-sh]: `../../plugin/hooks/post-tool-use/test-run.sh`
 [^hook-output-bats]: `../../plugin/__test__/hook-output.bats`

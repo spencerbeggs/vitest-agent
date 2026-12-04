@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Session Values Through pluginfinity Session Env
-description: The plugin's per-session ids and sidecar path are declared in pluginfinity.config.ts and set with hook_env_set, so every later hook reads them as plain variables; the hand-written session-env bridge is gone except one file the published MCP server still reads.
+description: The plugin's per-session ids are declared in pluginfinity.config.ts and set with hook_env_set, so every later hook reads them as plain variables; the hand-written session-env bridge is gone except one file the published MCP server still reads.
 status: stable
 x-okfit-supersedes: d17-claude-env-file-auto-source-and-hook-self-source-bridge.md
 tags:
@@ -9,7 +9,7 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: pluginfinity-config
     resource: ../../plugin/pluginfinity.config.ts
@@ -28,7 +28,7 @@ verified:
     at: 2026-11-25T18:58:41Z
 x-okfit-integrity:
   generated:
-    body: a33d6ab9b334a212
+    body: 34e8ebe8c8f330c2
   verified:
     by: human:spencer
     at: 2026-11-25T18:58:41Z
@@ -53,14 +53,17 @@ own session-env store that works on both hosts.
 `pluginfinity.config.ts` declares five session values under `env.vars`,
 each defaulting to `""`: `VITEST_AGENT_CHAT_ID`,
 `VITEST_AGENT_CONVERSATION_ID`, `VITEST_AGENT_MAIN_AGENT_ID`,
-`VITEST_AGENT_AGENT_ID`, and `VITEST_AGENT_SIDECAR_BIN`.[^pluginfinity-config]
-`session/start.sh` sets them with `hook_env_set` after `agent
-register-agent` and `agent sidecar-path` resolve.[^session-start-sh] The
+`VITEST_AGENT_AGENT_ID`, and `VITEST_AGENT_MCP_VERSION`.[^pluginfinity-config]
+`session/start.sh` sets them with `hook_env_set`: the four ids after
+`agent register-agent` resolves, and the MCP version when it can be
+read.[^session-start-sh] Until issue 815 the list also held
+`VITEST_AGENT_SIDECAR_BIN`, the sidecar binary's path; see [Decision
+90](90-bash-run-attribution.md). The
 library loads them into every later hook, so a hook reads them as plain
 variables with no sourcing step of its own; on Claude Code the library also
 appends them to `CLAUDE_ENV_FILE`, so the model's Bash tool sees them.
 `hooks/lib/vitest-agent/common.sh` unsets every declared name whose value is
-still `""`, so the CLI and the sidecar keep seeing "unset" until
+still `""`, so the CLI keeps seeing "unset" until
 `SessionStart` has registered the agent, and anchors
 `VITEST_AGENT_PROJECT_DIR` to `hook_session_dir`. That name is deliberately
 not a session value, so an explicit per-command value still

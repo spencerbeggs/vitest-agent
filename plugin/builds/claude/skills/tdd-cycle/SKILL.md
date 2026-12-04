@@ -27,6 +27,7 @@ Read a page when its moment arrives. The body above the table holds what every c
 | Reading a failure, or deciding whether it is new, recurring or flaky | [Interpreting a failure](references/interpret-failure.md) |
 | Denied a transition, closing several behaviors with one implementation, crossing to the next behavior, citing a `bats` run, or running as a named teammate | [Phase transitions](references/phase-transitions.md) |
 | In red for more than 5 turns, or after more than 3 failed runs | [Extended red](references/extended-red.md) |
+| Repeating assertions, opening a resource a test must close, mocking by argument, or needing a DOM | The /vitest-agent:writing-tests skill. Load it with the `Skill` tool. |
 
 ## Running tests
 

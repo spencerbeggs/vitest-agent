@@ -96,9 +96,8 @@ export const AgentPluginOptions = Schema.Struct({
 	 * option in either direction; any other value is ignored with one
 	 * stderr line.
 	 *
-	 * `coverage.enabled: false` in Vitest's own config already skips
-	 * persistence (UI-only mode, Decision 38) — this option is for a run
-	 * that keeps coverage on and still wants no database.
+	 * A run without coverage is still recorded (#805), so this option
+	 * and the environment variable are the only persistence switches.
 	 */
 	persist: Schema.optional(Schema.Boolean),
 }).annotate({ identifier: "AgentPluginOptions" });

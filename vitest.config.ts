@@ -28,7 +28,7 @@ const packageProject = (name: string, dir: string, test: ProjectTest = {}): Test
 // Issue #626: the pure-tier packages share no module-level state across test
 // files, so they skip per-file worker isolation and reuse each fork's module
 // graph (effect and the kit load once per worker instead of once per file).
-// mcp, cli, plugin, sidecar and playground keep the root's forks + isolation:
+// mcp, cli, plugin and playground keep the root's forks + isolation:
 // mcp calls process.chdir() and keys state on globalThis (unaudited for
 // cross-file leaks), and the others spawn processes or built bins.
 const noIsolation = { isolate: false } as const;

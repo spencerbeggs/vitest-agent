@@ -1,7 +1,7 @@
 ---
 type: Module
 title: "@vitest-agent/plugin"
-description: "The carrier and the Vitest-API-aware half of the family: AgentPlugin, the internal AgentReporter lifecycle class, CoverageAnalyzer, ConfigValidation, and workspace discovery."
+description: "The carrier and the Vitest-API-aware half of the family: AgentPlugin, the AgentReporter lifecycle class, CoverageAnalyzer, ConfigValidation, and the tag presets."
 x-okfit-kind: package
 x-okfit-layer: L5
 resource: ../../packages/plugin
@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:24:04Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 8a7b77cb0f2fe309
+    body: 61419ce98c7aa8e3
 ---
 
 # @vitest-agent/plugin
@@ -25,9 +25,8 @@ x-okfit-integrity:
 
 `@vitest-agent/plugin` owns everything Vitest-API-aware: the Vitest plugin
 (`AgentPlugin`), the internal `AgentReporter` lifecycle class, the
-istanbul-aware `CoverageAnalyzer`, the `ConfigValidation` service, workspace
-discovery (`AgentPlugin.discover()`), the tag-injection Vite transform, and
-the reporter-side utilities that bridge Vitest's reporter API to a
+istanbul-aware `CoverageAnalyzer`, the `ConfigValidation` service, the
+`AgentPlugin.TAGS` presets, and the reporter-side utilities that bridge Vitest's reporter API to a
 user-supplied `VitestAgentReporterFactory`. It owns persistence,
 classification, baselines, and trends; rendering is delegated entirely to
 the reporter factory. See [@vitest-agent/reporter](./reporter.md) for the
@@ -50,8 +49,10 @@ into consuming repos). The plugin's *source* imports nothing from `cli` or
 re-exposes their bins. The plugin has no direct dependency on
 `@vitest-agent/ui`: it imports `DefaultVitestAgentReporter` from
 `@vitest-agent/reporter` and nothing else; it carries no `react` or `ink`.
-It does declare `@effected/cli-kit`, `@effected/env`, `@effected/glob`, and
-`@effected/walker` as regular dependencies: the reporter and ui take those
+It does declare `@effected/cli-kit`, `@effected/commands`, `@effected/env`,
+`@effected/glob`, and `@effected/walker` as regular dependencies. It uses
+`@effected/commands` itself (`RunOnce`, `ModuleResolution`). For the other
+four: the reporter and ui take those
 four as peers, and `@effected/cli-kit` itself requires `env`, `walker`, and
 `glob` as peers, so the carrier is the package that provides them.
 `@effected/config-file` is not among them: the engine re-exports the
@@ -67,14 +68,25 @@ then only because it overrode every family package with a local tarball.
 
 ## Public surface
 
-The `AgentPlugin` factory and namespace (`packages/plugin/src/plugin.ts`),
-the `DiscoverStrategy` / `DefaultDiscoverStrategy` contract and the
-classifier and walker helpers, `discoverProjects`, `Tag` /  `Tag.make`, the
-`WalkerSyncOps` type re-exported from `@effected/walker`, and the two
-carrier bin shims. `AgentReporter`
-itself is never exported — it is an internal implementation detail
-constructed by `AgentPlugin()`; a custom rendering path is built by
-implementing `VitestAgentReporterFactory` and passing it as `reporter`.
+The `AgentPlugin` factory and namespace (`packages/plugin/src/plugin.ts`)
+with its statics `COVERAGE_AUTOUPDATE`, `TAGS` and `runScript`, the
+standalone `COVERAGE_AUTOUPDATE` and `TAGS` exports, `ConfigurationError`,
+the `CoverageAnalyzer` and `ConfigValidation` services with their layers,
+`ReporterLive`, a few reporter-side utilities (`captureEnvVars`,
+`captureSettings`, `processFailure`, `resolveThresholds`,
+`stripConsoleReporters`), and the two carrier bin shims[^index-ts]. The
+barrel also exports the `AgentReporter` class and its
+`AgentReporterConstructorOptions`. `AgentPlugin()` constructs the class, and
+a config does not need to. A custom rendering path is built by implementing
+`VitestAgentReporterFactory` and passing it as `reporter`.
+
+Plugin 7 removed automatic configuration (issue #798): `AgentPlugin.discover()`,
+`DiscoverStrategy`, `discoverProjects`, the classifier helpers, `Tag`, the
+`discoverStrategy` option and the Vite transform that tagged a test file by
+its filename. A config now writes `test.projects` and `test.tags` itself.
+[Decision 95](../decisions/95-explicit-projects-authored-tags.md) holds the choice, and
+[Discovery API](../interfaces/discover-api.md) describes the removed
+surface as it was through plugin 6.
 
 ## Key files
 
@@ -85,14 +97,14 @@ implementing `VitestAgentReporterFactory` and passing it as `reporter`.
 - `src/services/CoverageAnalyzer.ts`, `src/services/ConfigValidation.ts`.
 - `src/layers/ReporterLive.ts`, `CoverageAnalyzerLive.ts`,
   `ConfigValidationLive.ts`, `ConfigValidationTest.ts`.
-- `src/utils/discover-strategy.ts`, `discover-projects.ts`,
-  `classify-helpers.ts`, `find-test-files.ts`, `walker-fs.ts`, `tag.ts`,
-  `inject-tags.ts`, `is-test-shaped-package.ts`, `run-script-lock.ts`,
+- `src/utils/tag-presets.ts`, `run-scope.ts`, `run-origin.ts`,
+  `resolve-run-attribution.ts`, `resolve-persistence.ts`,
+  `run-diagnostics.ts`, `run-script-lock.ts`,
   `is-benign-vite-source-map-warning.ts`, `resolve-thresholds.ts`,
-  `resolve-coverage-dir-isolation.ts`, `run-scope.ts`,
-  `capture-env.ts`, `capture-settings.ts`, `process-failure.ts`,
-  `build-reporter-kit.ts`, `route-rendered-output.ts`, `report-writer.ts`,
-  `stray-output-capture.ts`, `build-module-info.ts`.
+  `resolve-coverage-dir-isolation.ts`, `capture-env.ts`,
+  `capture-settings.ts`, `process-failure.ts`, `build-reporter-kit.ts`,
+  `route-rendered-output.ts`, `report-writer.ts`,
+  `stray-output-capture.ts`, `module-cache-stats.ts`, `walker-fs.ts`.
 
 ## The carrier bins
 
@@ -146,8 +158,8 @@ packed-install e2e asserted that suffix under pnpm only. See
 ## Workspace-layering, undeclared-import and kit-closure tests
 
 Three guardrails live in this package's test tree because the carrier is the
-top of the graph and root-level tests are not discovered
-(`classifyTestPath`).
+top of the graph and the root `vitest.config.ts` lists one project per
+package, none for the workspace root.
 
 `__test__/workspace-layering.test.ts` holds the live package graph to the
 root `layers.json` through `@effected/workspaces/testing`'s
@@ -199,7 +211,7 @@ user's `VitestAgentReporterFactory` (defaulting to
 pushes exactly one aggregating `AgentReporter` per Vitest run onto
 `vitest.config.reporters`[^one-reporter].
 
-**The user-facing options shape.** `AgentPluginOptions` is exactly six
+**The user-facing options shape.** `AgentPlugin()` takes exactly seven
 fields; see [AgentPluginOptions](../interfaces/agent-plugin-options.md) for
 the field-by-field contract. Everything that is a resolved fact rather than
 a user choice — `mcp` (derived from `executor === "agent"`),
@@ -220,7 +232,8 @@ decides what the reporter prints (see
 **Cache directory resolution.** Resolved entirely through the XDG path
 stack in `@vitest-agent/engine`'s `resolve-data-path.ts` — programmatic
 `cacheDir`, then `vitest-agent.config.toml`'s `cacheDir`, then its
-`projectKey`, then the workspace `package.json#name`. See
+`projectKey`, then the repository identity of the nearest `package.json`'s
+`repository.url`, then that `package.json`'s normalized `name`. See
 [`@vitest-agent/engine`](./engine.md) *XDG path resolution*.
 
 **One aggregating reporter per run.** Vitest calls `configureVitest` once
@@ -231,8 +244,8 @@ still applies the project-scoped config (reporter stripping, native
 coverage suppression)[^one-reporter]. The reporter is constructed with no
 `projectFilter`, sees every project's modules, groups them by project, and
 writes one `test_runs` row per project. It analyzes the global
-`CoverageMap` once, then writes the same coverage rows under every
-project's run; see [Limitation: coverage is one workspace-wide
+`CoverageMap` once, then writes the `file_coverage` rows once per
+invocation and a trend entry under every project's run; see [Limitation: coverage is one workspace-wide
 map](../limitations/coverage-shared-across-projects.md).
 
 **Console matrix → `ConsoleMode` resolution.** The plugin reads
@@ -321,10 +334,9 @@ substitution) with no internal drift check against the SDK or reporter
 version — the earlier lockstep drift check was removed when the family
 moved to independent versioning.
 
-## AgentReporter (internal Vitest-API class)
+## AgentReporter (the Vitest-API class)
 
-`packages/plugin/src/reporter.ts`. Constructed by `AgentPlugin`, never
-exported as a public API. Its job is the persistence pipeline plus the
+`packages/plugin/src/reporter.ts`. Constructed by `AgentPlugin`. Its job is the persistence pipeline plus the
 live event stream; all rendering is delegated to the configured
 `VitestAgentReporterFactory`.
 
@@ -395,11 +407,12 @@ persistence work runs. A `wantsRunEvents()` gate (true when `onRunEvent` is
 set, `consoleMode === "stream"`, or a custom reporter is in use) skips
 event construction when nothing will consume the stream.
 
-**`onTestRunEnd` flow (Full mode).** The handler splits into a **persist**
+**`onTestRunEnd` flow (a recorded run).** Every run takes this path unless
+persistence is off, whether or not it collected coverage (issue #805). The handler splits into a **persist**
 program (needs SQLite) and a **render** program (does not), so a
 persistence failure can never swallow the run's output:
 
-1. Resolve `dbPath` via `ensureDbPath()`. A rejection leaves `dbPath`
+1. Resolve `dbPath` via `ensureDbPath()`, unless persistence is off. A rejection leaves `dbPath`
    undefined and records a `persistDisabled` reason rather than returning
    — the render program is DB-free, so the run still reports its results.
 2. Build fallback reports up front, outside any Effect, wrapped in a
@@ -453,7 +466,7 @@ persistence failure can never swallow the run's output:
    narrowed renders its coverage and writes none ([Decision
    93](../decisions/93-coverage-per-scope.md)).
 5. **Render program** (`OutputPipelineLive` + `NodeServices.layer`, no
-   SQLite — the same DB-free wiring the UI-only branch uses): resolves
+   SQLite — the same DB-free wiring the persistence-off branch uses): resolves
    env/executor/detail, builds a second, health-aware `ReporterKit`,
    reuses the reporters resolved at run start, calls each reporter's
    `render(input, kit)`, concatenates the `RenderedOutput[]`, then routes
@@ -537,93 +550,21 @@ counts. The field is absent when nothing falls short. It rides
 MCP coverage tools do not see it. The analysis covers threshold globs
 only, not `coverageTargets` globs.
 
-## DiscoverStrategy + discoverProjects
+## AgentPlugin.TAGS
 
-`packages/plugin/src/utils/discover-strategy.ts` and
-`discover-projects.ts`. The single extension point for project detection
-and tag classification. See [Discovery API](../interfaces/discover-api.md)
-for the consumer-facing contract and
-[Unified DiscoverStrategy + DiscoverBuilder](../decisions/39-unified-discoverstrategy-discoverbuilder.md).
+`AgentPlugin.TAGS` (also the named export `TAGS`) holds three frozen
+Vitest tag definitions, built by `tagPresets` in
+`src/utils/tag-presets.ts`[^tag-presets]: `unit` (no options), `int` (60 s
+timeout) and `e2e` (120 s timeout, 2 retries in CI and none elsewhere). A
+config spreads it into `test.tags` beside its own tags.
 
-**Bucketing.** A test file is discoverable only at `<workspace>/src/**` or
-`<workspace>/__test__/**`, anchored at the package root. A `__test__/`
-directory nested anywhere else — `lib/scripts/__test__/`, for example — is
-never included; the include globs are absolute and package-anchored, not
-the unanchored `**/__test__/**` that shipped in 2.1.0 and caused issue 227
-(Vitest globs a pattern literally with no nested-`package.json`
-concept, so for the root workspace the pattern globbed the entire
-repository and collected foreign test suites against the wrong toolchain).
-The rule lives in one place, `classifyTestPath` in `@vitest-agent/sdk`'s
-`utils/test-location.ts`, and the discovery globs are generated from the
-same constants that back it. The helper-subdirectory excludes (`utils`,
-`fixtures`, `snapshots`) apply only directly under `__test__/`, never at
-any depth — the earlier any-depth form dropped a legitimate suite at
-`__test__/unit/utils/foo.test.ts` from discovery with no warning (issue
-251; a real consumer lost 5 suites / 60 cases).
-
-**Signature-invalidated process cache.** `discoverProjects` results are
-keyed by workspace root in a module-local `Map`, fired only when neither
-`strategy` nor `additionalEntries` was supplied. Each entry stores
-`{ result, signature }`: the signature is a cheap fingerprint of exactly
-`src/` and `__test__/` per package (`directorySignature`: relative-path +
-`mtimeMs` pairs from `@effected/walker`'s `descendEntriesSync`, no file
-contents), pruning `node_modules`, `.git`, and `dist` *before* descending —
-the walk follows symlinked directories under the walker's cycle guard, and
-a pnpm `node_modules` tree is symlinks into the content-addressed store,
-so an unpruned walk would traverse the whole store. A mismatch triggers a rescan rather than returning
-stale include-globs (issue #100 — the long-lived MCP server otherwise
-silently dropped tests after a test-file move). Every real scan records
-an ISO timestamp under a `Symbol.for()` process-global slot, readable via
-`getLastDiscoveryScanTimestamp()`, which `@vitest-agent/mcp` reads back
-without a circular import.
-
-**Declined test-shaped packages warn once.** A null `buildProject` return
-is silent by contract, but when a *declined* package still looks
-test-shaped (`isTestShapedPackage` — a `__test__/` directory exists
-regardless of contents, or `src/` holds a matching file), the plugin
-writes one stderr line naming the package and pointing at
-`vitest-agent agent check-test-path <path>` (issue #229). The dedup is
-reservation-based: the path is added to the warned-set *before* the async
-probe, not after the warning is written, because two overlapping
-`discoverProjects()` calls could otherwise both clear the guard while the
-first was still awaiting the probe.
-
-## Tag injection transform
-
-`packages/plugin/src/utils/inject-tags.ts` plus the `transform` hook in
-`AgentPlugin()`. For every test file id, the plugin calls
-`strategy.classify({ module })`, and — when the tag list is non-empty —
-prepends one guarded two-line prelude via magic-string (source maps
-preserved): a namespace import of `vitest` plus a try/catch that calls
-`TestRunner?.getCurrentSuite?.()`, resolves the file task, and unions the
-classified tags into `task.tags`. Vitest's runner unions parent tags into
-every suite and test it registers at collection time, so every
-declaration form inherits the file-level tags — native `it`/`test`,
-wrapper testers with a `(name, self, timeout)` signature such as
-`@effect/vitest`'s `it.effect`, `test.extend` aliases, numeric-timeout
-calls, and dynamically registered tests. There is no parsing at all: the
-previous implementation parsed each file with acorn plus acorn-typescript
-and rewrote every `test()`/`it()` call's options argument, which corrupted
-wrapper testers (the injected options object became the test body, vitest
-threw "Cannot use two functions as arguments" and collected zero tests —
-issue #133) and could never reach dynamic or numeric-timeout declarations.
-Every failure mode degrades to untagged tests, never a crash.
-
-**`fsModuleCache` cache-key registration.** Vitest 5's `fsModuleCache`
-persists transformed modules across reruns keyed on file content and
-environment config alone — invisible to the filesystem scan this
-transform's prelude is derived from. `configureVitest` therefore calls
-`ctx.defineCacheKeyGenerator(makeTagCacheKeyGenerator(classifyForCache))`,
-which runs the same per-id classification and returns
-`vitest-agent:tags:<sorted,comma,joined>`. It registers once per project
-config, not once per Vitest instance: Vitest keeps one generator set per
-project `ResolvedConfig` (`defineCacheKeyGenerator` registers against
-`ctx.project.config`), so a generator registered only on the first
-project's call left every later project with no tag material in its cache
-key (issue 736). A module-level `WeakSet` keyed on the project config
-(`cacheKeyGeneratorByProjectConfig`, falling back to the Vitest instance
-for a context with no project config) skips a repeated `configureVitest`
-call for the same project, so no project gets a second copy.
+Nothing applies a tag. A test carries one because its file says so: a
+`@module-tag` line in the comment at the top of the file, or a `tags`
+option on a test or suite. An untagged `*.e2e.test.ts` gets Vitest's
+default 5 s timeout and no retries. The plugin has no `transform` hook and
+registers no `fsModuleCache` key generator. `configureVitest` only checks
+that `ctx.defineCacheKeyGenerator` exists, as the signal that the `vitest`
+peer is Vitest 5, and throws a `ConfigurationError` when it does not.
 
 ## Vite source-map warning filter
 
@@ -640,16 +581,9 @@ intercepts all environments. The wrap lives in `configResolved` rather
 than a `config`-hook `customLogger` because Vite can construct or replace
 the logger between `config` and `configResolved`.
 
-## AgentPlugin.discover()
+## Coverage on the namespace
 
-`packages/plugin/src/plugin.ts`, a static method on the `AgentPlugin`
-namespace. See [Discovery API](../interfaces/discover-api.md) for the
-consumer-facing contract. Vitest pre-parses project configs before it
-evaluates Vite plugin hooks, so a plugin using `configureVitest` to inject
-projects arrives too late; users call `AgentPlugin.discover()` in an async
-config export instead so discovery runs during config evaluation.
-
-**Coverage on the namespace.** The namespace ships no coverage presets.
+The namespace ships no coverage presets.
 Targets go to `AgentPlugin({ coverageTargets })` as a plain object of
 numbers, and any opt-in native `coverage.thresholds` are literal numbers in
 the Vitest config ([Decision 91](../decisions/91-coverage-target-verdict.md)).
@@ -724,7 +658,9 @@ directory lazily and synchronously at first write, never calls `clean()`
 because Vitest's `Report.writeFile` performs no containment check itself,
 treats a rejected write as supplemental (caught, reported on stderr, never
 fails the run), and flushes before `onTestRunEnd` resolves — including on
-the UI-only short-circuit path.
+the persistence-off short-circuit path. Each project report in `run.json`
+carries `projectKey` (the Vitest project name, or `default` for an unnamed
+project), and the record carries the run's `origin`.
 
 ## ReporterLive composition layer
 
@@ -736,12 +672,36 @@ the UI-only short-circuit path.
 
 ## Reporter actor resolution and per-run context capture
 
-The reporter reads `process.env.VITEST_AGENT_AGENT_ID`,
-`_PARENT_AGENT_ID`, `_CONVERSATION_ID`, `_MAIN_AGENT_ID`, and
-`_SESSION_ID` at `onTestRunEnd` time and stamps every `test_runs` row with
-`actor_type='agent'` plus the canonical UUIDs when set, falling back to
-`actor_type='system'` and NULL ids for a plain terminal or CI invocation
-with no Claude window attached. Once per run, before the persist
+`resolveRunAttribution` (`src/utils/resolve-run-attribution.ts`) decides
+who a run belongs to, in three steps[^run-attribution]:
+
+1. `VITEST_AGENT_AGENT_ID` names the agent outright, with
+   `VITEST_AGENT_CONVERSATION_ID` beside it. The agent plugin sets both for
+   the session, MCP `run_tests` passes them to its in-process run, and the
+   plugin's Bash hook prefixes a tracked subagent's own.
+2. Otherwise `@effected/env`'s `RuntimeEnv.agentSession` reads the host's
+   own session variable (`CLAUDE_CODE_SESSION_ID` on Claude Code,
+   `COPILOT_AGENT_SESSION_ID` on GitHub Copilot CLI), and
+   `DataReader.getMainAgentForChat` looks up the main agent registered for
+   that session. This covers a shell the plugin's session values do not
+   reach.
+3. Otherwise the run is `system`: `actor_type='system'` and NULL ids. A
+   plain terminal run, a CI run, and a session with no registered agent
+   land here. A failed lookup is `system` too, never a failed run.
+
+A shell `vitest` run and a `run_tests` call are therefore recorded and
+attributed the same way (issue #812, [Decision
+90](../decisions/90-bash-run-attribution.md)). The reporter stamps every
+`test_runs` row with the result.
+
+`runOriginOf` (`src/utils/run-origin.ts`) reads where the run executed
+from the same environment: `{ kind: "local" }`, or `kind: "ci"` with the
+provider and whichever of `runId`, `attempt`, `job`, `commit` and `ref`
+`RuntimeEnv.ciRun` carries. It goes on `ReporterRenderInput.origin` and
+into `run.json`, not into the database (issue #810,
+[Decision 98](../decisions/98-imported-ci-run-records.md)).
+
+Once per run, before the persist
 transaction (the capture spawns git), the reporter provides engine's
 `RunContextLive(process.env)` and calls
 `RunContextService.captureRunContext(process.cwd())`; its result fills
@@ -879,22 +839,22 @@ rerun of some files analyses and renders coverage and writes none of it.
 `packages/plugin/src/services/ConfigValidation.ts`, with live and test
 layers. Effect service `vitest-agent/ConfigValidation` exposing one
 method, `validate(input): Effect<ValidationResult, never, never>`.
-`ConfigValidationLive` resolves an operating mode from
-`vitestConfig.coverage?.enabled`: `false` is UI-only mode (provider rules
-skip — there is no coverage pipeline to need a provider); anything else is
-Full mode (every rule runs). The mode is also threaded onto
-`ResolvedReporterConfig.coverageMode` from the same source so the
-reporter's persistence short-circuit and the validation rule registry
-agree on which mode is active. The rule registry covers
+`ConfigValidationLive` resolves a mode from
+`vitestConfig.coverage?.enabled`: `false` means the run collects no
+coverage, so the provider rules skip; anything else is a coverage run and
+every rule runs. The same value is threaded onto
+`ResolvedReporterConfig.coverageMode` as `"full"` or `"ui-only"`. The
+second name is historical: such a run is still recorded, and only
+`persist` decides whether the database is written. The rule registry covers
 `TARGET_BELOW_THRESHOLD` (error, only when a project sets both a target and
 a native threshold for a metric and the target is lower; a target with no
 threshold is the recommended setup and raises nothing),
-`THRESHOLD_WITHOUT_TARGET` (silent — the internal zero target),
 `INVALID_TARGET_VALUE` (error, top-level and nested glob entries),
-`UNSUPPORTED_PROVIDER` (error, Full mode only), `MISSING_PROVIDER_PACKAGE`
+`UNSUPPORTED_PROVIDER` (error, coverage runs only), `MISSING_PROVIDER_PACKAGE`
 (error via `@effected/commands/node-sync`'s `ModuleResolution.resolve`, which
-answers `Option.none()` on a miss, Full mode only, with an install
-command in `remediation`), and `PERFILE_ON_TARGETS` (warn). Warnings and
+answers `Option.none()` on a miss, coverage runs only, with an install
+command in `remediation`), `PERFILE_ON_TARGETS` (warn), and
+`GITHUB_JOB_SUMMARY_COLLISION` (warn). Warnings and
 info entries print to stderr through the `[vitest-agent:plugin]` prefix
 and do not fail the build; errors throw via `formatFatalError`.
 `ConfigValidationTest.layer(override?)` injects a pre-built
@@ -907,15 +867,15 @@ maps every warning and info entry through the pure
 `Coverage config: <CODE>` whose detail is the message plus any remediation,
 an info entry an `info` action, errors are never mapped because they throw
 first — and hands the list to `AgentReporter` as its `suggestedActions`
-constructor option. Both render paths (Full and UI-only) spread it onto
+constructor option. Both render paths (recorded and persistence-off) spread it onto
 `ReporterRenderInput.suggestedActions`, so the default reporter's agent,
 human and Ink output ends with the `Actions:` trailer naming the mismatch.
 The same list is published on the Vitest instance under
 `Symbol.for("vitest-agent:config-suggested-actions")`; the MCP `run_tests`
 tool, which runs Vitest in-process and shapes its own payload, reads that
 slot off its nested instance and returns it as the optional
-`suggestedActions` key of its `ok` result (the discovery last-scan slot is
-the precedent for this cross-package handshake).
+`suggestedActions` key of its `ok` result. The plugin and MCP share no
+import, so a `Symbol.for` slot on the Vitest instance is the handshake.
 
 ## Run diagnostics and the stderr failure summary
 
@@ -1013,18 +973,25 @@ write and recreate the ENOENT it exists to prevent. What is unaffected:
 `file_coverage` persistence reads the istanbul `CoverageMap` handed to
 `onCoverage`, never files under `reportsDirectory`.
 
-## UI-only mode short-circuit in `onTestRunEnd`
+## Persistence-off short-circuit in `onTestRunEnd`
 
-`RunFinished` is still emitted at the top of the handler; `filteredModules`
-is still computed. When `opts.coverageMode === "ui-only"`, the reporter
-builds `AgentReport[]` from `testModules` via the pure `buildAgentReport`
-helper (no DB read, no classifier), runs a tiny Effect program against
-`OutputPipelineLive` + `NodeServices.layer` to resolve env/executor/
-detail, builds the run-end kit, calls `render(input, kit)`, and
-routes the output — then returns, with no `ensureMigrated`, no
-`DataStore.write*`, no `CoverageAnalyzer.process`, no `HistoryTracker`.
-The streaming hooks and the `RunFinished` event fire identically in both
-modes.
+`RunFinished` is still emitted at the top of the handler, and
+`filteredModules` is still computed. When `opts.persist` is false
+(`AgentPlugin({ persist: false })` or `VITEST_AGENT_PERSIST=0`), the
+reporter never resolves `dbPath`. It builds `AgentReport[]` from
+`testModules` via the pure `buildAgentReport` helper (no DB read, no
+classifier), runs a small Effect program against `OutputPipelineLive` +
+`NodeServices.layer` to resolve env, executor and detail, builds the
+run-end kit, calls `render(input, kit)`, and routes the output. There is
+no `ensureMigrated`, no `DataStore.write*` and no `HistoryTracker`.
+Coverage, when the run collected it, is still analyzed and rendered,
+without a baseline. Report files are still written, so a CI job with
+persistence off still produces `run.json`.
+
+A run without coverage is not routed here (issue #805,
+[Decision 96](../decisions/96-coverage-opt-in-run.md)). It is the default
+run and is recorded like any other, with no coverage rows. Through plugin
+6 `coverage.enabled: false` took this path and was called UI-only mode.
 
 ## Choices absorbed here
 
@@ -1097,20 +1064,6 @@ coverage output and waste context-window tokens for LLM agents. Setting
 mechanism without affecting coverage data collection; in `passthrough`
 mode suppression is skipped so Vitest's reporters render normally.
 
-### Discovery Cache Signature Invalidation + Cross-Package Last-Scan Handshake
-
-`discoverProjects()` originally cached its result in a module-level `Map`
-keyed by workspace root with no invalidation, for the life of the Node
-process — fine for a one-shot `pnpm vitest run`, but the long-lived MCP
-server re-loads discovery on every `run_tests` call, so a stale cache
-silently dropped ~1290 tests after a test-file move (issue #100). The
-directory-signature fix and the `Symbol.for("vitest-agent:discovery:last-scan-at")`
-cross-package handshake are described above under *DiscoverStrategy +
-discoverProjects*. An extension of the signature to fingerprint nested
-`__test__` directories at any depth (made to reach a path reported in
-issue #184) was later reversed — #184 was an invalid report, and honoring
-it caused issue #227.
-
 ### Filter Benign Vite Source-Map Warnings via a `configResolved` Logger Wrap
 
 Described above under *Vite source-map warning filter*. Verified against
@@ -1120,29 +1073,15 @@ environment; the backing `ResolvedConfigLike` / `ViteLoggerLike` types
 stay `@internal` and the `configResolved` field uses an inline structural
 type, keeping them off api-extractor's public surface.
 
-### Discovery Walks on @effected/walker
+### Kit walker for the one remaining filesystem read
 
-The four discovery walks — `findTestFiles`, `isTestShapedPackage`,
-`detectSetupFile`, and the cache-signature walk — run on
-`@effected/walker`'s `descendSync` / `descendEntriesSync` over a
-`WalkerSyncOps` the caller supplies, defaulting to `nodeWalkerSyncOps` at
-every production call site. They share one rule set with the engine's
-`ProjectDiscoveryLive`: `NON_DISCOVERABLE_DIRS` pruned before descending,
-symlinked directories followed under the walker's ancestor-chain cycle
-guard, and an unreadable directory skipped, so the plugin and the engine
-discover the same tree. A lone stat outside a walk goes through
-`statOrNull` (`packages/plugin/src/utils/walker-fs.ts`). Tests hand the
-walks `memfsWalkerOps(handle)`, an `@effected/memfs` handle's sync port;
-see [Decision 88](../decisions/88-kit-walker-discovery.md).
-
-`build-module-info.ts`'s nearest-`package.json` lookup (the `ModuleInfo`
-package name and path for a Vitest module) also runs on the kit:
-`Walker.findUpwardSyncWith` over `Walker.ascendSync(dirname(file))` (the
-file's directory and every ancestor to the root, nearest first), with a module-level per-directory cache so one tree is read once
-per directory over the whole run. Its seam, `BuildModuleInfoFs`, is
-`Pick<WalkerSyncFileSystem, "readFile">`, defaulting to
-`nodeWalkerFileSystem`; an absent, unreadable or malformed manifest counts
-as not found and the walk keeps climbing.
+Discovery and its walks are gone. What remains on `@effected/walker` is
+`module-cache-stats.ts`, which takes a `WalkerSyncOps` (default
+`nodeWalkerSyncOps`) and stats through `statOrNull`
+(`packages/plugin/src/utils/walker-fs.ts`). Tests hand it
+`memfsWalkerOps(handle)`, an `@effected/memfs` handle's sync port. The
+engine's `ProjectDiscoveryLive` still walks for test files; see
+[Decision 88](../decisions/88-kit-walker-discovery.md).
 
 ### Pattern: Range Compression
 
@@ -1165,8 +1104,11 @@ See [Coverage Shared Across Projects](../limitations/coverage-shared-across-proj
 [Vitest 5 Floor](../limitations/vitest-5-floor.md), and [Stray-output
 capture gaps](../limitations/stray-output-capture-gaps.md).
 
+[^index-ts]: `../../packages/plugin/src/index.ts`
+[^tag-presets]: `../../packages/plugin/src/utils/tag-presets.ts`
+[^run-attribution]: `../../packages/plugin/src/utils/resolve-run-attribution.ts`
 [^layering-test]: `../../packages/plugin/__test__/workspace-layering.test.ts`
 [^undeclared-imports-test]: `../../packages/plugin/__test__/undeclared-imports.test.ts`
 [^kit-closure-pins-test]: `../../packages/plugin/__test__/kit-closure-pins.test.ts`
-[^one-reporter]: `../../packages/plugin/src/plugin.ts:639-653`
-[^plugin-ts]: `../../packages/plugin/src/plugin.ts:138` (`resolveConsoleMode`), `../../packages/plugin/src/plugin.ts:181` (`readConsoleOverride`), `../../packages/plugin/src/plugin.ts:345` (`AgentPlugin`, diagnostics)
+[^one-reporter]: `../../packages/plugin/src/plugin.ts:591-626`
+[^plugin-ts]: `../../packages/plugin/src/plugin.ts:106` (`resolveConsoleMode`), `../../packages/plugin/src/plugin.ts:143` (`readConsoleOverride`), `../../packages/plugin/src/plugin.ts:270` (`AgentPlugin`, diagnostics)

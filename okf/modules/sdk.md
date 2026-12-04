@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 9558dd4b82963f18
+    body: d6a32a0d5589afd5
 ---
 
 # @vitest-agent/sdk
@@ -220,8 +220,10 @@ by concern:
   hook in issue 815; see [Decision 90](../decisions/90-bash-run-attribution.md)),
   `vitest-config-files.ts` (the config filenames Vitest 5 loads, in its
   preference order, shared by cli and mcp),
-  `detect-non-default-discover-strategy.ts` (pure lexical detection of a
-  custom `DiscoverStrategy`). Host metadata is the engine's
+  `detect-non-default-discover-strategy.ts` (`detectNonDefaultDiscoverStrategy`,
+  deprecated: plugin 7 removed `DiscoverStrategy` and
+  `AgentPlugin.discover()`, so no config carries the markers it looks for,
+  nothing in the family calls it, and it goes at the next major). Host metadata is the engine's
   `probeHostMetadataFromEnv` (issue #548).
 - **Policy validation** — `validate-coverage-targets-shape.ts`,
   `validate-phase-transition.ts` (the pure TDD phase-transition evidence
@@ -251,7 +253,7 @@ exports.
 
 `buildAgentReport` is the pure duck-typed walk that turns Vitest's
 `TestModule[]` into an `AgentReport`.[^sdk-build-report] Both the plugin's
-`onTestRunEnd` (Full and UI-only paths) and the MCP `run_tests` tool call
+`onTestRunEnd` (the recorded and persistence-off paths) and the MCP `run_tests` tool call
 it, which is why it lives in the SDK rather than in the plugin.
 
 Two properties of its failure gate are deliberately anti-false-green:
@@ -339,7 +341,8 @@ for JSON encode/decode.[^sdk-index] Notable members:
   `DEFAULT_TAG_SUGGESTION_MIN_RUNS` (3). A test is slow when its median
   reaches the threshold over at least `minRuns` timed results. Removing
   `slow` is suggested only when every recorded duration is below the
-  threshold. A test is flaky when it failed at or after its earliest
+  threshold and the test's file no longer runs long as a whole (its
+  tests' medians sum to less than `slowFileThresholdMs`). A test is flaky when it failed at or after its earliest
   pass, or passed only on a retry. A test whose tags are unknown is not
   judged.
 - `RunReportFile.ts` — the `.vitest/<scope>/run.json` envelope
@@ -352,7 +355,10 @@ for JSON encode/decode.[^sdk-index] Notable members:
   `job`, `commit` and `ref`. The plugin computes it (`runOriginOf`) and
   passes it as `ReporterRenderInput.origin`; the default reporter writes it
   to `run.json`, and the published `schemas/5.0/run.json` declares it, an
-  additive change. `vitest-agent db import` reads it.
+  additive change. `vitest-agent db import` reads it, with each report's
+  `AgentReport.projectKey` (the Vitest project name, or `default` for an
+  unnamed project; always written since plugin 7, unlike `project`) and
+  `scope.key`. The import surface is experimental in 7.0.
 - `Options.ts` — `ConsoleOutputs`, `AgentPluginOptions` (the plugin's
   five-field schema surface — see
   [Interface: agent-plugin-options](../interfaces/agent-plugin-options.md)),
@@ -394,7 +400,10 @@ so the two can share them without either taking a runtime dependency on
 the other. `ResolvedReporterConfig` carries a required
 `readonly coverageMode: "full" | "ui-only"` field, which the plugin
 resolves from Vitest's native `coverage.enabled` and threads through
-`buildReporterKit` into every reporter's kit. It no longer carries a
+`buildReporterKit` into every reporter's kit. It says whether the run
+collects coverage. The `"ui-only"` name is historical: since plugin 7 such
+a run is still recorded, and `persist` alone says whether the database is
+written. It no longer carries a
 `format` field; `detail` is the one pre-resolved output setting left on it.
 `VitestAgentReporter`
 carries an optional `close?: () => Promise<void>` beside `render`, which

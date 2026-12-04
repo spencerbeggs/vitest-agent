@@ -17,7 +17,7 @@ sources:
   - id: mcp-package-json
     resource: ../../packages/mcp/package.json
   - id: plugin-tag-ts
-    resource: ../../packages/plugin/src/utils/tag.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/tag.ts
   - id: plugin-plugin-ts
     resource: ../../packages/plugin/src/plugin.ts
   - id: pnpm-workspace-catalogs

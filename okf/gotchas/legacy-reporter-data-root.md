@@ -12,7 +12,7 @@ tags: [dx, compat]
 stale_after: "2027-03-29T00:00:00Z"
 generated:
   by: okfit/claude-code
-  at: 2026-09-29T05:22:58Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: path-resolution-live
     resource: ../../packages/engine/src/layers/PathResolutionLive.ts
@@ -26,7 +26,7 @@ sources:
     last_modified: "2026-09-29T00:00:00Z"
 x-okfit-integrity:
   generated:
-    body: e486f7147d7555c3
+    body: 78d72d64674b131b
 ---
 
 # Reporter and MCP history looks wiped after an upgrade but sits orphaned under ~/.vitest-agent
@@ -39,7 +39,7 @@ their database. **What is actually true:** nothing was deleted. The
 reporter/MCP route used to resolve its data root through `AppDirs`' own
 fallback, `~/.vitest-agent`; it now passes the shared `DATA_FALLBACK_DIR`
 (`.local/share/vitest-agent`)[^path-resolution-live], the same fallback the
-hook/sidecar route uses[^hook-paths], so both routes open
+hook-command route uses[^hook-paths], so both routes open
 `~/.local/share/vitest-agent/<workspaceKey>/data.db`[^xdg-fallback-alignment-test].
 The older reporter/MCP database is still at
 `~/.vitest-agent/<workspaceKey>/data.db` (with any `-wal`/`-shm`
@@ -47,7 +47,7 @@ companions), untouched and no longer read.
 
 That is deliberate: no code path migrates, merges, or deletes the legacy
 file[^no-migration]. The new location may already hold a `data.db` the
-hooks and the sidecar wrote before the fix, so the two files cannot be
+hooks and the CLI's hook commands wrote before the fix, so the two files cannot be
 reconciled by copying one over the other. Treat the legacy file as a
 read-only archive (open it with any SQLite client) or delete it once it is
 no longer wanted.

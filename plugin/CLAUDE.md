@@ -139,7 +139,7 @@ On Copilot the three MCP-scoped PreToolUse entries carry no matcher (how Copilot
 
 `agents/tdd-task.md` (`vitest-agent:tdd-task`) drives red-green-refactor with evidence-bound phase transitions. It preloads one skill, `tdd-cycle` (`skills:`), and its body tells it to load that skill with the `Skill` tool when the preload is missing (`claude --agent` preloads nothing). `context: fork` was dropped in the migration: it is a skill field, not an agent field, and a subagent always starts with a fresh context. Dispatch it as an unnamed background subagent (a named teammate splits the task from its artifacts); the SubagentStart hook hands it its `chatId` and `runId`.
 
-Eight skills:
+Nine skills:
 
 | Skill | Reached by | Hosts | Holds |
 | --- | --- | --- | --- |
@@ -148,6 +148,7 @@ Eight skills:
 | `operating-vitest-agent` | the model | both | Router for driving the MCP tools; `references/` for running tests, debugging a failure, improving coverage |
 | `test-discovery` | the model (`paths` narrows it) | both | The `__test__/` layout |
 | `ci-caching` | the model | both | Vitest's fs module cache in GitHub Actions |
+| `writing-tests` | the model, and a pointer from `tdd-cycle` | both | Router for the Vitest features agents skip; `references/` for assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments |
 | `setup` | the user (`disable-model-invocation: true`) | both | Wire `AgentPlugin` into a project |
 | `configure` | the user (`disable-model-invocation: true`) | both | Show the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
 | `eject` | the user (`disable-model-invocation: true`) | both | Migrate a config off the removed `AgentPlugin.discover()` to explicit projects and authored tags |
@@ -157,7 +158,7 @@ The nine former TDD primitives, `debugging`, `coverage-improvement` and `configu
 ### Per host
 
 - **Claude Code** gets everything.
-- **Copilot** gets the hooks, the MCP server and six skills. `tdd-task`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project. The session-start context on Copilot says so and does not mention the TDD agent. The tdd-task-scoped hooks still ship; they match on `agent_type` and stay silent.
+- **Copilot** gets the hooks, the MCP server and seven skills. `tdd-task`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project. The session-start context on Copilot says so and does not mention the TDD agent. The tdd-task-scoped hooks still ship; they match on `agent_type` and stay silent.
 
 ## Hot-reload cost matrix
 

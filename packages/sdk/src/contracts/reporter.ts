@@ -68,9 +68,8 @@ export interface ResolvedReporterConfig {
 	 * the `VITEST_AGENT_PERSIST` operator override turned persistence
 	 * off: the run still renders, but classifications are empty and
 	 * coverage carries no baseline delta or trend, because there is no
-	 * history to read. Independent of `coverageMode` — a UI-only run
-	 * (`coverage.enabled: false`) skips persistence too, with this field
-	 * still reporting what the user asked for.
+	 * history to read. Independent of `coverageMode`: a run without
+	 * coverage (`coverage.enabled: false`) is still recorded.
 	 *
 	 * The plugin always populates it; it is optional only because a
 	 * consumer constructing `ResolvedReporterConfig` by hand may omit it,

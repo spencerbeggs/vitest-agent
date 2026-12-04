@@ -10,7 +10,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: report-writer
     resource: ../../packages/plugin/src/utils/report-writer.ts
@@ -18,7 +18,7 @@ sources:
     resource: ../../packages/sdk/src/schemas/RunReportFile.ts
 x-okfit-integrity:
   generated:
-    body: 5c0abd4bc3d56d8d
+    body: 2021bdc1e4259bb1
 ---
 
 # Interface: report files
@@ -49,8 +49,10 @@ The handle is created lazily on the first report-targeted output —
 `createReport(scope)` mkdirs eagerly and synchronously, so a run that
 emits no report output leaves no directory behind — and every queued
 write is flushed before `onTestRunEnd` resolves, including on the
-UI-only short-circuit path, so the files exist by the time Vitest moves
-on.[^report-writer]
+persistence-off short-circuit path, so the files exist by the time Vitest
+moves on.[^report-writer] A CI job that sets `VITEST_AGENT_PERSIST=0`
+skips the database and still writes `run.json`, which is the file to
+upload as an artifact.
 
 **Filenames are flat.** Vitest's `Report.writeFile` resolves `filename`
 against the scope directory with no `mkdir` and no containment check, so
@@ -68,14 +70,18 @@ log. `run.json`'s envelope is defined by `RunReportFile` in
 `packages/sdk/src/schemas/RunReportFile.ts`:[^run-report-file-schema]
 
 ```text
-{ $schema?, schemaVersion: 1, generatedAt, reports: AgentReport[], runDiagnostics? }
+{ $schema?, schemaVersion: 1, generatedAt, reports: AgentReport[], runDiagnostics?, origin? }
 ```
 
 This is a **public contract**, not the raw `AgentReport` encoding — the
 envelope carries its own `schemaVersion` independent of any package
 version, because the reader on the other end may not track
 `@vitest-agent/sdk` releases at all. `reports` holds one `AgentReport`
-per Vitest project in the run; each carries the coverage report's three
+per Vitest project in the run. Each report carries `projectKey` (issue
+810): the name the project's runs are recorded under, which is the Vitest
+project name, or `default` for an unnamed project. It is always written,
+unlike `project`, which a single-project run leaves out. A report written
+before plugin 7 has no `projectKey`. Each report also carries the coverage report's three
 policy facets (`thresholds` / `targets` / `baselines`), the `failed[]`
 modules, the optional `consoleLeaks` block, and the optional run-level
 `strayOutput` block (the same value on every project's report, since stray
@@ -88,10 +94,39 @@ cover, the same value on every project's report; see [Decision
 92](../decisions/92-run-scope-model.md)). `generatedAt` is an
 ISO-8601 instant. The optional envelope-level `runDiagnostics` carries what
 belongs to the whole run rather than one project: Vitest `performanceHints`,
-the `postRun` timing, and the `persistence` status. It is present whenever the
+the `postRun` timing, the `persistence` status, and the optional
+`tagSuggestions` notices (issue 803: the `slow` and `flaky` tags the
+recorded history says a test should gain or lose, only for a tag the
+project defines). It is present whenever the
 plugin rendered the run: `postRun` always, `persistence` when persistence is on,
 and `performanceHints` possibly empty. Adding it did not bump
 `schemaVersion` (the schema is not yet a stable contract).
+
+The optional envelope-level `origin` (issue 810) says where the run
+executed, so a record uploaded from CI describes itself once it leaves the
+runner. A local run writes `{ "kind": "local" }`. A CI run writes `kind:
+"ci"` with `provider` (for example `github-actions`) and whichever of
+`runId`, `attempt`, `job`, `commit` and `ref` the environment gave. A
+record written before plugin 7 has no `origin`.
+
+## Importing a record (experimental in 7.0)
+
+`vitest-agent db import <path...>` loads `run.json` records written on
+another machine into the local database, and MCP `test_history` reports
+them as its `ci` field. The command and the `ci` field are experimental in
+7.0: the record fields, the command's flags and the `ci` shape may change
+in a minor release ([Decision 98](../decisions/98-imported-ci-run-records.md)). Three fields of the record drive the import:
+
+- `projectKey` names the project each report joins. An older record falls
+  back to `project`, then to `default`.
+- `origin` supplies the provider, run id, attempt, job, commit and ref. A
+  record with no `origin` is imported only with `--origin ci` or `--origin
+  local`.
+- `scope.key` is stored with the imported run, so `test_history`'s `scope`
+  input narrows `ci` to one scope.
+
+A record lists failing modules only, so an import holds no passing test.
+See [Interface: CLI](cli.md) and [Interface: MCP tools](mcp-tools.md).
 
 ## The versioning promise
 

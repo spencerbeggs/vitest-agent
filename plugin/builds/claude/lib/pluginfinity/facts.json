@@ -20,7 +20,8 @@
 			"setup",
 			"tdd",
 			"tdd-cycle",
-			"test-discovery"
+			"test-discovery",
+			"writing-tests"
 		],
 		"agents": [
 			"tdd-task"

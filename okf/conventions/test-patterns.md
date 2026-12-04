@@ -36,12 +36,9 @@ sources:
   - id: memfs-walker
     resource: ../../packages/plugin/__test__/utils/memfs-walker.ts
     title: memfsWalkerOps and seedMemfsWalker — @effected/walker's WalkerSyncOps over a memfs handle's sync port
-  - id: memfs-workspace
-    resource: ../../packages/plugin/__test__/utils/memfs-workspace.ts
-    title: makeMemfsWorkspace and uniqueRoot — a whole discovery scenario over one volume
   - id: memfs-sync
     resource: ../../packages/plugin/__test__/utils/memfs-sync.ts
-    title: makeMemfsSync — the handle's node-shaped sync port and withFaults
+    title: makeMemfsSync and uniqueRoot — the handle's node-shaped sync port and withFaults
   - id: cli-flag-defaults
     resource: ../../packages/cli/__test__/flag-defaults.test.ts
     title: A CLI test environment over TestTerminal from @effected/cli-kit/testing
@@ -50,10 +47,10 @@ sources:
     title: vitestLoader — a mutable holder for an unmockable dynamic import
 generated:
   by: okfit/claude-code
-  at: 2026-11-12T02:39:17Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 971f14b72c86794d
+    body: e383f4c9e90c4660
 ---
 
 # Test patterns — layers, in-process MCP, spawned-bin crash injection, and virtual filesystems
@@ -124,9 +121,10 @@ that matters: for a `connected` crash, the `[injected] <kind>` line appears
 on stderr before a subsequent `ping` is sent, and `ping` still answers over
 the same transport; for `load:uncaughtException`, the process exits 1
 without ever serving. The hook must stay env-gated so it can
-never fire in a normal install, and the file must carry the `.e2e.test.ts`
-suffix — a plain `.test.ts` classifies as `unit` and gets a 5 s timeout, which
-a real spawn plus handshake routinely exceeds.
+never fire in a normal install. The file must be named `.e2e.test.ts` and
+carry `@module-tag e2e` in its top comment. Nothing tags a file by its
+name, and an untagged file gets Vitest's 5 s default timeout, which a real
+spawn plus handshake routinely exceeds.
 
 ## Pattern 3 — Construct duck-typed Vitest fixtures instead of mocking the Vitest runtime
 
@@ -207,7 +205,8 @@ through the ambient `Path`, the engine's `win32Volume(seed)`
 `Path` (`NodePath.layerWin32`) over a memfs volume that accepts
 drive-rooted spellings, and a POSIX-spelled path leaking from the code
 under test misses the seed and reads as absent. Where the code takes an injected `@effected/walker`
-`WalkerSyncOps` instead (`@vitest-agent/plugin`'s discovery walks), tests
+`WalkerSyncOps` instead (`@vitest-agent/plugin`'s module-cache statistics
+walk), tests
 pass `memfsWalkerOps(handle)` from
 `packages/plugin/__test__/utils/memfs-walker.ts`[^memfs-walker] —
 `{ fileSystem: handle.sync, path }` — so the walk makes the same
@@ -216,9 +215,9 @@ pass `memfsWalkerOps(handle)` from
 links, `lstat` does not). See [Decision
 88](../decisions/88-kit-walker-discovery.md). Seed a modification time
 with `MemoryFileSystem.file(content, { mtime })` and the walk's `mtimeMs`
-reports it, and a link with `MemoryFileSystem.symlink(target)`, which is what makes a discovery
-cache's signature-invalidation path testable without touching a real
-disk. Seeding a volume also makes the awkward cases —
+reports it, and a link with `MemoryFileSystem.symlink(target)`, which is
+what makes a walk that reads modification times or follows links testable
+without touching a real disk. Seeding a volume also makes the awkward cases —
 symlink loops, an unreadable directory, an exact modification time no
 `utimes` call would reliably produce — cheap and deterministic instead of
 flaky.
@@ -226,8 +225,8 @@ flaky.
 A seam that is neither an Effect `FileSystem` nor `WalkerSyncOps` — a
 production function doing synchronous `node:fs` reads — gets an optional
 narrow port parameter whose default binds the real disk:
-`buildModuleInfo(filePath, fs?)`, `processFailure(error, { readSource? })`,
-and `recoverSessionContextFromSessionEnv({ projectDir, homeDir, fileSystem?
+`processFailure(error, { readSource? })` and
+`recoverSessionContextFromSessionEnv({ projectDir, homeDir, fileSystem?
 })`. Shape the port as the `node:fs` sync subset the function already calls
 so a `MemoryFileSystem.makeSync(seed)` handle's `sync` port satisfies it
 structurally, and
@@ -237,19 +236,16 @@ prefer an Effect variant over a port where the caller already holds a
 memfs layer).
 
 Use the shared helpers under `packages/plugin/__test__/utils/` rather than
-seeding a volume by hand. All three are synchronous and built on
+seeding a volume by hand. Both are synchronous and built on
 `MemoryFileSystem.makeSync(seed, { root })`, so a seed is written as paths
 relative to the root: `memfs-walker.ts` (`memfsWalkerOps` and
-`seedMemfsWalker(root, seed)`)[^memfs-walker]; `memfs-workspace.ts`
-(`makeMemfsWorkspace`, which presents one seeded volume through both ports
-`discoverProjects` reads plus a `write` for mutating the tree between calls,
-and `uniqueRoot`)[^memfs-workspace]; and `memfs-sync.ts` (`makeMemfsSync`,
-the handle's node-shaped sync port for the narrow sync seams above, plus
-`withFaults` for faulted ports over the same volume)[^memfs-sync]. Their
-`write(relPath)` resolves against the handle's root. Give every test its own virtual root from `uniqueRoot()`:
-`discoverProjects` keeps a process-level result cache keyed by workspace root,
-and `buildModuleInfo` caches by directory, so two tests seeding the same tree
-at the same path share a cache entry — a real `mkdtemp` was unique for free, a
+`seedMemfsWalker(root, seed)`)[^memfs-walker], and `memfs-sync.ts`
+(`makeMemfsSync`, the handle's node-shaped sync port for the narrow sync
+seams above, `withFaults` for faulted ports over the same volume, and
+`uniqueRoot`)[^memfs-sync]. `makeMemfsSync`'s `write(relPath)` resolves
+against the handle's root. Give every test its own virtual root from
+`uniqueRoot()`, so code that caches by path cannot share an entry between
+two tests that seed the same tree. A real `mkdtemp` was unique for free; a
 virtual root is unique only on purpose.
 
 Keep exactly one real-disk smoke case per seam: a single test that calls the
@@ -294,7 +290,6 @@ never a deeper mock aimed at the same unreachable boundary.
 [^workspace-layering-test]: `../../packages/plugin/__test__/workspace-layering.test.ts`
 [^layers-json]: `../../layers.json`
 [^memfs-walker]: `../../packages/plugin/__test__/utils/memfs-walker.ts`
-[^memfs-workspace]: `../../packages/plugin/__test__/utils/memfs-workspace.ts`
 [^memfs-sync]: `../../packages/plugin/__test__/utils/memfs-sync.ts`
 [^vitest-loader]: `../../packages/mcp/__test__/resolve-vitest-node-entry.test.ts`
 [^cli-flag-defaults]: `../../packages/cli/__test__/flag-defaults.test.ts`

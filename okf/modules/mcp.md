@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: f8c0764bfb6e9566
+    body: 15e04fa1d2043a02
 ---
 
 # @vitest-agent/mcp
@@ -112,8 +112,9 @@ consumer's import graph never pulls in the process-owning module.
   store.
 - `src/annotations.ts` — `RenderText`, a `@deprecated` no-op annotation
   nothing reads any more; kept exported until the next major.
-- `src/tools/` — one file per tool (30) plus the private helpers
-  `_tdd-error-envelope.ts` and `_project-groups.ts`; the union-tool,
+- `src/tools/` — one file per tool (31) plus the private helpers
+  `_tdd-error-envelope.ts`, `_project-groups.ts` and
+  `_coverage-freshness.ts`; the union-tool,
   object-rooted-output and refusal helpers come from `@effected/mcp-kit`
   (`McpToolkit.unionTool` / `unionHandler`, `ToolOutputSchema.objectRooted`,
   `ToolRefusal`) — see
@@ -502,8 +503,11 @@ becomes `HistoryQueryOptions.scopeKey`, keeping only repeatable runs of
 that scope in `history` and `recovered`, and the result echoes it as
 `scope` and lists `scopes[]` from `DataReader.getRunScopes`. Its `ci`
 block (issue #810) comes from `DataReader.getImportedHistory(project, {
-origin: "ci", … })` with the same `testName` / `modulePath` / `maxTests`,
-and is `null` when the project has no imported CI run. `test_status`
+origin: "ci", … })` with the same `testName` / `modulePath` / `scope` /
+`maxTests`, and is `null` when the project has no imported CI run. Its
+`failedInLatestRun` counts every record of the newest CI run (same
+provider, run id and attempt), so all legs of a matrix count. The `ci`
+block is experimental in 7.0. `test_status`
 entries carry the latest run's `scope` from
 `ProjectRunSummary.scope`. A test's `fullName` is
 not file-qualified, so two modules can declare the same name: `test({
@@ -682,11 +686,11 @@ project's copy for one root, which anchoring at the root settles —
 `Object.is`) against the live layout (issue 387).
 
 `root` alone does not steer everything a run reads: a consumer config
-that calls `AgentPlugin.discover()` with no arguments locates the
-workspace through `process.cwd()`, as do the reporter's database path,
-module info, and run-script lock, and inside this long-lived server that
-is the boot checkout — so a sibling-worktree `projectRoot` silently
-collected the main checkout's tests. For the run's duration the body
+that resolves a path against `process.cwd()` does not see it, and neither
+do the reporter's database path, module info, and run-script lock. Inside
+this long-lived server `process.cwd()` is the boot checkout, so before
+issue 512 a sibling-worktree `projectRoot` could silently collect the main
+checkout's tests. For the run's duration the body
 therefore enters the validated root with `@effected/kit`'s
 `ProcessScope.chdir`, whose scope restores the previous cwd on every exit
 path (issue 512), and writes the `VITEST_AGENT_*` attribution variables
@@ -855,8 +859,10 @@ gaps](../limitations/coverage-check-gaps.md).
 Every `run_tests` invocation acquires its own temporary coverage
 `reportsDirectory` (`FileSystem.makeTempDirectory`, prefix
 `vitest-agent-cov-`, removed when the run's scope closes), spread onto the `createVitest`
-overrides as a field-level merge so the user's `coverage.enabled`,
-provider, and thresholds still apply. Vitest's v8 provider deletes the
+overrides as a field-level merge so the user's provider and thresholds
+still apply. `coverage.enabled` is not inherited: the same override sets
+it from the call's `coverage` parameter (issue #805), so a call collects
+coverage only with `coverage: true`. Vitest's v8 provider deletes the
 shared `coverage/` reports directory at run start by default; two runs
 concurrently in one checkout otherwise delete each other's in-flight
 files. Final coverage artifacts from MCP-driven runs land in the throwaway
@@ -886,7 +892,7 @@ for this reader ([Decision
 `register_agent` is the explicit-call recovery path when boot-time
 recovery fails entirely: an orchestrator can call it with host metadata to
 establish the session mid-session, reaching the same
-`DataStore.registerAgent` code path the SessionStart hook's sidecar call
+`DataStore.registerAgent` code path the SessionStart hook's `vitest-agent agent register-agent` call
 would have.
 
 ## MCP prompts

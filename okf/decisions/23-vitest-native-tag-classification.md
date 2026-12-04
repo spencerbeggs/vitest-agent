@@ -8,14 +8,14 @@ tags:
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-10-27T13:30:27Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: plugin-discover-strategy
-    resource: ../../packages/plugin/src/utils/discover-strategy.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/discover-strategy.ts
   - id: plugin-inject-tags
-    resource: ../../packages/plugin/src/utils/inject-tags.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/inject-tags.ts
   - id: plugin-discover-projects
-    resource: ../../packages/plugin/src/utils/discover-projects.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/discover-projects.ts
   - id: plugin-plugin-ts
     resource: ../../packages/plugin/src/plugin.ts
   - id: engine-migration-0001
@@ -31,7 +31,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 1febf71106dd5b69
+    body: ae0f20fa8aa3302d
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -39,6 +39,15 @@ x-okfit-integrity:
 ---
 
 # Vitest-Native Tag Classification
+
+> **Superseded in part** by [Decision 95 — A config lists its projects and
+> a test file states its own tags](./95-explicit-projects-authored-tags.md).
+> Test kind still rides Vitest's native tags, storage still keeps one
+> `project` column, and filtering is still `--tags-filter`. The filename
+> classification, the transform prelude that injected the tag, and
+> `discoverProjects()` emitting one project per package were removed in
+> `@vitest-agent/plugin` 7. A test now carries a tag because its file says
+> so, and the definitions come from `AgentPlugin.TAGS`.
 
 ## Context
 
