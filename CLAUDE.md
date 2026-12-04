@@ -19,7 +19,7 @@ This is a pnpm monorepo. Workspaces are defined in `pnpm-workspace.yaml`:
 | `@vitest-agent/pnpm-plugin-vitest-agent` | `packages/pnpm-plugin-vitest-agent/` | pnpm config dependency (built with `rolldown-pnpm-config`) serving `catalog:vitest-agent` (every publishable family package but itself) and `catalog:vitest` (Vitest, the coverage providers, `vite`), each with a `:peers` twin. Owns the root `pnpm catalog:check` / `catalog:sync` script and the Catalog Sync workflow. A `tooling` entry in `layers.json`: no runtime workspace edges |
 | `docs` | `website/` | RSPress 2.0 user-facing documentation site for the whole family, deployed to `https://vitest-agent.dev` via Cloudflare Pages. Private (never published), versions independently |
 | `playground` | `playground/` | Dogfooding sandbox — intentionally imperfect code for agent demos |
-| `@vitest-agent/ai-plugins` | `plugin/` | The agent plugin (hooks, skills, the `tdd-task` agent, MCP loader), one pluginfinity source built into `plugin/builds/claude` (Claude Code) and `plugin/builds/copilot` (GitHub Copilot). Private tracking package — versioned by changesets, released on GitHub, never published to npm |
+| `@vitest-agent/ai-plugins` | `plugin/` | The agent plugin (hooks, skills, the `tdd-task` and `test-engineer` agents, MCP loader), one pluginfinity source built into `plugin/builds/claude` (Claude Code) and `plugin/builds/copilot` (GitHub Copilot). Private tracking package — versioned by changesets, released on GitHub, never published to npm |
 
 The seven publishable packages, plus the pnpm config dependency, live under `packages/`. The agent plugin at `plugin/` is a workspace member whose private `package.json` exists only so changesets can version it and so it can depend on `pluginfinity`. Root-level configs (`turbo.json`, `biome.json`, etc.) apply to all workspaces; scope commands with `--filter='./packages/<name>'`.
 
@@ -119,7 +119,9 @@ Six primary capabilities:
    hooks on pluginfinity's hook library that resolve the CLI via `va_cli`
    (`VITEST_AGENT_CLI_CMD` override → relative `node_modules/.bin/vitest-agent`
    → `vitest-agent` on `PATH` → fail open with a no-op; never a package-manager
-   dispatch or `npx`), the `tdd-task` subagent, and 9 skills (`tdd`, the
+   dispatch or `npx`), the `tdd-task` subagent, the free-form `test-engineer` subagent
+   (reviews, tests for existing code, failing or flaky tests, coverage,
+   test config; no phase gates, hands test-first work back, #833), and 9 skills (`tdd`, the
    main agent's dispatch half and also `/vitest-agent:tdd <goal>`;
    `tdd-cycle`, the one skill preloaded into `tdd-task`, holding the gates;
    `operating-vitest-agent`; the path-triggered `test-discovery`;
@@ -133,7 +135,7 @@ Six primary capabilities:
    `node`): it puts the active agent's ids in front of each Vitest command
    for a tracked subagent. It ships to Claude Code only: a Copilot session
    registers no agent yet. It calls no CLI. Copilot gets
-   the hooks and 7 skills; `tdd-task`, `tdd` and `tdd-cycle` do not ship
+   the hooks and 7 skills; `tdd-task`, `test-engineer`, `tdd` and `tdd-cycle` do not ship
    there (`targets: { copilot: false }`), and its MCP server cannot learn
    the project yet.
 
@@ -180,7 +182,7 @@ bundle at `okf/`, not in this file — load only the concept you need:**
 
 **For agent plugin details:**
 [`okf/modules/claude-code-plugin.md`](okf/modules/claude-code-plugin.md)
-(hooks, tdd-task agent, skills, MCP loader, dogfood workflow) and
+(hooks, the tdd-task and test-engineer agents, skills, MCP loader, dogfood workflow) and
 `plugin/CLAUDE.md` (layout, pluginfinity commands, per-host differences and quick-reference tables).
 
 ## Database Location

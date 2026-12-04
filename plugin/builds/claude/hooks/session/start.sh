@@ -145,8 +145,8 @@ fi
 #
 # One tier-2 block: what the plugin records (a shell run and run_tests alike,
 # issue #812: run_tests is offered, not required), the default of delegating
-# testable work to the TDD agent with its exceptions named, then the operating
-# facts.
+# testable work to the TDD agent with its exceptions named, the test engineer
+# agent for testing work that is not test-first, then the operating facts.
 # The triage brief (or the empty-state fallback) follows it.
 #
 # A host whose MCP server cannot learn the project (hook_supports
@@ -176,6 +176,8 @@ This project has the vitest-agent MCP server. Each Vitest run is recorded in a S
 - a task with no code to test: docs, configuration, a dependency bump
 
 If you cannot tell whether a request calls for TDD, ask the user once.
+
+**A test engineer agent is available** for testing work that is not test-first: reviewing tests, adding tests to code that already exists, a failing or flaky test, raising coverage, or changing the test configuration. Dispatch the \`vitest-agent:test-engineer\` agent for it when the work is more than a few edits. It hands a feature, a bug fix or a behavior change back to you for TDD.
 
 This conversation's session id is \`$chat_id\`. The MCP server reads it from the environment SessionStart wrote, so session-aware tools attribute their calls without it being passed.
 

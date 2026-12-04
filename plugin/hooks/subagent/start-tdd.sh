@@ -1,21 +1,24 @@
 #!/bin/bash
-# SubagentStart hook scoped to tdd-task: capture the launch into the sessions
-# table as a subagent row.
+# SubagentStart hook for this plugin's own agents (va_tracked_agent: tdd-task
+# and test-engineer): capture the launch into the sessions table as a subagent
+# row.
 #
-# The tdd-task agent's tdd_task({ action: "start" }) MCP call (issued from
-# inside the subagent) writes the tdd_tasks row; this hook makes sure the
-# parent sessions row exists with agent_kind='subagent' and the parent's
-# session id linked, registers the subagent in the agent taxonomy, and writes a
-# per-dispatch state file SubagentStop pairs against.
+# For either agent it makes sure the parent sessions row exists with
+# agent_kind='subagent' and the parent's session id linked, registers the
+# subagent in the agent taxonomy, and writes a per-dispatch state file. The
+# attribute-run hook reads that file to attribute the subagent's Vitest runs
+# to it, and SubagentStop pairs against it.
 #
-# It answers with a <tdd_session> block as context, which the host puts in the
-# subagent's context: the chatId and runId the agent passes to
-# tdd_task({ action: "start" }). The chatId is this payload's session_id, the
-# same id the PostToolUse hooks record the subagent's artifacts under, so the
-# task and its evidence cannot land in different sessions. The runId is this
-# dispatch's own id (the synthetic session key's suffix); the server keys a
-# task on (session, runId), so a retried start in one dispatch is one task.
-# No chat_id means no block: the agent then falls back to its launch prompt.
+# For tdd-task only, it answers with a <tdd_session> block as context, which
+# the host puts in the subagent's context: the chatId and runId the agent
+# passes to tdd_task({ action: "start" }), the call that writes the tdd_tasks
+# row. The chatId is this payload's session_id, the same id the PostToolUse
+# hooks record the subagent's artifacts under, so the task and its evidence
+# cannot land in different sessions. The runId is this dispatch's own id (the
+# synthetic session key's suffix); the server keys a task on (session, runId),
+# so a retried start in one dispatch is one task. No chat_id means no block:
+# the agent then falls back to its launch prompt. test-engineer opens no TDD
+# task and gets no block.
 
 set -euo pipefail
 
@@ -24,10 +27,10 @@ set -euo pipefail
 hook_require_input
 
 agent_type=$(hook_input agent_type)
-if ! va_is_tdd_agent "$agent_type"; then
+agent_name=$(va_tracked_agent "$agent_type") || {
 	hook_noop
 	exit 0
-fi
+}
 
 chat_id=$(hook_input session_id)
 parent_chat_id=$(hook_input parent_session_id)
@@ -46,16 +49,28 @@ fi
 run_id="$(date +%s)-$$"
 subagent_session_key="${chat_id}-subagent-${run_id}"
 
-# The block the agent reads. It is built from the payload alone, so it goes
-# out even when the CLI is missing and nothing below can be recorded.
-tdd_session="<tdd_session>
+# The block the tdd-task agent reads. It is built from the payload alone, so
+# it goes out even when the CLI is missing and nothing below can be recorded.
+tdd_session=""
+if va_is_tdd_agent "$agent_type"; then
+	tdd_session="<tdd_session>
 chatId: ${chat_id}
 runId: ${run_id}
 Pass both to tdd_task (action: start) exactly as written. They bind this run to the session whose hooks record its test runs and edits.
 </tdd_session>"
+fi
+
+# Answer once: the block for tdd-task, nothing for any other tracked agent.
+_answer() {
+	if [ -n "$tdd_session" ]; then
+		hook_context "$tdd_session"
+	else
+		hook_noop
+	fi
+}
 
 cli=$(va_cli "$cwd") || {
-	hook_context "$tdd_session"
+	_answer
 	exit 0
 }
 
@@ -94,7 +109,7 @@ _session_out=$(cd "$cwd" && $cli agent record session-start \
 	--project "$project" \
 	--cwd "$cwd" \
 	--agent-kind subagent \
-	--agent-type tdd-task \
+	--agent-type "$agent_name" \
 	--parent-chat-id "$chat_id" \
 	--started-at "$started_at" 2>"$_session_err") || {
 	_rc=$?
@@ -120,7 +135,7 @@ if [ -n "${VITEST_AGENT_MAIN_AGENT_ID:-}" ]; then
 	_register_err=$(mktemp)
 	_register_out=$(cd "$cwd" && $cli agent register-agent \
 		--host-kind claude-code \
-		--agent-type claude-code-tdd-task \
+		--agent-type "claude-code-$agent_name" \
 		--host-session-id "$subagent_session_key" \
 		--transcript-path "$transcript_path" \
 		--cwd "$cwd" \
@@ -166,4 +181,4 @@ if [ -n "$subagent_agent_id" ]; then
 	esac
 fi
 
-hook_context "$tdd_session"
+_answer

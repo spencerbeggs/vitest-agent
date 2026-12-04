@@ -265,6 +265,10 @@ _assert_agent_namespace() {
 	[[ "$(va_context claude)" != *"<vitest_prompts>"* ]]
 	[[ "$(va_context claude)" != *"set_current_session_id"* ]]
 	[[ "$(va_context claude)" != *"threshold downgrades"* ]]
+	# Both agents, each with the work that goes to it.
+	[[ "$(va_context claude)" == *'`vitest-agent:tdd-task`'* ]]
+	[[ "$(va_context claude)" == *'`vitest-agent:test-engineer` agent'* ]]
+	[[ "$(va_context claude)" == *"not test-first"* ]]
 }
 
 @test "session/start.sh tells Copilot the MCP tools cannot see the project, and still records the session" {
@@ -275,6 +279,7 @@ _assert_agent_namespace() {
 	[[ "$(va_context copilot)" == *"through the shell"* ]]
 	[[ "$(va_context copilot)" != *"run_tests"* ]]
 	[[ "$(va_context copilot)" != *"tdd-task"* ]]
+	[[ "$(va_context copilot)" != *"test-engineer"* ]]
 	[[ "$(va_argv_grep 'agent record session-start')" == agent\ record\ session-start* ]]
 }
 

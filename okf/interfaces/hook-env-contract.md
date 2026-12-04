@@ -36,10 +36,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T21:45:35Z
 x-okfit-integrity:
   generated:
-    body: 6773d2379f3b2490
+    body: 4f895050260c92a1
 ---
 
 # Agent plugin hook environment contract
@@ -169,12 +169,15 @@ the build, so an edit takes effect only after `pluginfinity build`.
 ## State-file pairing for SubagentStop
 
 A `SubagentStop` payload carries `agent_type` but not the `agentId` minted
-at `SubagentStart`. The bridge is a per-dispatch state file:
+at `SubagentStart`. The bridge is a per-dispatch state file. Both hooks
+act for the agents `va_tracked_agent` names, which are `tdd-task` and
+`test-engineer`, and for no other subagent[^common-sh]:
 
 - `subagent/start-tdd.sh` writes one file per dispatch to
   `<plugin data>/active-subagents/<chat_id>/<ts>-<pid>.json`, where the
   plugin data directory is `va_state_dir`. The file holds `agentId`,
-  `agentType`, `syntheticKey`, and `startedAt`, plus `hostAgentId` (the
+  `agentType` (the payload's `agent_type`, such as
+  `vitest-agent:test-engineer`), `syntheticKey`, and `startedAt`, plus `hostAgentId` (the
   host's own `agent_id` for the subagent) when the payload carries
   one[^start-tdd-sh]. The `attribute-run` hook matches a Bash call's
   `agent_id` against `hostAgentId` to find the subagent's `agentId`.
@@ -182,7 +185,8 @@ at `SubagentStart`. The bridge is a per-dispatch state file:
   unconsumed** file, calls `vitest-agent agent end-agent` with its
   `agentId`, and removes the file[^stop-tdd-sh]. Pairing is deterministic
   for sequential same-type dispatches and approximate for concurrent ones,
-  though the ended-agent count stays correct.
+  though the ended-agent count stays correct. A stop for one agent type
+  never consumes a file written for the other.
 - `session/end-record-worker.sh` removes the closing session's
   `active-subagents/<chat_id>/` directory, so a file orphaned by a crashed
   stop hook does not accumulate[^end-record-worker-sh].

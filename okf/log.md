@@ -62,6 +62,8 @@
 * Updated Deterministic XDG Path Resolution
 * Updated Ranked Carrier Package Graph with Kit-Owned Environment Detection
 * Updated run_tests Timeout as a Typed Effect Error
+* Added A free-form test engineer agent beside the gated TDD agent, tracked but not gated
+* Updated Copilot sessions carry no agent attribution
 
 ## 2026-12-03
 

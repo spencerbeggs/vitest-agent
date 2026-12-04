@@ -17,8 +17,8 @@ plugin/
 ├── package.json               # @vitest-agent/ai-plugins (private, GitHub-release tracking only)
 ├── pluginfinity.config.ts     # name, metadata, session env, every hook entry, the MCP server, per-host overrides
 ├── tsconfig.json / turbo.json # types:check for the config; `build` runs `pluginfinity build`
-├── agents/tdd-task.md         # the TDD orchestrator subagent (Claude Code only)
-├── skills/<name>/SKILL.md     # 8 skills, each a router over its references/ (setup and configure were slash commands before pluginfinity)
+├── agents/                    # tdd-task.md (the TDD orchestrator) and test-engineer.md (free-form testing work); both Claude Code only
+├── skills/<name>/SKILL.md     # 9 skills, each a router over its references/ (setup and configure were slash commands before pluginfinity)
 ├── hooks/                     # one script per hook, grouped by event; ships whole to both hosts
 │   ├── pre-tool-use/attribute-run.ts # a module hook: TypeScript, bundled by pluginfinity build to attribute-run.mjs
 │   └── lib/vitest-agent/      # the plugin's own helpers: attribute-command.ts (the module hook's command rewrite), common.sh (CLI resolution, test-run detection), shell-scan.sh (quote-aware command split), mcp-version.sh (injection version gate), server-fingerprint.sh (POSIX sh, also sourced by the MCP launcher: what the running server loaded), safe-mcp-ops.txt (MCP auto-allow list)
@@ -92,7 +92,7 @@ Rules that bite here:
 
 | Script | Event (matcher) | Behavior |
 | --- | --- | --- |
-| `session/start.sh` | `SessionStart` (all sources, 30 s) | On Claude Code a tier-2 `<important>` block (`<vitest_agent_reporter>` + `<vitest_agent_operating_facts>`) and the triage brief as context, on a host whose MCP server cannot see the project (`hook_supports server-project` fails: Copilot) a short note that tests run through the shell; `record session-start`; `register-agent` (needs a transcript path, which only Claude Code sends); session-env ids; MCP recovery file |
+| `session/start.sh` | `SessionStart` (all sources, 30 s) | On Claude Code a tier-2 `<important>` block (`<vitest_agent_reporter>`, which names both agents and the work that goes to each, + `<vitest_agent_operating_facts>`) and the triage brief as context, on a host whose MCP server cannot see the project (`hook_supports server-project` fails: Copilot) a short note that tests run through the shell; `record session-start`; `register-agent` (needs a transcript path, which only Claude Code sends); session-env ids; MCP recovery file |
 | `user-prompt-submit/record.sh` | `UserPromptSubmit` | Records the prompt turn; on Claude Code adds the failure-related nudge (`wrapup --kind user_prompt_nudge`) |
 | `install-drift/check.sh` | `PostToolUse` (`Bash`, `if`-filtered) and `UserPromptSubmit` | Install drift under the running MCP server (issue #461): on PostToolUse only after an install-like command (`va_is_install_cmd`: pnpm/npm/yarn/bun install/add/update/remove, git checkout/switch/pull/merge/rebase, whose git hooks often install), on every prompt as the fallback. Finds the launcher's record for this session's server (`va_server_record_find`: same `session` id, else the newest live one for the project, as after `/clear`; a record whose pid has exited is removed), resolves the same packages now (`va_server_packages`), and warns when one the server loaded has a new version, a new realpath, repointed dependency links or is gone: a systemMessage for the user and a `<stale_mcp_server>` context naming what moved and both symptoms (`reason: "stale-install"`, `Worker forks emitted error` with `total: 0`). Warns once per distinct drift (`<record>.warned`); a lockfile change that moves none of those packages is silent; no record (Copilot) is a no-op; acts once per tool call (`va_claim_call`) |
 | `pre-tool-use/mcp.sh` | `PreToolUse` (this plugin's MCP tools) | Auto-allows tools in `lib/vitest-agent/safe-mcp-ops.txt`, except `action: "delete"`, which falls through to the permission prompt (issue #526) |
@@ -109,8 +109,8 @@ Rules that bite here:
 | `post-tool-use/test-quality.sh` | `PostToolUse` (all; tdd-task only) | Records `test_weakened` on `it.skip`/`.todo`/`.fails`/`.skipIf`/… in test files |
 | `stop/record.sh` | `Stop` | Records the firing; on Claude Code shows the stop wrap-up as a system message |
 | `pre-compact/record.sh` | `PreCompact` | Records the firing (neither host shows PreCompact output) |
-| `subagent/start-tdd.sh` | `SubagentStart` (tdd-task only) | Parent bootstrap + synthetic subagent session row; `register-agent --parent-agent-id`; per-dispatch state file at `<data>/active-subagents/<chat_id>/<ts>-<pid>.json` (with `hostAgentId`, the host's id for the subagent, which `attribute-run.ts` matches); answers with a `<tdd_session>` context block carrying `chatId` (the payload's session id) and `runId` (the dispatch's `<ts>-<pid>`) for the agent's `tdd_task` start, even when the CLI is missing; no session id means no block |
-| `subagent/stop-tdd.sh` | `SubagentStop` (tdd-task only) | Pairs oldest state file by agent type → `end-agent` (no `--host-session-id`); records the `tdd_handoff` wrap-up on the parent session |
+| `subagent/start-tdd.sh` | `SubagentStart` (this plugin's agents: `va_tracked_agent`, so tdd-task and test-engineer) | Parent bootstrap + synthetic subagent session row (`--agent-type <agent>`); `register-agent --agent-type claude-code-<agent> --parent-agent-id`; per-dispatch state file at `<data>/active-subagents/<chat_id>/<ts>-<pid>.json` (with `hostAgentId`, the host's id for the subagent, which `attribute-run.ts` matches). For tdd-task only it answers with a `<tdd_session>` context block carrying `chatId` (the payload's session id) and `runId` (the dispatch's `<ts>-<pid>`) for the agent's `tdd_task` start, even when the CLI is missing; no session id means no block. test-engineer gets no block |
+| `subagent/stop-tdd.sh` | `SubagentStop` (this plugin's agents) | Pairs oldest state file by agent type → `end-agent` (no `--host-session-id`); for tdd-task only, records the `tdd_handoff` wrap-up on the parent session |
 | `session/end-record.sh` | `SessionEnd` | Fast shim over `end-record-worker.sh`: on true exits detaches it (`nohup … &`, every fd redirected) so the host's teardown abort cannot cancel persistence; on `clear`/`resume` runs it synchronously. The worker records the turn and session end, `end-agent` for the main agent, and removes the session's active-subagents state, the per-session lockfile fingerprint older versions wrote, and once-only note markers |
 | `elicitation/session-id.sh`, `elicitation/result-record.sh` | `Elicitation`, `ElicitationResult` | Claude Code only (`fallback: "omit"`): answers the server's session-id elicitation |
 
@@ -135,20 +135,34 @@ Rules for changing them:
 
 On Copilot the three MCP-scoped PreToolUse entries carry no matcher (how Copilot spells a plugin MCP tool in a hook payload is unmeasured); the scripts filter with `va_mcp_op`. Copilot applies Claude matcher semantics to Claude tool names for its native tools, so the other matchers stay.
 
-## Agent and skills
+## Agents and skills
 
 `agents/tdd-task.md` (`vitest-agent:tdd-task`) drives red-green-refactor with evidence-bound phase transitions. It preloads one skill, `tdd-cycle` (`skills:`), and its body tells it to load that skill with the `Skill` tool when the preload is missing (`claude --agent` preloads nothing). `context: fork` was dropped in the migration: it is a skill field, not an agent field, and a subagent always starts with a fresh context. Dispatch it as an unnamed background subagent (a named teammate splits the task from its artifacts); the SubagentStart hook hands it its `chatId` and `runId`.
+
+`agents/test-engineer.md` (`vitest-agent:test-engineer`, issue #833) does testing work that is not test-first: a review, tests for code that already exists, a failing or flaky test, coverage, test configuration. It has no phase gates and no TDD lifecycle tool, and it hands a feature, a bug fix or a behavior change back to the main agent for the `tdd` skill. It preloads `operating-vitest-agent` and `writing-tests` (1,923 words), links the three `operating-vitest-agent` pages, loads `test-discovery` on demand, and runs on the session's model (`model: inherit`).
+
+What the hooks do for each agent:
+
+| | `tdd-task` | `test-engineer` |
+| --- | --- | --- |
+| Registered at SubagentStart, runs attributed by `attribute-run.ts`, ended at SubagentStop | yes | yes |
+| `<tdd_session>` block, `tdd_handoff` note | yes | no |
+| `bash-tdd.sh`, `tdd-restricted.sh` guards | yes | silent |
+| `tdd-artifact.sh`, `test-quality.sh` recorders | yes | silent |
+| `test-location.sh` note, the record hooks, the MCP auto-allow | every agent | every agent |
+
+`va_tracked_agent` (`common.sh`) names the agents SubagentStart registers; `va_is_tdd_agent` still gates everything that is TDD. A new agent that runs tests goes in `va_tracked_agent` only. `__test__/test-engineer-hooks.bats` pins the table. Nothing checks test-engineer's rule against weakening a test without reporting it: that rule is wording in the agent body.
 
 Nine skills:
 
 | Skill | Reached by | Hosts | Holds |
 | --- | --- | --- | --- |
-| `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half: dispatch `tdd-task`, relay progress, clean up |
+| `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half: dispatch `tdd-task`, relay progress, clean up; one paragraph sends work that is not test-first to `test-engineer` |
 | `tdd-cycle` | preload into `tdd-task` (`user-invocable: false`) | Claude Code | The agent's half: the three MCP gates, the test-run rule, test name and shape, commits; `references/` for decomposition, test quality, failure interpretation, phase transitions, extended red |
-| `operating-vitest-agent` | the model | both | Router for driving the MCP tools; `references/` for running tests, debugging a failure, improving coverage |
+| `operating-vitest-agent` | the model, and preload into `test-engineer` | both | Router for driving the MCP tools; `references/` for running tests, debugging a failure, improving coverage |
 | `test-discovery` | the model (`paths` narrows it) | both | The `__test__/` layout |
 | `ci-caching` | the model | both | Vitest's fs module cache in GitHub Actions |
-| `writing-tests` | the model, and a pointer from `tdd-cycle` | both | Router for the Vitest features agents skip; `references/` for assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments |
+| `writing-tests` | the model, a pointer from `tdd-cycle`, and preload into `test-engineer` | both | Router for the Vitest features agents skip; `references/` for assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments |
 | `setup` | the user (`disable-model-invocation: true`) | both | Wire `AgentPlugin` into a project |
 | `configure` | the user (`disable-model-invocation: true`) | both | Show the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
 | `eject` | the user (`disable-model-invocation: true`) | both | Migrate a project from plugin 6 to 7: a config off the removed `AgentPlugin.discover()` to explicit projects and authored tags, then the coverage and sidecar changes |
@@ -158,7 +172,7 @@ The nine former TDD primitives, `debugging`, `coverage-improvement` and `configu
 ### Per host
 
 - **Claude Code** gets everything.
-- **Copilot** gets the hooks, the MCP server and seven skills. `tdd-task`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project. The session-start context on Copilot says so and does not mention the TDD agent. The tdd-task-scoped hooks still ship; they match on `agent_type` and stay silent.
+- **Copilot** gets the hooks, the MCP server and seven skills, and no agent. `tdd-task`, `test-engineer`, `tdd` and `tdd-cycle` set `targets: { copilot: false }`: how Copilot's hook payloads name the agent is unmeasured, so the tdd-task guards cannot be relied on there, and its MCP server cannot see the project, which leaves `test-engineer` without the record it works from. The session-start context on Copilot says so and mentions neither agent. The agent-scoped hooks still ship; they match on `agent_type` and stay silent.
 
 ## Hot-reload cost matrix
 
