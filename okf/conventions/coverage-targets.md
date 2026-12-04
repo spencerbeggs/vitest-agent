@@ -23,11 +23,13 @@ x-okfit-integrity:
     body: f6b0767f132c5b3b
   verified:
     by: human:spencer
-    at: 2026-12-04T00:16:51Z
-    content: 6bb90ff614eabf34
+    at: 2026-12-04T16:25:17Z
+    content: 6eb9bf6b38df111d
 verified:
   - by: human:spencer
     at: 2026-12-04T00:16:51Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:17Z
 ---
 
 # Coverage targets — plain-number targets, exclusions, and remap ordering

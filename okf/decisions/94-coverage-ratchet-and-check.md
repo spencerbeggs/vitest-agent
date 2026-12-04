@@ -2,7 +2,7 @@
 type: Decision
 title: The coverage ratchet lives in the database, and a separate command checks it
 description: "A scope's baseline is its highest recorded totals, kept in data.db and no longer capped at coverageTargets. vitest-agent coverage check judges the newest recorded coverage against that baseline and the targets and exits 1, so CI reports coverage as its own status. Tolerance is applied at check time, and rebaseline is human-only."
-status: draft
+status: stable
 tags: [architecture, testing, ci]
 sources:
   - id: coverage-regression
@@ -32,6 +32,15 @@ generated:
 x-okfit-integrity:
   generated:
     body: 7df0b6609855a3fe
+  verified:
+    by: human:spencer
+    at: 2026-12-04T16:25:06Z
+    content: 6ba073d77aaf09cf
+verified:
+  - by: human:spencer
+    at: 2026-12-04T16:23:05Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:06Z
 ---
 
 # The coverage ratchet lives in the database, and a separate command checks it

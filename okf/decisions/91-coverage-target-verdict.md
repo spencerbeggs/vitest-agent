@@ -29,11 +29,13 @@ x-okfit-integrity:
     body: 0476feec2ab4b571
   verified:
     by: human:spencer
-    at: 2026-12-04T00:16:48Z
-    content: 89bcaa35e9709988
+    at: 2026-12-04T16:25:08Z
+    content: 5fa13f215c3710c5
 verified:
   - by: human:spencer
     at: 2026-12-04T00:16:48Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:08Z
 ---
 
 # Coverage targets are a signal, with a separate verdict

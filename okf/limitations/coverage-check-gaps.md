@@ -1,7 +1,7 @@
 ---
 type: Limitation
 title: The coverage check has no baseline on a fresh database, and judges targets only for the whole workspace
-description: "The coverage baseline lives in the local data.db, so a CI runner with an empty database has no earlier baseline and the check gates on targets alone. Targets are not evaluated for a scope other than the whole workspace, and there is no per-glob aggregate verdict. Freshness is judged in the checkout the run recorded, over at most 500 changed files."
+description: "The coverage baseline lives in the local data.db, so a CI runner with an empty database has no earlier baseline and the check gates on targets alone. Targets are not evaluated for a scope other than the whole workspace, and there is no per-glob aggregate verdict. Freshness is judged in the checkout the run recorded, over at most 500 changed files, and dates a removed file by its directory."
 status: draft
 x-okfit-bounds: ../interfaces/cli.md
 tags: [testing, ci]
@@ -14,17 +14,17 @@ sources:
     resource: ../../packages/mcp/src/tools/_coverage-freshness.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T16:35:45Z
 x-okfit-integrity:
   generated:
-    body: 4c8f2ee1e06990d3
+    body: 45573c3f13e7a116
 ---
 
 # The coverage check has no baseline on a fresh database, and judges targets only for the whole workspace
 
 `vitest-agent coverage check` and the MCP coverage tools read what the
 project's `data.db` holds ([Decision
-94](../decisions/94-coverage-ratchet-and-check.md)). Four edges follow.
+94](../decisions/94-coverage-ratchet-and-check.md)). Five edges follow.
 
 **No baseline on a fresh database.** The baseline is a row in the local
 `data.db`, not a file in the repository. *Trigger:* a CI runner that
@@ -61,11 +61,24 @@ the one the coverage run was recorded in, or a checkout with more than
 500 changed source files. *Symptom:* `freshness` compares the files of
 the run's recorded `git_worktree_dir`, so it says nothing about edits in
 the caller's own worktree. Only the first 500 changed source files have
-their modification time read, so a file past that is not
-reported[^coverage-freshness]. A run recorded outside a git checkout, or
-a checkout git cannot read, answers `unknown`. *Acceptable* because
-`source` always names the run's time, commit and branch, which the caller
-can compare with its own state.
+their modification time read, so a `test_coverage` read does not report a
+file past that[^coverage-freshness]. `file_coverage` narrows to the file
+it was asked about before the cap, so that file is always judged. A run
+recorded outside a git checkout, or a checkout git cannot read, answers
+`unknown`. *Acceptable* because `source` always names the run's time,
+commit and branch, which the caller can compare with its own state.
+
+**A file removed before a dirty run can read as stale after a sibling
+changes.** A removed file has no modification time, so freshness bounds
+its removal by the modification time of its nearest directory that still
+exists[^coverage-freshness]. *Trigger:* a source file removed before a
+coverage run on a dirty checkout, then a file added to or removed from
+that same directory after the run. *Symptom:* the directory's
+modification time moves past the run's timestamp, so the removed file is
+listed in `changedFiles` and the read is `stale`, though the run measured
+the checkout without it. *Acceptable* because the next coverage run
+clears it, and the error is on the side of rerunning. A run on a clean
+checkout is not affected: any removal against its commit came after it.
 
 [^coverage-check]: `../../packages/engine/src/programs/coverage-check.ts`
 [^coverage-verdict]: `../../packages/sdk/src/utils/coverage-verdict.ts`

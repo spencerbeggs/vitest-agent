@@ -75,6 +75,22 @@ describe("judgeCoverageFreshness", () => {
 		expect(judged.note).toContain("coverage: true");
 	});
 
+	it("does not count a file removed before a dirty run, which no rerun would clear", () => {
+		const removedBefore = Option.some([{ path: "src/gone.ts", mtimeMs: null, removedByMs: RUN_MS - 1000 }]);
+		expect(judgeCoverageFreshness(source({ dirty: true }), removedBefore).status).toBe("fresh");
+		expect(judgeCoverageFreshness(source({ dirty: null }), removedBefore).status).toBe("fresh");
+		// A clean run measured the file: any removal against its commit came later.
+		expect(judgeCoverageFreshness(source({ dirty: false }), removedBefore).status).toBe("stale");
+	});
+
+	it("counts a file removed after a dirty run", () => {
+		const removedAfter = Option.some([{ path: "src/gone.ts", mtimeMs: null, removedByMs: RUN_MS + 1000 }]);
+		expect(judgeCoverageFreshness(source({ dirty: true }), removedAfter)).toMatchObject({
+			status: "stale",
+			changedFiles: ["src/gone.ts"],
+		});
+	});
+
 	it("narrows to the one file a caller asked about", () => {
 		const probes = Option.some([{ path: "packages/app/src/other.ts", mtimeMs: RUN_MS + 1000 }]);
 		expect(judgeCoverageFreshness(source(), probes, "src/mine.ts").status).toBe("fresh");

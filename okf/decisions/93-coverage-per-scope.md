@@ -32,11 +32,13 @@ x-okfit-integrity:
     body: 63cd19e4bf99885a
   verified:
     by: human:spencer
-    at: 2026-12-04T03:04:31Z
-    content: 9765f0736ec5fac2
+    at: 2026-12-04T16:25:14Z
+    content: cd056eda610de568
 verified:
   - by: human:spencer
     at: 2026-12-04T03:04:31Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:14Z
 ---
 
 # Coverage is recorded per run scope, and the native threshold check is left alone

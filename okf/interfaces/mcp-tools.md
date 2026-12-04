@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T16:35:45Z
 x-okfit-integrity:
   generated:
-    body: 08a8b3610904d2f7
+    body: 87c0e559bfb72700
 ---
 
 # MCP tool and prompt surface
@@ -474,16 +474,20 @@ found.
 A file counts as changed when it differs from the run's commit in the
 checkout the run was recorded in (a tracked change or an untracked file),
 has a source-file extension (`js`, `ts`, `jsx`, `tsx` and their `c` / `m`
-forms, `vue`, `svelte`, `astro`), and was modified after the run's
-timestamp or no longer exists. A file edited before a run on a dirty
-checkout was measured by that run and is not stale. `file_coverage`
-narrows the judgement to the one file asked about. `unknown` means the run
+forms, `vue`, `svelte`, `astro`), and was modified or removed after the
+run's timestamp. A file edited before a run on a dirty checkout was
+measured by that run and is not stale. A file that no longer exists
+counts when the run's checkout was clean (`source.dirty` is `false`), or
+when its nearest remaining directory changed after the run; a file
+removed before a dirty run was measured without it and is not stale.
+`file_coverage` narrows the judgement to the one file asked about, and
+always judges that file. `unknown` means the run
 recorded no git checkout, or git could not read it; compare
 `source.timestamp` with your own edits. On `stale`, run coverage again
 (`run_tests` with `coverage: true`, in the same scope) before acting on
 the numbers. See [Limitation: coverage check
-gaps](../limitations/coverage-check-gaps.md) for the worktree and
-500-file edges.
+gaps](../limitations/coverage-check-gaps.md) for the worktree, 500-file
+and removed-file edges.
 
 `test_coverage` also returns `baseline`, a `CoverageRegression`: the
 totals judged against the highest totals this scope has recorded, at

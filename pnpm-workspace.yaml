@@ -26,8 +26,6 @@ catalogs:
     "@vitest-agent/reporter": ^6.2.0
     "@vitest-agent/sdk": ^9.3.0
     "@vitest-agent/ui": ^6.1.0
-  okfit:
-    "@okfit/plugin": ^0.6.6
 configDependencies:
   "@effected/pnpm-plugin-effected": 0.29.2
   "@okfit/pnpm-plugin-okfit": 0.1.3

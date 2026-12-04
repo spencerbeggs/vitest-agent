@@ -69,11 +69,14 @@ const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/;
 
 /**
  * A file that differs from the run's commit, with the time it last changed.
- * `mtimeMs` is `null` for a file that no longer exists.
+ * `mtimeMs` is `null` for a file that no longer exists; `removedByMs` then
+ * bounds when it went: the modification time of its nearest directory that
+ * still exists, which removing the file updated.
  */
 export interface ChangedFileProbe {
 	readonly path: string;
 	readonly mtimeMs: number | null;
+	readonly removedByMs?: number | null | undefined;
 }
 
 /**
@@ -101,9 +104,12 @@ const namesFile = (changed: string, wanted: string): boolean =>
 /**
  * Judge freshness from the files that differ from the run's commit.
  * `probes` is `None` when the checkout could not be compared. A file counts
- * as changed after the run when it was modified after the run's timestamp,
- * or no longer exists: a file edited before a dirty run was measured by it.
- * `filePath` narrows the judgement to one file.
+ * as changed after the run when it was modified after the run's timestamp:
+ * a file edited before a dirty run was measured by it. A file that no
+ * longer exists counts when the run was clean (any removal against its
+ * commit came later), or when its directory changed after the run. A file
+ * removed before a dirty run was measured without, and no rerun at the same
+ * commit would clear it. `filePath` narrows the judgement to one file.
  *
  * @internal
  */
@@ -124,10 +130,15 @@ export const judgeCoverageFreshness = (
 		};
 	}
 	const recordedMs = new Date(source.timestamp).getTime();
+	const changedAfterRun = (p: ChangedFileProbe): boolean => {
+		if (p.mtimeMs !== null) return p.mtimeMs > recordedMs;
+		if (source.dirty === false) return true;
+		return p.removedByMs === undefined || p.removedByMs === null || p.removedByMs > recordedMs;
+	};
 	const changed = probes.value
 		.filter((p) => SOURCE_FILE.test(p.path))
 		.filter((p) => filePath === undefined || namesFile(p.path, filePath))
-		.filter((p) => p.mtimeMs === null || p.mtimeMs > recordedMs)
+		.filter(changedAfterRun)
 		.map((p) => p.path)
 		.sort();
 	if (changed.length === 0) return { status: "fresh", changedFiles: [], changedCount: 0 };
@@ -158,10 +169,12 @@ const ProbePlatform = Layer.mergeAll(
  * The files of the run's checkout that differ from the run's commit
  * (tracked changes against it, plus untracked files), each with its
  * modification time. `None` when the run recorded no checkout or git cannot
- * read it.
+ * read it. `filePath` narrows the candidates before the probe cap, so the
+ * one file a caller asked about is never the one dropped.
  */
 const probeChangedFiles = (
 	source: CoverageRunSource,
+	filePath?: string,
 ): Effect.Effect<Option.Option<ReadonlyArray<ChangedFileProbe>>> => {
 	const { worktreeDir, commitSha } = source;
 	if (worktreeDir === null || commitSha === null) return Effect.succeed(Option.none());
@@ -173,16 +186,29 @@ const probeChangedFiles = (
 		const untracked = yield* git.untrackedFiles(worktreeDir, { relative: false });
 		const paths = [...new Set([...tracked.map((entry) => entry.path), ...untracked])]
 			.filter((p) => SOURCE_FILE.test(p))
+			.filter((p) => filePath === undefined || namesFile(p, filePath))
 			.slice(0, MAX_PROBED_FILES);
+		const mtimeOf = (target: string) =>
+			fs
+				.stat(target)
+				.pipe(Effect.map((info) => Option.match(info.mtime, { onNone: () => null, onSome: (d) => d.getTime() })));
+		// The modification time of the nearest directory of a removed file
+		// that still exists; the checkout root always does.
+		const removedBy = (p: string): Effect.Effect<number | null> => {
+			const parent = path.dirname(p);
+			if (parent === p || parent === "." || parent === "") {
+				return mtimeOf(worktreeDir).pipe(Effect.orElseSucceed(() => null));
+			}
+			return mtimeOf(path.join(worktreeDir, parent)).pipe(Effect.catch(() => removedBy(parent)));
+		};
 		const probes = yield* Effect.forEach(
 			paths,
 			(p) =>
-				fs.stat(path.join(worktreeDir, p)).pipe(
-					Effect.map((info) => ({
-						path: p,
-						mtimeMs: Option.match(info.mtime, { onNone: () => null, onSome: (d) => d.getTime() }),
-					})),
-					Effect.orElseSucceed((): ChangedFileProbe => ({ path: p, mtimeMs: null })),
+				mtimeOf(path.join(worktreeDir, p)).pipe(
+					Effect.map((mtimeMs): ChangedFileProbe => ({ path: p, mtimeMs })),
+					Effect.catch(() =>
+						Effect.map(removedBy(p), (removedByMs): ChangedFileProbe => ({ path: p, mtimeMs: null, removedByMs })),
+					),
 				),
 			{ concurrency: 16 },
 		);
@@ -204,7 +230,7 @@ export const coverageProvenance = (
 ): Effect.Effect<{ readonly source: CoverageSourceType; readonly freshness: CoverageFreshnessType }> =>
 	Effect.gen(function* () {
 		const now = yield* Clock.currentTimeMillis;
-		const probes = yield* probeChangedFiles(source);
+		const probes = yield* probeChangedFiles(source, filePath);
 		return {
 			source: describeCoverageSource(source, now),
 			freshness: judgeCoverageFreshness(source, probes, filePath),

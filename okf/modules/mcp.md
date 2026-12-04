@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T16:35:45Z
 x-okfit-integrity:
   generated:
-    body: 8d3ddc41d0bec21d
+    body: b5f34d875f620d7a
 ---
 
 # @vitest-agent/mcp
@@ -795,19 +795,28 @@ served schemas (`CoverageSource`, `CoverageFreshness`).
   `CoverageRunSource` to the tool shape: `ageSeconds` from
   `Clock.currentTimeMillis`, and `commit` / `branch` / `dirty` omitted
   when the run row holds `null`.
-- `probeChangedFiles(source)` lists the files of the run's recorded
-  checkout (`worktreeDir`) that differ from the run's commit:
+- `probeChangedFiles(source, filePath?)` lists the files of the run's
+  recorded checkout (`worktreeDir`) that differ from the run's commit:
   `@effected/git`'s `Git.nameStatus(worktreeDir, { base: commitSha })`
-  plus `Git.untrackedFiles`, filtered to source-file extensions, capped at
-  500 paths, each `stat`-ed for its modification time with concurrency 16.
-  A missing file probes as `mtimeMs: null`. A run with no `worktreeDir` or
-  `commitSha`, or any git or filesystem failure, answers `Option.none()`.
+  plus `Git.untrackedFiles`, filtered to source-file extensions, narrowed
+  to `filePath` when one is given, then capped at 500 paths, each
+  `stat`-ed for its modification time with concurrency 16. The narrowing
+  comes before the cap, so `file_coverage` never drops the file it was
+  asked about. A missing file probes as `mtimeMs: null` with
+  `removedByMs`: the modification time of its nearest directory that
+  still exists, walking up to the checkout root, since removing a file
+  updates its directory (`null` when even the root cannot be read). A run
+  with no `worktreeDir` or `commitSha`, or any git or filesystem failure,
+  answers `Option.none()`.
 - `judgeCoverageFreshness(source, probes, filePath?)` is pure: `unknown`
-  for `None`; otherwise the probes modified after the run's timestamp, or
-  missing, are the changed files. None is `fresh`; any is `stale`, with
-  the first 20 paths, the full count and a note naming `run_tests` with
-  `coverage: true` and the scope. `filePath` narrows to one file by exact
-  or suffix match.
+  for `None`; otherwise the changed files are the probes modified after
+  the run's timestamp, plus the missing ones that were removed after the
+  run. A missing file counts when the run was clean
+  (`source.dirty === false`: any removal against its commit came later),
+  or when `removedByMs` is after the run's timestamp or unknown. None is
+  `fresh`; any is `stale`, with the first 20 paths, the full count and a
+  note naming `run_tests` with `coverage: true` and the scope. `filePath`
+  narrows to one file by exact or suffix match.
 
 The helper provides its own Node platform (`Git.layer` over
 `NodeChildProcessSpawner`, `NodeFileSystem`, `NodePath`), bound once as a
@@ -821,7 +830,13 @@ so no hook or session value changed and a server that cannot learn its
 caller's directory still answers. Staleness compares modification time
 with the run's timestamp instead of treating every difference from the
 commit as stale, because a run on a dirty checkout measured the edits that
-were already there.
+were already there. The same holds for a removal: a file removed before a
+dirty run was measured without it, and a rerun at the same commit would
+still list it, so counting every missing file made the result `stale`
+forever and sent the agent into a rerun loop. The directory's
+modification time is the bound on when the file went, with one edge
+recorded in [Limitation: coverage check
+gaps](../limitations/coverage-check-gaps.md).
 
 ## Per-invocation coverage directory
 
