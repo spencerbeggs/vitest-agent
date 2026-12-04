@@ -200,6 +200,7 @@ export const reduceRenderState = (state: RenderState, event: RunEvent): RenderSt
 					...(e.globShortfalls !== undefined ? { globShortfalls: e.globShortfalls } : {}),
 					...(e.targets !== undefined ? { targets: e.targets } : {}),
 					...(e.filesBelowTarget !== undefined ? { filesBelowTarget: e.filesBelowTarget } : {}),
+					...(e.gated !== undefined ? { gated: e.gated } : {}),
 				},
 			}),
 			ThresholdViolation: (e) => {

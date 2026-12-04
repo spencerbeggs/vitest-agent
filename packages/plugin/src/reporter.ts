@@ -64,6 +64,7 @@ import {
 	coverageTargetsOf,
 	coverageVerdict,
 	finalAttemptErrors,
+	hasNativeThreshold,
 	isTimeoutError,
 	normalizeTraceSteps,
 	suggestedActionsFromRunDiagnostics,
@@ -2325,6 +2326,7 @@ export class AgentReporter {
 						...(coverageReport.scopedFiles !== undefined ? { scopedFiles: coverageReport.scopedFiles.length } : {}),
 						...(coverageReport.totalFiles !== undefined ? { totalFiles: coverageReport.totalFiles } : {}),
 						...(coverageReport.globShortfalls !== undefined ? { globShortfalls: coverageReport.globShortfalls } : {}),
+						gated: hasNativeThreshold(coverageReport),
 						...(eventTargets !== undefined
 							? { targets: eventTargets, filesBelowTarget: coverageReport.belowTarget?.length ?? 0 }
 							: {}),

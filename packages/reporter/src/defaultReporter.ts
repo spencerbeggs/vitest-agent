@@ -47,6 +47,7 @@ import {
 	formatCoverageVerdict,
 	formatModuleCacheLines,
 	formatStrayOutputNote,
+	hasNativeThreshold,
 } from "@vitest-agent/sdk";
 import type { SynthesizeFromAgentReportOptions } from "@vitest-agent/ui";
 import {
@@ -65,12 +66,9 @@ import { LiveViewEnv, startLiveView } from "./liveView.js";
 import { summarizeProject } from "./projectSummary.js";
 
 const collectBelowTarget = (reports: ReadonlyArray<AgentReport>): ReadonlyArray<FileCoverageReport> => {
-	const out: FileCoverageReport[] = [];
-	for (const r of reports) {
-		const list = r.coverage?.belowTarget;
-		if (list !== undefined) out.push(...list);
-	}
-	return out;
+	// Coverage is run-level: every project report of a run carries the same
+	// one, so the first that has it speaks for the run.
+	return reports.find((r) => r.coverage)?.coverage?.belowTarget ?? [];
 };
 
 const liftTrendSummary = (input: ReporterRenderInput): TrendSummary | null => {
@@ -265,10 +263,15 @@ const formatCoveragePercent = (totals: FileCoverageReport["summary"]): string =>
 	`stmts ${totals.statements}%, branches ${totals.branches}%, funcs ${totals.functions}%, lines ${totals.lines}%`;
 
 const renderCoverageSection = (reports: ReporterRenderInput["reports"]): string | null => {
-	const belowTarget = reports.flatMap((r) => r.coverage?.belowTarget ?? []);
+	// Coverage is run-level: every project report of a run carries the same
+	// one, so the first report that has it speaks for the run. Summing across
+	// reports would list each file once per project.
+	const runCoverage = reports.find((r) => r.coverage)?.coverage;
+	const belowTarget = runCoverage?.belowTarget ?? [];
 	// The verdict against targets, apart from the totals table (#806).
-	// Coverage is run-level: the first report that carries it speaks for the run.
-	const verdictLine = formatCoverageVerdict(coverageVerdict(reports.find((r) => r.coverage)?.coverage));
+	const verdictLine = formatCoverageVerdict(coverageVerdict(runCoverage), {
+		gated: runCoverage !== undefined && hasNativeThreshold(runCoverage),
+	});
 	if (belowTarget.length === 0 && verdictLine === null) return null;
 	// `Doc.file` shows the path through the context's `displayPath`, unlinked.
 	const rows = belowTarget.map((f) => [Doc.file(f.file), formatCoveragePercent(f.summary)]);

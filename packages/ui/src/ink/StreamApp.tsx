@@ -48,6 +48,7 @@ import {
 import { Box, Text } from "ink";
 import type { FC, ReactNode } from "react";
 import { classifyRunShape } from "../dispatcher/classify.js";
+import { hasConfiguredThreshold } from "../dispatcher/helpers.js";
 import { formatDisplayDuration } from "../format-duration.js";
 import { spinnerFrame } from "../spinner.js";
 import type { VitestAgentStatusName } from "../theme.js";
@@ -359,15 +360,9 @@ const TotalsLine: FC<{ totals: RenderState["totals"]; labelWidth?: number | unde
 const CoverageItem: FC<{ state: RenderState }> = ({ state }) => {
 	const glyphs = useGlyphs();
 	if (state.coverage === null) return null;
-	const { thresholds } = state.coverage;
 	const violations = state.coverage.violations.length;
 	// With no threshold configured there is nothing to meet (#806).
-	const hasThreshold =
-		violations > 0 ||
-		thresholds.lines !== undefined ||
-		thresholds.functions !== undefined ||
-		thresholds.branches !== undefined ||
-		thresholds.statements !== undefined;
+	const hasThreshold = violations > 0 || hasConfiguredThreshold(state.coverage);
 	const status: VitestAgentStatusName = violations === 0 ? "success" : "failure";
 	const verdict = coverageVerdictOfState(state.coverage);
 	const targetLine = formatCoverageVerdict(verdict);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CoverageReport } from "../src/index.js";
-import { coverageVerdict, coverageVerdictOfState, formatCoverageVerdict } from "../src/index.js";
+import { coverageVerdict, coverageVerdictOfState, formatCoverageVerdict, hasNativeThreshold } from "../src/index.js";
 
 const report = (over: Partial<CoverageReport> = {}): CoverageReport => ({
 	totals: { lines: 62.5, functions: 80, branches: 70, statements: 75 },
@@ -90,6 +90,22 @@ describe("formatCoverageVerdict", () => {
 		);
 		expect(formatCoverageVerdict(coverageVerdict(report({ scoped: true })))).toBe(
 			"Coverage targets: not evaluated (filtered run).",
+		);
+	});
+});
+
+describe("a native threshold gate beside the targets", () => {
+	it("counts a project-wide number or a glob entry as a gate", () => {
+		expect(hasNativeThreshold(report())).toBe(false);
+		expect(hasNativeThreshold(report({ thresholds: { global: { lines: 50 }, patterns: [] } }))).toBe(true);
+		expect(hasNativeThreshold(report({ thresholds: { global: {}, patterns: [["src/core/**", { lines: 90 }]] } }))).toBe(
+			true,
+		);
+	});
+
+	it("does not promise the run passes when a gate is configured", () => {
+		expect(formatCoverageVerdict(coverageVerdict(report()), { gated: true })).toBe(
+			"Coverage targets: missed (lines 62.5% of 70%).",
 		);
 	});
 });

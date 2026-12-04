@@ -31,7 +31,7 @@ import type {
 	StrayOutput,
 	TestClassification,
 } from "@vitest-agent/sdk";
-import { coverageVerdict, formatCoverageVerdict, formatStrayOutputNote } from "@vitest-agent/sdk";
+import { coverageVerdict, formatCoverageVerdict, formatStrayOutputNote, hasNativeThreshold } from "@vitest-agent/sdk";
 import { summarizeProject } from "./projectSummary.js";
 
 const MAX_NAMED_FILES = 3;
@@ -87,13 +87,18 @@ const projectCounts = (report: AgentReport): Block => {
 };
 
 export function renderGithubLog(input: ReporterRenderInput, kit: ReporterKit): RenderedOutput {
-	const belowTarget = input.reports.flatMap((r) => r.coverage?.belowTarget ?? []);
+	// Coverage is run-level: every project report of a run carries the same
+	// one, so the first report that has it speaks for the run. Summing across
+	// reports would count each file once per project.
+	const runCoverage = input.reports.find((r) => r.coverage)?.coverage;
+	const belowTarget = runCoverage?.belowTarget ?? [];
 	const names = belowTarget.slice(0, MAX_NAMED_FILES).map((f) => toDisplayPath(f.file));
 	const suffix = belowTarget.length > MAX_NAMED_FILES ? `, +${belowTarget.length - MAX_NAMED_FILES} more` : "";
 
-	// Coverage against targets, apart from the test counts (#806). Coverage is
-	// run-level: the first report that carries it speaks for the run.
-	const targetLine = formatCoverageVerdict(coverageVerdict(input.reports.find((r) => r.coverage)?.coverage));
+	// Coverage against targets, apart from the test counts (#806).
+	const targetLine = formatCoverageVerdict(coverageVerdict(runCoverage), {
+		gated: runCoverage !== undefined && hasNativeThreshold(runCoverage),
+	});
 
 	const classificationCounts = new Map<TestClassification, number>();
 	for (const classification of input.classifications.values()) {

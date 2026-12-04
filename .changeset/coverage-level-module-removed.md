@@ -12,8 +12,8 @@
 
 ### `CoverageVerdict` judges coverage against targets
 
-`coverageVerdict(report)` and `coverageVerdictOfState(state.coverage)` return a `CoverageVerdict`: `met`, `missed` with each metric below its target, or `not-evaluated` with the reason (`no-coverage`, `no-targets` or `scoped`). `formatCoverageVerdict` states it in one line. A custom reporter can use them to report coverage apart from the test result.
+`coverageVerdict(report)` and `coverageVerdictOfState(state.coverage)` return a `CoverageVerdict`: `met`, `missed` with each metric below its target, or `not-evaluated` with the reason (`no-coverage`, `no-targets` or `scoped`). `formatCoverageVerdict` states it in one line, and `hasNativeThreshold` says whether the project also set a native gate. A custom reporter can use them to report coverage apart from the test result.
 
 ### The coverage event carries the targets
 
-The `CoverageReady` run event and `RenderState.coverage` have two new optional fields, `targets` and `filesBelowTarget`, so a renderer can judge coverage from the render state alone.
+The `CoverageReady` run event and `RenderState.coverage` have three new optional fields, `targets`, `filesBelowTarget` and `gated`, so a renderer can judge coverage from the render state alone.

@@ -81,7 +81,7 @@ const RunTestsOk = Schema.Struct({
 		coverage: CoverageVerdictSchema,
 	}).annotate({
 		description:
-			"The run's two verdicts (issue #806). `tests` is the test result. `coverage` is coverage against the project's coverageTargets: a signal that never fails the run, and `not-evaluated` unless the call passed `coverage: true` unfiltered and the project sets targets.",
+			"The run's two verdicts (issue #806). `tests` is the test result. `coverage` is coverage against the project's coverageTargets: a signal that never fails the run and says nothing about a native `coverage.thresholds` gate the project may also set, and `not-evaluated` unless the call passed `coverage: true` unfiltered and the project sets targets.",
 	}),
 	scopedNote: Schema.optional(Schema.NullOr(Schema.String)).annotate({
 		description:

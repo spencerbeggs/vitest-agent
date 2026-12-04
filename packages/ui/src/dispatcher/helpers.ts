@@ -183,7 +183,7 @@ export const formatCoverageJudgmentLine = (state: RenderState): string | null =>
 		}
 		// No threshold is configured, so there is nothing to meet: the
 		// recommended setup holds coverage to `coverageTargets` alone (#806).
-		if (!hasConfiguredThreshold(cov.thresholds)) return null;
+		if (!hasConfiguredThreshold(cov)) return null;
 		return `Coverage: ${statusGlyph("success")} all metrics meet thresholds`;
 	}
 	// A threshold violation is a `failure` (✗); only a target shortfall is a warning.
@@ -192,11 +192,17 @@ export const formatCoverageJudgmentLine = (state: RenderState): string | null =>
 	return `Coverage: ${statusGlyph("failure")} ${Fmt.plural(fileCount, "file")} below minimum thresholds (${metrics})`;
 };
 
-const hasConfiguredThreshold = (thresholds: NonNullable<RenderState["coverage"]>["thresholds"]): boolean =>
-	thresholds.lines !== undefined ||
-	thresholds.functions !== undefined ||
-	thresholds.branches !== undefined ||
-	thresholds.statements !== undefined;
+/**
+ * Whether the project configures a native `coverage.thresholds` gate. A
+ * producer that knows sets `gated`, which counts glob entries too; an older
+ * one leaves it unset, and the project-wide numbers decide.
+ */
+export const hasConfiguredThreshold = (cov: NonNullable<RenderState["coverage"]>): boolean =>
+	cov.gated ??
+	(cov.thresholds.lines !== undefined ||
+		cov.thresholds.functions !== undefined ||
+		cov.thresholds.branches !== undefined ||
+		cov.thresholds.statements !== undefined);
 
 /**
  * The coverage verdict against `coverageTargets`, as one line. `null` when
@@ -205,7 +211,12 @@ const hasConfiguredThreshold = (thresholds: NonNullable<RenderState["coverage"]>
  */
 export const formatCoverageTargetLine = (state: RenderState): string | null => {
 	const verdict = coverageVerdictOfState(state.coverage);
-	const line = formatCoverageVerdict(verdict);
+	const gated =
+		state.coverage !== null &&
+		(hasConfiguredThreshold(state.coverage) ||
+			state.coverage.violations.length > 0 ||
+			(state.coverage.globShortfalls?.length ?? 0) > 0);
+	const line = formatCoverageVerdict(verdict, { gated });
 	if (line === null) return null;
 	if (verdict.status === "not-evaluated") return line;
 	const glyph = statusGlyph(verdict.status === "missed" ? "warning" : "success");

@@ -205,6 +205,9 @@ export const RunEvent = Schema.Union([
 		// none. A missed target is a signal and never a violation.
 		targets: Schema.optional(MetricThresholds),
 		filesBelowTarget: Schema.optional(Schema.Number),
+		// Whether the project configures any native `coverage.thresholds`, a
+		// glob entry included: `thresholds` above holds the project-wide numbers alone.
+		gated: Schema.optional(Schema.Boolean),
 	}),
 	Schema.TaggedStruct("ThresholdViolation", {
 		metric: CoverageMetric,

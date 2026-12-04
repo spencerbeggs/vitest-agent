@@ -27,7 +27,7 @@ import type {
 	VitestTestModule,
 	VitestTestSuite,
 } from "@vitest-agent/sdk";
-import { coverageTargetsOf, finalAttemptErrors, isTimeoutError } from "@vitest-agent/sdk";
+import { coverageTargetsOf, finalAttemptErrors, hasNativeThreshold, isTimeoutError } from "@vitest-agent/sdk";
 
 /**
  * Synthetic test name used to surface a suite-level (collection/load)
@@ -94,6 +94,8 @@ export interface SynthesizedCoverage {
 	readonly targets?: MetricThresholds;
 	/** How many files are below their target. */
 	readonly filesBelowTarget?: number;
+	/** Whether the project configures any native `coverage.thresholds`, a glob entry included. */
+	readonly gated?: boolean;
 	/** Threshold globs whose aggregate coverage is below their numbers (issue #391). */
 	readonly globShortfalls?: ReadonlyArray<GlobShortfall>;
 }
@@ -282,6 +284,7 @@ export const synthesizeRunEvents = (
 			...(cov.globShortfalls !== undefined ? { globShortfalls: cov.globShortfalls } : {}),
 			...(cov.targets !== undefined ? { targets: cov.targets } : {}),
 			...(cov.filesBelowTarget !== undefined ? { filesBelowTarget: cov.filesBelowTarget } : {}),
+			...(cov.gated !== undefined ? { gated: cov.gated } : {}),
 		});
 		if (cov.violations !== undefined) {
 			for (const v of cov.violations) {
@@ -386,6 +389,7 @@ const coverageReportToBlock = (report: AgentReport): SynthesizedCoverage | undef
 		...(targets !== undefined
 			? { targets, filesBelowTarget: cov.belowTarget?.length ?? cov.belowTargetFiles?.length ?? 0 }
 			: {}),
+		gated: hasNativeThreshold(cov),
 	};
 };
 
@@ -567,6 +571,7 @@ export const synthesizeFromAgentReport = (
 			...(coverage.globShortfalls !== undefined ? { globShortfalls: coverage.globShortfalls } : {}),
 			...(coverage.targets !== undefined ? { targets: coverage.targets } : {}),
 			...(coverage.filesBelowTarget !== undefined ? { filesBelowTarget: coverage.filesBelowTarget } : {}),
+			...(coverage.gated !== undefined ? { gated: coverage.gated } : {}),
 		});
 		if (coverage.violations !== undefined) {
 			for (const v of coverage.violations) {

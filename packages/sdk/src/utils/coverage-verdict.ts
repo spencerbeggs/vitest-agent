@@ -142,14 +142,45 @@ export function coverageVerdictOfState(coverage: CoverageRenderState | null): Co
 const pct = (n: number): string => `${Math.round(n * 100) / 100}%`;
 
 /**
+ * Whether a coverage report carries a native `coverage.thresholds` gate: a
+ * project-wide metric number or a glob entry. Vitest fails a run that misses
+ * one, whatever the verdict against targets says.
+ *
+ * @param coverage - the coverage report
+ * @returns `true` when the project configured any native threshold
+ * @public
+ */
+export function hasNativeThreshold(coverage: Pick<CoverageReport, "thresholds">): boolean {
+	const { global, patterns } = coverage.thresholds;
+	return METRICS.some((metric) => typeof global[metric] === "number") || patterns.length > 0;
+}
+
+/**
+ * Options for {@link formatCoverageVerdict}.
+ * @public
+ */
+export interface FormatCoverageVerdictOptions {
+	/**
+	 * Set when the project also configures a native `coverage.thresholds`
+	 * gate. A missed target then drops the "This does not fail the run."
+	 * sentence, because a missed threshold does fail it.
+	 */
+	readonly gated?: boolean | undefined;
+}
+
+/**
  * One line that states a coverage verdict, or `null` when there is nothing
  * to say: the run collected no coverage, or the project sets no targets.
  *
  * @param verdict - the verdict to state
+ * @param options - whether a native threshold gate is also configured
  * @returns the line, e.g. `"Coverage targets: missed (lines 62.5% of 70%). This does not fail the run."`
  * @public
  */
-export function formatCoverageVerdict(verdict: CoverageVerdict): string | null {
+export function formatCoverageVerdict(
+	verdict: CoverageVerdict,
+	options: FormatCoverageVerdictOptions = {},
+): string | null {
 	const files =
 		verdict.filesBelowTarget > 0
 			? `${verdict.filesBelowTarget} ${verdict.filesBelowTarget === 1 ? "file is" : "files are"} below target`
@@ -162,5 +193,8 @@ export function formatCoverageVerdict(verdict: CoverageVerdict): string | null {
 	}
 	const metrics = verdict.missed.map((m) => `${m.metric} ${pct(m.actual)} of ${pct(m.target)}`).join(", ");
 	const tail = files === null ? "" : ` ${files}.`;
-	return `Coverage targets: missed (${metrics}).${tail} This does not fail the run.`;
+	// A missed target never fails a run, but with a native threshold also
+	// configured the run may still fail on that, so the line stays silent.
+	const harmless = options.gated === true ? "" : " This does not fail the run.";
+	return `Coverage targets: missed (${metrics}).${tail}${harmless}`;
 }
