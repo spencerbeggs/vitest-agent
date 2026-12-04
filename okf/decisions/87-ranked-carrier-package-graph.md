@@ -42,8 +42,8 @@ x-okfit-integrity:
     body: 8cb055a45ecbfbdc
   verified:
     by: human:spencer
-    at: 2026-11-25T18:58:41Z
-    content: 746346b767a39860
+    at: 2026-12-04T21:04:19Z
+    content: 739d2997b65ffd2e
 verified:
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -53,6 +53,8 @@ verified:
     at: 2026-11-02T19:17:52Z
   - by: human:spencer
     at: 2026-11-25T18:58:41Z
+  - by: human:spencer
+    at: 2026-12-04T21:04:19Z
 ---
 
 # Ranked Carrier Package Graph with Kit-Owned Environment Detection

@@ -59,6 +59,9 @@
 * Updated Vitest-Native Tag Classification
 * Updated XDG data-root fallback splits between the reporter and the hook routes
 * Updated playground
+* Updated Deterministic XDG Path Resolution
+* Updated Ranked Carrier Package Graph with Kit-Owned Environment Detection
+* Updated run_tests Timeout as a Typed Effect Error
 
 ## 2026-12-03
 
