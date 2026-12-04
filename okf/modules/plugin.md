@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T01:07:48Z
 x-okfit-integrity:
   generated:
-    body: 3e781bcfe9a0b5eb
+    body: e6afdebc388a915f
 ---
 
 # @vitest-agent/plugin
@@ -796,10 +796,18 @@ Vitest narrows only a session's initial run by `--last-failed` and
 counts `onTestRunStart` calls and passes `isFirstRun`. `--since-last-run`
 needs its own key because Vitest sets the resolved `changed` option for it
 but never `cliOptions.changed`. For watch mode, `onWatcherRerun` stores its
-trigger as a pending rerun and `onTestRunStart` moves it onto the run it
-started. A trigger other than `rerun all tests`, `change pattern`,
-`change filename pattern` or `reset filename pattern` adds the `watch`
-filter; a rerun with no trigger adds none.
+trigger and `rerunsEveryFile` as a pending rerun, and `onTestRunStart`
+moves them onto the run it started. `rerunsEveryFile` says whether the
+rerun's file list holds every file in `vitest.state.getFilepaths()`; it is
+`undefined` when the known files cannot be read. The `watch` filter is
+added when the rerun leaves out a known file (`rerunsEveryFile === false`),
+whatever the trigger, or when the trigger is defined and is not `rerun all
+tests`, `change pattern`, `change filename pattern` or `reset filename
+pattern`. A rerun with no trigger is not always the `r` key: Vitest's UI
+and API (`rpc.rerun(files)`) rerun a hand-picked file list with no
+trigger, which the file-list comparison catches. When the known files are
+`undefined`, the trigger alone decides. This compares two stated file
+lists; it still counts no specifications against a glob.
 
 `config.cliOptions` is the raw options object
 `startVitest(mode, filters, options)` captures, so it carries real CLI

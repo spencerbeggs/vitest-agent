@@ -1444,6 +1444,32 @@ describe("AgentReporter", () => {
 			]);
 		});
 
+		it("records a no-trigger rerun of some files as not repeatable: Vitest's UI and API rerun (issue #802)", async () => {
+			const reporter = new AgentReporter({ cacheDir: tmpDir, consoleMode: "silent" });
+			reporter._vitest = {
+				config: {},
+				version: "test",
+				state: { getFilepaths: () => ["/repo/a.test.ts", "/repo/b.test.ts"] },
+			};
+			// The `r` key: every known file, no trigger.
+			reporter.onWatcherRerun(["/repo/a.test.ts", "/repo/b.test.ts"]);
+			reporter.onTestRunStart([{}, {}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+			// The UI's rerun of one file: also no trigger.
+			reporter.onWatcherRerun(["/repo/a.test.ts"]);
+			reporter.onTestRunStart([{}]);
+			await reporter.onTestRunEnd([makeTestModule({ tests: [makeTestCase()] })], [], "passed");
+
+			const db = new DatabaseSync(path.join(tmpDir, "data.db"), { readOnly: true });
+			const rows = db.prepare("SELECT scoped, scope_repeatable, scope_filters FROM test_runs ORDER BY id").all();
+			db.close();
+
+			expect(rows).toEqual([
+				{ scoped: 0, scope_repeatable: 1, scope_filters: "[]" },
+				{ scoped: 1, scope_repeatable: 0, scope_filters: '["watch"]' },
+			]);
+		});
+
 		it("persists scoped=true when vitest.config.cliOptions.project is set (CLI --project, issue #401)", async () => {
 			const reporter = new AgentReporter({
 				cacheDir: tmpDir,

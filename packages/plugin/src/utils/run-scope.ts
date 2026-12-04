@@ -91,6 +91,17 @@ export interface RunScopeSignals {
 	readonly watchTrigger?: string | undefined;
 	/** Did `onWatcherRerun` fire for this run? */
 	readonly isWatchRerun?: boolean | undefined;
+	/**
+	 * Did the rerun name every test file Vitest knows? `false` when the list
+	 * `onWatcherRerun` reported leaves one out; `undefined` when the reporter
+	 * could not read the known files.
+	 *
+	 * @remarks
+	 * A trigger alone does not settle it. Vitest's UI and API rerun a
+	 * hand-picked list of files with no trigger, the same shape as the `r`
+	 * key, which reruns every file.
+	 */
+	readonly rerunsEveryFile?: boolean | undefined;
 }
 
 /**
@@ -149,11 +160,12 @@ const nonEmpty = (value: ReadonlyArray<string> | string | undefined): boolean =>
  * - `testName`: a per-run test-name filter ({@link hasTestNameFilter}).
  * - `changed`, `related`, `shard`: the CLI option of that name.
  * - `lastFailed`, `sinceLastRun`: the CLI flag, on the first run only.
- * - `watch`: a watch rerun of some files (see {@link RunScopeSignals.watchTrigger}).
- *   A rerun with no trigger is Vitest's `r` key, which reruns every file.
+ * - `watch`: a watch rerun of some files. Either its trigger says so (see
+ *   {@link RunScopeSignals.watchTrigger}), or the list of files it named
+ *   leaves out a file Vitest knows ({@link RunScopeSignals.rerunsEveryFile}).
  *
- * Nothing here counts specifications: a run is narrowed only when something
- * said so.
+ * Nothing here counts specifications: a run is narrowed only when a filter,
+ * a trigger or the rerun's own file list said so.
  *
  * @public
  */
@@ -171,8 +183,8 @@ export function resolveRunScope(signals: RunScopeSignals): RunScope {
 	if (isFirstRun && cli?.sinceLastRun === true) filters.push("sinceLastRun");
 	if (
 		signals.isWatchRerun === true &&
-		signals.watchTrigger !== undefined &&
-		!WHOLE_RERUN_TRIGGERS.has(signals.watchTrigger)
+		(signals.rerunsEveryFile === false ||
+			(signals.watchTrigger !== undefined && !WHOLE_RERUN_TRIGGERS.has(signals.watchTrigger)))
 	) {
 		filters.push("watch");
 	}

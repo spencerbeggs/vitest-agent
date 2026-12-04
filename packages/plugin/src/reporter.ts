@@ -907,7 +907,9 @@ export class AgentReporter {
 	 *
 	 * @internal
 	 */
-	private pendingWatchRerun: { readonly trigger: string | undefined } | undefined;
+	private pendingWatchRerun:
+		| { readonly trigger: string | undefined; readonly rerunsEveryFile: boolean | undefined }
+		| undefined;
 	/**
 	 * The watch rerun the current run is, or `undefined` when the run is not
 	 * one. Its trigger is one of `resolveRunScope`'s signals: Vitest reports a
@@ -916,7 +918,9 @@ export class AgentReporter {
 	 *
 	 * @internal
 	 */
-	private watchRerun: { readonly trigger: string | undefined } | undefined;
+	private watchRerun:
+		| { readonly trigger: string | undefined; readonly rerunsEveryFile: boolean | undefined }
+		| undefined;
 	/**
 	 * Original values of coverage-threshold keys deleted from
 	 * `vitest.coverageProvider.options.thresholds` while neutralizing a
@@ -1793,7 +1797,24 @@ export class AgentReporter {
 	 * files changed.
 	 */
 	onWatcherRerun(files: ReadonlyArray<string>, trigger?: string): void {
-		this.pendingWatchRerun = { trigger };
+		// Whether the rerun names every file Vitest knows. Vitest's UI and API
+		// rerun a hand-picked list with no trigger, the same shape as the `r`
+		// key's rerun of everything, so the trigger alone cannot tell them
+		// apart. This compares the two stated file lists, read before the run
+		// starts; an unreadable state leaves the answer unknown.
+		let rerunsEveryFile: boolean | undefined;
+		try {
+			const known = (
+				this._vitest as { state?: { getFilepaths?: () => ReadonlyArray<string> } } | null
+			)?.state?.getFilepaths?.();
+			if (known !== undefined) {
+				const rerun = new Set(files);
+				rerunsEveryFile = known.every((file) => rerun.has(file));
+			}
+		} catch {
+			// Best-effort: the trigger still decides.
+		}
+		this.pendingWatchRerun = { trigger, rerunsEveryFile };
 		if (!this.wantsRunEvents()) return;
 		this.emit({
 			_tag: "WatcherRerun",
@@ -2060,6 +2081,7 @@ export class AgentReporter {
 			},
 			isWatchRerun: this.watchRerun !== undefined,
 			watchTrigger: this.watchRerun?.trigger,
+			rerunsEveryFile: this.watchRerun?.rerunsEveryFile,
 		});
 		publishRunScope(stashedVitest, runScope);
 		const isPartial = !isWholeRun(runScope);

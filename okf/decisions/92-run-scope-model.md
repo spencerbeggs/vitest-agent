@@ -32,10 +32,10 @@ sources:
     title: Model a run's scope explicitly instead of inferring partial runs
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:48:55Z
+  at: 2026-12-04T01:07:48Z
 x-okfit-integrity:
   generated:
-    body: d6701733159a53ab
+    body: 166b0ee5ae9667c2
   verified:
     by: human:spencer
     at: 2026-12-04T00:49:57Z
@@ -90,12 +90,19 @@ Every signal is something Vitest or the caller stated:
 - `changed`, `related`, `shard`: the `cliOptions` field of that name.
 - `lastFailed`, `sinceLastRun`: the flag, on the first run of the Vitest
   instance only.
-- `watch`: a watch rerun whose `onWatcherRerun` trigger is not one of
-  `rerun all tests`, `change pattern`, `change filename pattern` or
+- `watch`: a watch rerun that leaves out a file Vitest knows, whatever
+  its trigger, or whose `onWatcherRerun` trigger is defined and is not one
+  of `rerun all tests`, `change pattern`, `change filename pattern` or
   `reset filename pattern`. A rerun of a few files reports the changed
-  path or a label such as `rerun failed`.
+  path or a label such as `rerun failed`. A rerun with no trigger is not
+  always the `r` key: Vitest's UI and API (`rpc.rerun(files)`) rerun a
+  hand-picked file list with no trigger. So `onWatcherRerun` compares the
+  rerun's file list with `vitest.state.getFilepaths()` and records
+  `rerunsEveryFile`; when the known files cannot be read, the trigger
+  alone decides.
 
-Nothing counts specifications. `globTestSpecifications()` is still called
+Nothing counts specifications: the watch check compares two stated file
+lists, not a spec count against a glob. `globTestSpecifications()` is still called
 on a run that is not whole, but only for the "N of M" total in the
 scoped-coverage note.
 

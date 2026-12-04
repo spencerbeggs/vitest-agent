@@ -131,7 +131,26 @@ describe("resolveRunScope", () => {
 			},
 		);
 
-		it("does not mark a rerun with no trigger: the r key reruns every file", () => {
+		it("does not mark a rerun with no trigger that names every known file: the r key", () => {
+			expect(resolveRunScope({ isWatchRerun: true, rerunsEveryFile: true, isFirstRun: false }).repeatable).toBe(true);
+		});
+
+		it("marks a rerun with no trigger that leaves a known file out: a UI or API rerun of a few files", () => {
+			const scope = resolveRunScope({ isWatchRerun: true, rerunsEveryFile: false, isFirstRun: false });
+			expect(scope.filters).toEqual(["watch"]);
+		});
+
+		it("marks a whole-rerun trigger whose file list leaves a known file out", () => {
+			const scope = resolveRunScope({
+				isWatchRerun: true,
+				watchTrigger: "rerun all tests",
+				rerunsEveryFile: false,
+				isFirstRun: false,
+			});
+			expect(scope.repeatable).toBe(false);
+		});
+
+		it("lets the trigger decide when the known files could not be read", () => {
 			expect(resolveRunScope({ isWatchRerun: true, isFirstRun: false }).repeatable).toBe(true);
 		});
 
