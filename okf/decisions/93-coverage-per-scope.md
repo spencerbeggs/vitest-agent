@@ -26,17 +26,19 @@ sources:
     title: Record coverage per scope and remove partial-run threshold handling
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 915f724e5503a972
+    body: 63cd19e4bf99885a
   verified:
     by: human:spencer
-    at: 2026-12-04T03:04:31Z
-    content: 9765f0736ec5fac2
+    at: 2026-12-04T16:25:14Z
+    content: cd056eda610de568
 verified:
   - by: human:spencer
     at: 2026-12-04T03:04:31Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:14Z
 ---
 
 # Coverage is recorded per run scope, and the native threshold check is left alone
@@ -83,7 +85,9 @@ run cannot ask for by name, so they would not compare with anything.
 Only `kind = 'baseline'` rows in `coverage_baselines` vary by scope. The
 `threshold` and `target` rows restate the project's config, which is the
 same in every scope, and stay under `all`. A baseline ratchets against
-its own scope's earlier runs, never against the whole workspace's.
+its own scope's earlier runs, never against the whole workspace's. It is
+the scope's highest recorded totals, with no cap at the targets
+([Decision 94](./94-coverage-ratchet-and-check.md)).
 
 The engine reads one scope at a time, defaulting to `all`:
 `getCoverage(project, scopeKey?)`, `getTrends(project, limit?,
@@ -141,6 +145,8 @@ the whole workspace.
   Check](./59-detect-partial-runs-and-neutralise-the-native-threshold-check.md),
   whose neutralisation half this Decision removes.
 - [Decision 91 — Coverage targets are a signal](./91-coverage-target-verdict.md)
+- [Decision 94 — The coverage ratchet lives in the database](./94-coverage-ratchet-and-check.md),
+  which judges a run against the per-scope baseline.
 - [Model: SQLite schema](../models/sqlite-schema.md)
 - [Interface: MCP tools](../interfaces/mcp-tools.md)
 

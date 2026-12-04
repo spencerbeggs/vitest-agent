@@ -5,6 +5,7 @@ import { DataReader } from "@vitest-agent/engine";
 import { CoverageTotals, FileCoverageReport } from "@vitest-agent/sdk";
 import { Effect, Option, Schema } from "effect";
 import { Tool } from "effect/ai";
+import { CoverageFreshness, CoverageSource, coverageProvenance } from "./_coverage-freshness.js";
 
 const CoverageGlobalThresholds = Schema.Struct({
 	statements: Schema.optional(Schema.Number),
@@ -20,6 +21,8 @@ const FileCoverageMatched = Schema.Struct({
 	report: FileCoverageReport,
 	globalThresholds: CoverageGlobalThresholds,
 	relatedTestFiles: Schema.Array(Schema.String),
+	source: Schema.optional(CoverageSource),
+	freshness: Schema.optional(CoverageFreshness),
 }).annotate({ identifier: "FileCoverageMatched" });
 
 const FileCoverageNoMatch = Schema.Struct({
@@ -28,6 +31,8 @@ const FileCoverageNoMatch = Schema.Struct({
 	filePath: Schema.String,
 	totals: CoverageTotals,
 	relatedTestFiles: Schema.Array(Schema.String),
+	source: Schema.optional(CoverageSource),
+	freshness: Schema.optional(CoverageFreshness),
 }).annotate({ identifier: "FileCoverageNoMatch" });
 
 const FileCoverageAbsent = Schema.Struct({
@@ -95,6 +100,10 @@ export const handleFileCoverage = (
 			coverage.lowCoverage.find((f) => f.file === normalizedPath) ??
 			coverage.lowCoverage.find((f) => f.file.endsWith(normalizedPath) || normalizedPath.endsWith(f.file));
 		const relatedTestFiles = yield* reader.getTestsForFile(normalizedPath);
+		const sourceOpt = yield* reader.getCoverageSource(project, input.scope);
+		const provenance = Option.isSome(sourceOpt)
+			? yield* coverageProvenance(sourceOpt.value, match?.file ?? normalizedPath)
+			: {};
 		if (match) {
 			return {
 				dataAvailable: true as const,
@@ -103,6 +112,7 @@ export const handleFileCoverage = (
 				report: match,
 				globalThresholds: coverage.thresholds.global,
 				relatedTestFiles,
+				...provenance,
 			};
 		}
 		return {
@@ -111,6 +121,7 @@ export const handleFileCoverage = (
 			filePath: normalizedPath,
 			totals: coverage.totals,
 			relatedTestFiles,
+			...provenance,
 		};
 	}).pipe(Effect.orDie);
 
@@ -121,7 +132,7 @@ export const handleFileCoverage = (
  */
 export const fileCoverageTool = Tool.make("file_coverage", {
 	description:
-		"Use when you need coverage for one source file: per-metric values, uncovered lines, and related tests. Returns a typed JSON object in structuredContent ({ dataAvailable, matched?, filePath, report?, totals?, relatedTestFiles[] }).",
+		"Use when you need coverage for one source file: per-metric values, uncovered lines, and related tests. Returns a typed JSON object in structuredContent ({ dataAvailable, matched?, filePath, report?, totals?, relatedTestFiles[], source, freshness }). Coverage is an opt-in run, so the numbers can be old: `source` names the run they came from (time, age, commit, scope), and `freshness.status` is `stale` when this file changed after it. Refresh a stale result with `run_tests` and `coverage: true` before acting on the uncovered lines.",
 	parameters: FileCoverageInput,
 	success: FileCoverageResult,
 	dependencies: [DataReader],

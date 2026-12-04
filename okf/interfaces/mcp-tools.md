@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:35:45Z
 x-okfit-integrity:
   generated:
-    body: 15b24714ee22758e
+    body: 87c0e559bfb72700
 ---
 
 # MCP tool and prompt surface
@@ -88,9 +88,11 @@ The 30 tools group by shape, not by table:
   `test_trends`, `test_errors`, `cache_health`, `settings_list`,
   `turn_search`, `failure_signature_get`, `acceptance_metrics`,
   `commit_changes`, `configure`. `test_coverage` returns
-  `{ dataAvailable, project, coverage, verdict }`, where `verdict` is the
-  same `CoverageVerdict` `run_tests` returns: coverage judged against
-  `coverageTargets`, apart from the test result.
+  `{ dataAvailable, project, coverage, verdict, baseline, source?,
+  freshness? }`, where `verdict` is the same `CoverageVerdict` `run_tests`
+  returns: coverage judged against `coverageTargets`, apart from the test
+  result. `baseline`, `source` and `freshness` are described under
+  *Coverage reads name their run* below.
 - **Action-keyed consolidated tools.** Each per-CRUD family collapses to
   one tool discriminated on an `action` (or `kind`) literal:
   - `inventory` — `kind: project | module | suite | session | tag`.
@@ -441,8 +443,65 @@ scope. Three coverage tools take an optional `scope` key, default `all`
   newest first, each with `key`, `entries` and `lastRun`. Pass a `key`
   back as `scope` to read that series.
 
+## Coverage reads name their run
+
+Coverage is an opt-in run, so a coverage read usually answers from a run
+older than the project's newest one. `test_coverage` and `file_coverage`
+say which run, and whether the files changed after it (issue 809). Both
+fields are on every `dataAvailable: true` shape, `file_coverage`'s
+no-match shape included, and are omitted only when the run row cannot be
+found.
+
+`source` is the run the numbers came from:
+
+| Field | Meaning |
+| :-- | :-- |
+| `runId` | Id of the coverage run |
+| `timestamp` | ISO-8601 time it was recorded |
+| `ageSeconds` | Seconds between that run and this call |
+| `scope` | Scope key the coverage was recorded under |
+| `commit`, `branch`, `dirty` | The run's checkout; each is omitted when the run recorded none |
+
+`freshness` says whether to trust the numbers:
+
+| Field | Meaning |
+| :-- | :-- |
+| `status` | `fresh`, `stale` or `unknown` |
+| `changedFiles` | Source files changed after the run, relative to the repository root, at most 20 |
+| `changedCount` | How many changed, before the cap |
+| `note` | What to do when `stale`, or why the status is `unknown` |
+
+A file counts as changed when it differs from the run's commit in the
+checkout the run was recorded in (a tracked change or an untracked file),
+has a source-file extension (`js`, `ts`, `jsx`, `tsx` and their `c` / `m`
+forms, `vue`, `svelte`, `astro`), and was modified or removed after the
+run's timestamp. A file edited before a run on a dirty checkout was
+measured by that run and is not stale. A file that no longer exists
+counts when the run's checkout was clean (`source.dirty` is `false`), or
+when its nearest remaining directory changed after the run; a file
+removed before a dirty run was measured without it and is not stale.
+`file_coverage` narrows the judgement to the one file asked about, and
+always judges that file. `unknown` means the run
+recorded no git checkout, or git could not read it; compare
+`source.timestamp` with your own edits. On `stale`, run coverage again
+(`run_tests` with `coverage: true`, in the same scope) before acting on
+the numbers. See [Limitation: coverage check
+gaps](../limitations/coverage-check-gaps.md) for the worktree, 500-file
+and removed-file edges.
+
+`test_coverage` also returns `baseline`, a `CoverageRegression`: the
+totals judged against the highest totals this scope has recorded, at
+`standard` tolerance (issue 808, [Decision
+94](../decisions/94-coverage-ratchet-and-check.md)). `status` is `held`,
+`regressed` or `no-baseline`, and `regressed[]` lists each metric below
+its floor with `metric`, `baseline`, `floor` and `actual`. It is always
+present on the available shape. `vitest-agent coverage check` gates on the
+same judgement ([the CLI interface](cli.md)). No MCP tool changes the
+baseline.
+
 ## Related
 
+- [Decision 94: The coverage ratchet lives in the database](../decisions/94-coverage-ratchet-and-check.md)
 - [Decision 72: Adopt the Effected Front-End Kit](../decisions/72-adopt-the-effected-front-end-kit.md) — why the union tools are `Tool.dynamic`, and why failures are shaped this way
 - [Invariant: Strict Tool Inputs](../invariants/strict-tool-inputs.md)
 - [Module: @vitest-agent/mcp](../modules/mcp.md)

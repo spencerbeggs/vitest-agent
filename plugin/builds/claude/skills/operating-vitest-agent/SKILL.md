@@ -76,6 +76,15 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
      `scope` to `test_trends`, `test_coverage` or `file_coverage`. A run
      narrowed by `files` or `lastFailed` returns its coverage and saves none
      of it.
+   - Coverage read back can be old, because only a coverage run refreshes
+     it. `test_coverage` and `file_coverage` return `source` (the run the
+     numbers came from: its time, age, commit and scope) and `freshness`.
+     When `freshness.status` is `stale`, files changed after that run: run
+     `run_tests` with `coverage: true` in the same scope before you act on
+     the numbers or the uncovered lines.
+   - `test_coverage` also returns `baseline`: the totals judged against the
+     highest totals the scope has recorded. `regressed` means coverage
+     dropped. It is a signal, like the targets verdict.
 7. **Concurrent runs each get their own coverage directory.** Every
    `run_tests` call writes coverage to its own temporary directory. A plain
    `vitest run` does the same for the `agent` executor only: a human's

@@ -65,6 +65,25 @@ export interface CoverageScopeSummary {
 	readonly lastRun: string;
 }
 /**
+ * The run a coverage read answers from, as
+ * `DataReader.getCoverageSource` names it (issue 809). Coverage is an
+ * opt-in run, so this is often not the project's newest run.
+ * @public
+ */
+export interface CoverageRunSource {
+	readonly runId: number;
+	/** ISO-8601 time the run was recorded. */
+	readonly timestamp: string;
+	readonly scopeKey: string;
+	/** `null` when the run was recorded outside a git checkout. */
+	readonly commitSha: string | null;
+	readonly branch: string | null;
+	/** Whether the checkout had uncommitted changes; `null` when unknown. */
+	readonly dirty: boolean | null;
+	/** The physical root of the checkout the run was recorded in. */
+	readonly worktreeDir: string | null;
+}
+/**
  * Options for `DataReader.getModuleCacheHistory`.
  * @public
  */
@@ -550,6 +569,15 @@ export class DataReader extends Context.Service<
 		) => Effect.Effect<Option.Option<TrendRecord>, DataStoreError>;
 		/** The scopes a project has a coverage trend in, newest first. */
 		readonly getCoverageScopes: (project: string) => Effect.Effect<ReadonlyArray<CoverageScopeSummary>, DataStoreError>;
+		/**
+		 * The run `getCoverage` answers from for the same arguments (issue
+		 * 809): its time, commit and scope. `None` when `getCoverage` has no
+		 * run to read.
+		 */
+		readonly getCoverageSource: (
+			project: string,
+			scopeKey?: string,
+		) => Effect.Effect<Option.Option<CoverageRunSource>, DataStoreError>;
 		readonly getFlaky: (
 			project: string,
 			options?: ClassificationQueryOptions,

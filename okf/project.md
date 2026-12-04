@@ -5,10 +5,10 @@ description: What this project is, its boundaries, and its non-goals.
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 73cf2744a3bf4862
+    body: 82de143494c7010f
 ---
 
 # vitest-agent
@@ -53,8 +53,11 @@ now guards the runtime imports a consumer's install depends on (see
    is pluggable via the `VitestAgentReporterFactory` contract ([Interface
    reporter-contract](interfaces/reporter-contract.md)).
 2. **`vitest-agent` CLI.** An `effect/cli`-based utility bin
-   (`packages/cli/src/commands/`) with a three-command tree: `doctor`, `db`
-   (`path` / `prune` / `reset` / `query`), and `agent` — hook-driven plumbing
+   (`packages/cli/src/commands/`) with a four-command tree: `doctor`, `db`
+   (`path` / `prune` / `reset` / `query`), `coverage` (`check` /
+   `rebaseline`: recorded coverage judged against its baseline and the
+   targets, exit 1 on a regression or a missed target, so CI reports
+   coverage as its own status), and `agent` — hook-driven plumbing
    (`triage`, `wrapup`, `record`, `register-agent`, `end-agent`,
    `check-test-path`). See [Interface cli](interfaces/cli.md).
 3. **Suggested actions and failure history.** Per-test failure persistence and
@@ -68,9 +71,14 @@ now guards the runtime imports a consumer's install depends on (see
    from the sdk's `coverageVerdict`). A missed target never fails the run.
    Vitest's native `coverage.thresholds` is an opt-in hard gate, written as
    literal numbers; three `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance
-   functions pass straight into its `autoUpdate`. Per-project trend
-   tracking. `ConfigValidation` errors when a target sits below its native
-   threshold. See [Decision 91](decisions/91-coverage-target-verdict.md).
+   functions pass straight into its `autoUpdate`. Trends and the baseline
+   are tracked per project and scope. The baseline is the ratchet: a
+   scope's highest recorded totals, kept in the database and never written
+   to a config file, judged by the sdk's `coverageRegression`. A coverage
+   read names the run it came from and whether files changed after it.
+   `ConfigValidation` errors when a target sits below its native
+   threshold. See [Decision 91](decisions/91-coverage-target-verdict.md)
+   and [Decision 94](decisions/94-coverage-ratchet-and-check.md).
 5. **MCP server.** An Effect-native server (`packages/mcp/src/toolkit.ts`)
    built on `effect/ai`'s `McpServer` over stdio — no MCP SDK, no
    tRPC, no zod (`packages/mcp/package.json` declares neither dependency). One

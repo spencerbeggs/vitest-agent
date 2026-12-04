@@ -59,6 +59,7 @@ export * from "./utils/classify-test.js";
 export * from "./utils/coerce-error-text.js";
 export * from "./utils/compute-trend.js";
 export * from "./utils/console-leaks.js";
+export * from "./utils/coverage-regression.js";
 export * from "./utils/coverage-verdict.js";
 export * from "./utils/detect-non-default-discover-strategy.js";
 export { isTimeoutError } from "./utils/detect-timeout.js";

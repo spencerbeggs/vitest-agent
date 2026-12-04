@@ -17,17 +17,19 @@ sources:
     title: ci:test script
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: ca16787338f1d261
+    body: f6b0767f132c5b3b
   verified:
     by: human:spencer
-    at: 2026-12-04T00:16:51Z
-    content: 6bb90ff614eabf34
+    at: 2026-12-04T16:25:17Z
+    content: 6eb9bf6b38df111d
 verified:
   - by: human:spencer
     at: 2026-12-04T00:16:51Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:17Z
 ---
 
 # Coverage targets — plain-number targets, exclusions, and remap ordering
@@ -43,6 +45,24 @@ result, for example `Coverage targets: missed (lines 62.5% of 70%). This
 does not fail the run.`[^coverage-verdict] A run whose tests all pass exits
 0 whatever its coverage. To raise the bar, raise the target numbers. See
 [Decision 91](../decisions/91-coverage-target-verdict.md) for why.
+
+## Gate coverage with `coverage check`, not with native thresholds
+
+To fail a CI job on coverage, add `vitest-agent coverage check` as its own
+step after the coverage run. Do not add `coverage.thresholds` for that. The
+command exits 1 when a total fell below the scope's baseline, when a
+target is missed, or when no coverage is recorded, and the test step keeps
+its own result. The baseline is the highest totals the scope has recorded.
+It lives in `data.db` and is not capped at the targets, so do not write it
+into a config file or lower a target to make a regression pass.
+
+After a deliberate drop, such as deleting well-tested code, a person runs
+`vitest-agent coverage rebaseline`. An agent must not: the command refuses
+under `VITEST_AGENT_AGENT_ID`, and working around the refusal defeats the
+gate. See [Decision 94](../decisions/94-coverage-ratchet-and-check.md).
+`AgentPlugin.COVERAGE_AUTOUPDATE` is only for a project that has opted in
+to Vitest's native `coverage.thresholds.autoUpdate`; this repository has
+not.
 
 ## Coverage excludes are `**/`-prefixed and depend on `excludeAfterRemap`
 
@@ -90,6 +110,8 @@ verdict.
   these targets are measured against.
 - [Decision 91 — Coverage targets are a signal](../decisions/91-coverage-target-verdict.md)
   is the rationale for targets without native thresholds.
+- [Decision 94 — The coverage ratchet lives in the database](../decisions/94-coverage-ratchet-and-check.md)
+  is the rationale for the baseline and the `coverage check` gate.
 - [Decision 38 — Coverage Policy](../decisions/38-coverage-policy-presets-configvalidation-full-and-ui-only-modes.md)
   is the rationale for `ConfigValidation` and the full-vs-UI-only modes.
 

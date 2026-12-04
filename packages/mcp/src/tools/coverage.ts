@@ -2,15 +2,25 @@
 
 import { ToolOutputSchema } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
-import { CoverageReport, CoverageVerdict, coverageVerdict } from "@vitest-agent/sdk";
+import {
+	CoverageRegression,
+	CoverageReport,
+	CoverageVerdict,
+	coverageRegression,
+	coverageVerdict,
+} from "@vitest-agent/sdk";
 import { Effect, Option, Schema } from "effect";
 import { Tool } from "effect/ai";
+import { CoverageFreshness, CoverageSource, coverageProvenance } from "./_coverage-freshness.js";
 
 const CoverageAvailable = Schema.Struct({
 	dataAvailable: Schema.Literal(true),
 	project: Schema.String,
 	coverage: CoverageReport,
 	verdict: CoverageVerdict,
+	baseline: CoverageRegression,
+	source: Schema.optional(CoverageSource),
+	freshness: Schema.optional(CoverageFreshness),
 }).annotate({ identifier: "TestCoverageAvailable" });
 
 const CoverageAbsent = Schema.Struct({
@@ -71,11 +81,15 @@ export const handleTestCoverage = (
 		if (Option.isNone(coverageOpt)) {
 			return { dataAvailable: false as const, project };
 		}
+		const sourceOpt = yield* reader.getCoverageSource(project, input.scope);
+		const provenance = Option.isSome(sourceOpt) ? yield* coverageProvenance(sourceOpt.value) : {};
 		return {
 			dataAvailable: true as const,
 			project,
 			coverage: coverageOpt.value,
 			verdict: coverageVerdict(coverageOpt.value),
+			baseline: coverageRegression(coverageOpt.value),
+			...provenance,
 		};
 	}).pipe(Effect.orDie);
 
@@ -86,7 +100,7 @@ export const handleTestCoverage = (
  */
 export const testCoverageTool = Tool.make("test_coverage", {
 	description:
-		"Use when coverage drops and you need per-metric gap analysis against targets and any thresholds. Returns a typed JSON object in structuredContent ({ dataAvailable, project, coverage, verdict } or absent variant). `verdict` is the coverage judged against coverageTargets: a signal, apart from the test result.",
+		"Use when coverage drops and you need per-metric gap analysis against targets and any thresholds. Returns a typed JSON object in structuredContent ({ dataAvailable, project, coverage, verdict, baseline, source, freshness } or absent variant). `verdict` is the coverage judged against coverageTargets: a signal, apart from the test result. `baseline` is the coverage judged against the highest totals this scope has recorded: `regressed` when a total fell below it. Coverage is an opt-in run, so the numbers can be old: `source` names the run they came from (time, age, commit, scope), and `freshness.status` is `stale` when source files changed after it. Refresh a stale result with `run_tests` and `coverage: true` before acting on it.",
 	parameters: TestCoverageInput,
 	success: TestCoverageResult,
 	dependencies: [DataReader],

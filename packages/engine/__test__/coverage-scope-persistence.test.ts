@@ -167,3 +167,62 @@ describe("coverage per scope", () => {
 		expect(kept.map((r) => r.invocation_id)).toEqual(["whole-1", "slice-2", "plain-2"]);
 	});
 });
+
+describe("coverage source (issue 809)", () => {
+	it("names the run a coverage read answers from, per scope", async () => {
+		const { whole, slice, missing, newestRunId } = await run(
+			Effect.gen(function* () {
+				const store = yield* seed;
+				// A plain run after the coverage runs: the read still answers
+				// from the coverage run.
+				const newestRunId = yield* store.writeRun({
+					...runInput("plain", "2026-01-09T00:00:00.000Z"),
+					gitCommitSha: "bbb",
+				});
+				const reader = yield* DataReader;
+				return {
+					whole: yield* reader.getCoverageSource("app"),
+					slice: yield* reader.getCoverageSource("app", SLICE.key),
+					missing: yield* reader.getCoverageSource("app", "projects=other"),
+					newestRunId,
+				};
+			}),
+		);
+		const wholeSource = Option.getOrThrow(whole);
+		expect(wholeSource.runId).not.toBe(newestRunId);
+		expect(wholeSource).toMatchObject({
+			timestamp: "2026-01-01T00:00:00.000Z",
+			scopeKey: "all",
+			commitSha: null,
+			worktreeDir: null,
+			dirty: null,
+		});
+		expect(Option.getOrThrow(slice)).toMatchObject({ timestamp: "2026-01-03T00:00:00.000Z", scopeKey: SLICE.key });
+		expect(Option.isNone(missing)).toBe(true);
+	});
+
+	it("carries the checkout the run was recorded in", async () => {
+		const source = await run(
+			Effect.gen(function* () {
+				const store = yield* DataStore;
+				yield* store.writeSettings("h", { vitestVersion: "5.1.1" }, {});
+				const timestamp = "2026-01-05T00:00:00.000Z";
+				const runId = yield* store.writeRun({
+					...runInput("git", timestamp),
+					gitCommitSha: "abc123",
+					gitBranch: "main",
+					gitDirty: true,
+					gitWorktreeDir: "/repo",
+				});
+				yield* store.writeTrends("app", runId, entry(timestamp, 90), WHOLE.key);
+				return yield* (yield* DataReader).getCoverageSource("app");
+			}),
+		);
+		expect(Option.getOrThrow(source)).toMatchObject({
+			commitSha: "abc123",
+			branch: "main",
+			dirty: true,
+			worktreeDir: "/repo",
+		});
+	});
+});

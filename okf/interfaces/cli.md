@@ -21,12 +21,16 @@ sources:
     resource: ../../packages/cli/src/commands/doctor.ts
   - id: main-ts
     resource: ../../packages/cli/src/main.ts
+  - id: coverage-ts
+    resource: ../../packages/cli/src/commands/coverage.ts
+  - id: help-surface-e2e
+    resource: ../../packages/cli/__test__/bin/help-surface.e2e.test.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: eb07a06f6ddf31a9
+    body: 22de2a15572e412f
 ---
 
 # The `vitest-agent` CLI command tree
@@ -35,10 +39,11 @@ x-okfit-integrity:
 
 The `vitest-agent` bin (published by `@vitest-agent/cli`, re-shipped by the
 `@vitest-agent/plugin` carrier — see [the CLI module](../modules/cli.md))
-has two kinds of consumer: the agent plugin's `*.sh` hook scripts,
+has three kinds of consumer: the agent plugin's `*.sh` hook scripts,
 which shell out to it dozens of times per session and parse its stdout/exit
-code programmatically, and a human on a terminal running `doctor` or `db`
-directly. This concept documents the promise from both consumers' side:
+code programmatically, a human on a terminal running `doctor` or `db`
+directly, and a CI job that runs `coverage check` as a step and reads its
+exit code. This concept documents the promise from both consumers' side:
 which commands exist, which flags they accept, what exit code means what,
 and what a hook script may rely on staying stable across a minor release.
 It does not document how a command is implemented — see
@@ -54,6 +59,9 @@ vitest-agent                  [--audience human|agent|ci | --human | --agent | -
 │   ├── prune                 [--keep-recent N] [--keep-runs N] [--max-age-days D]
 │   ├── reset                 [--yes]
 │   └── query <sql>           [--format table|json]
+├── coverage
+│   ├── check                 [--scope KEY] [--project NAME] [--tolerance strict|standard|lenient] [--allow-regression] [--allow-missed-targets] [--format markdown|json]
+│   └── rebaseline            [--scope KEY] [--project NAME] [--format markdown|json]
 └── agent
     ├── triage                [--format markdown|json|silent] [--project] [--max-lines]
     ├── wrapup                [--row-id | --chat-id] [--kind] [--user-prompt-hint] [--format markdown|json]
@@ -81,8 +89,12 @@ appends `via @vitest-agent/plugin <plugin version>`; that suffix is
 provenance, not a version to compare, and it may be absent under npm,
 yarn or bun, where the hoisted `@vitest-agent/cli` bin can take the
 `.bin` slot[^main-ts]. The top-level
-tree is exactly three children: `doctor`, `db`, `agent` — a consumer should
-not expect a fourth top-level command to appear without a major.
+tree is exactly four children: `doctor`, `db`, `coverage`, `agent`,
+pinned by the CLI surface test[^help-surface-e2e]. `coverage` was added in
+7.0 (issue 808, [Decision
+94](../decisions/94-coverage-ratchet-and-check.md)) as a gate, not a
+report: the pre-2.0 `coverage` report command stays removed, and the name
+now means a different thing.
 
 ## Audience: `--audience`, `--human`, `--agent`, `--ci`
 
@@ -112,7 +124,7 @@ a pointer at the parent command instead, such as `Run 'vitest-agent agent
 
 ## `--format`, scoped not universal
 
-Only four commands carry a `--format` flag, and each has its own axis —
+Only six commands carry a `--format` flag, and each has its own axis —
 a consumer must not assume the values transfer between commands:
 
 - `agent triage` and `agent wrapup` — `markdown | json | silent`
@@ -123,6 +135,8 @@ a consumer must not assume the values transfer between commands:
   non-empty output can test raw string length.
 - `db query` — `table | json`, default `table`[^db-ts].
 - `doctor` — `markdown | json`, default `markdown`.
+- `coverage check` and `coverage rebaseline` — `markdown | json`, default
+  `markdown`[^coverage-ts].
 - Every other command emits plain stdout text or JSON by convention, with
   no `--format` flag at all. Do not add one without a design decision — see
   [the CLI module](../modules/cli.md) "Choices absorbed here".
@@ -173,6 +187,19 @@ therefore needs `--yes`, `--human`, or `VITEST_AGENT_AUDIENCE=human` to
 reach the prompt: an audience flag or the variable recomputes
 interactivity from the TTY facts, so `--human db reset` at a real
 terminal prompts even though the shell is detected as an agent's.
+
+**`coverage check`** exits `0` when the gate passes and `1` when it does
+not: a total fell below the scope's baseline floor, a coverage target is
+missed, or the scope has no recorded coverage. It prints the full report
+on stdout either way. `--allow-regression` and `--allow-missed-targets`
+each turn one judgement into a report that cannot fail the check; a scope
+with no recorded coverage still exits `1` under both[^coverage-ts].
+
+**`coverage rebaseline`** has `db reset`'s agent block and none of its
+prompt: `4` when `VITEST_AGENT_AGENT_ID` is set, with stdout empty and one
+stderr line containing `human-only`; `1` when the scope has no recorded
+coverage; `0` when the baseline was written[^coverage-ts]. It asks for no
+confirmation.
 
 **`db query`** has its own pair: `2` for empty / whitespace-only SQL, `3`
 for any driver error — a SQL syntax error and a rejected write both surface
@@ -227,6 +254,51 @@ after still printing the full formatted report.
   project). The manual path ends with `PRAGMA wal_checkpoint(TRUNCATE)`
   so the freed pages reach the main file at once (issue 623).
 
+## The `coverage` commands
+
+`coverage check` runs no tests. It reads the newest recorded coverage of
+one scope and judges it twice: against the scope's baseline (its highest
+recorded totals, kept in `data.db`) and against `coverageTargets`. Run it
+as its own step after a coverage run, so the job shows the test result and
+the coverage result as two statuses:
+
+```bash
+vitest run --coverage
+vitest-agent coverage check
+```
+
+- `--scope KEY` picks the scope: `all` (the default, the whole workspace)
+  or a key such as `projects=app` or `tags=!e2e`, as `run_tests` and
+  `test_trends` report it.
+- `--project NAME` picks whose coverage run to read. Without it the
+  command reads the project whose coverage run in that scope is newest.
+- `--tolerance` sets how far below the baseline a total may sit: `strict`
+  allows nothing, `standard` (default) ignores a dip inside the same whole
+  percent, `lenient` allows two more points.
+
+`--format json` prints one of two shapes[^coverage-ts]:
+
+- `{ "status": "no-coverage", "ok": false, "scope", "project" }`, with
+  `project` `null` when no project has coverage in the scope.
+- `{ "status": "checked", "ok", "scope", "project", "source", "totals",
+  "regression", "targets", "failed" }`. `source` is the coverage run
+  (`runId`, `timestamp`, `scopeKey`, `commitSha`, `branch`, `dirty`,
+  `worktreeDir`), `regression` is a `CoverageRegression` (`status` `held |
+  regressed | no-baseline`, `tolerance`, `regressed[]`), `targets` is a
+  `CoverageVerdict`, and `failed` lists which of `regression` and `targets`
+  failed the check.
+
+`coverage rebaseline` sets the scope's baseline to its newest recorded
+totals. The baseline only rises by itself, so a deliberate drop needs it
+before `check` passes again. `--format json` prints `{ "status":
+"rebaselined", "scope", "project", "baseline", "previous" }` (`previous`
+is `null` when the scope had no baseline) or `{ "status": "no-coverage",
+"scope" }`.
+
+The baseline is local to the database: see [Limitation: coverage check
+gaps](../limitations/coverage-check-gaps.md) for what a CI runner with an
+empty database gets.
+
 ## Which commands open the project database
 
 Every command resolves the project directory the same way —
@@ -234,7 +306,8 @@ Every command resolves the project directory the same way —
 `CLAUDE_PROJECT_DIR`, then the cwd — so `db path`, `db reset`, `db query`,
 and `doctor` name the same `data.db` hook-driven recording writes
 to[^main-ts]. `check-test-path` classifies relative to that same resolved
-directory. Only `doctor`, `db prune`, `agent triage`, `agent wrapup`,
+directory. Only `doctor`, `db prune`, `coverage check`, `coverage rebaseline`,
+`agent triage`, `agent wrapup`,
 and the `agent record` group open (and, on first use, create and migrate)
 that database; `db path`, `db reset`, `db query`, and the hook hot-path
 command `check-test-path` never do, and
@@ -246,8 +319,10 @@ database open.
 ## What stays stable vs. what a major may change
 
 **Stable within a minor/patch** (a hook script may rely on these without
-watching the changelog): the three top-level command names (`doctor`, `db`,
-`agent`); the `agent` subcommand names and the `record` action names listed
+watching the changelog): the four top-level command names (`doctor`, `db`,
+`coverage`, `agent`); `coverage check`'s `0` / `1` exit codes and the
+`status`, `ok` and `failed` keys of its JSON; `coverage rebaseline`'s
+`VITEST_AGENT_AGENT_ID` refusal; the `agent` subcommand names and the `record` action names listed
 in the tree above; the process-level `0` / `64` / `1` codes and the two
 exit-code taxonomies described above and which
 subcommands belong to which; the JSON key names in every documented stdout
@@ -265,14 +340,17 @@ when present, the `<error_tag>:` after it on the sidecar family, or the exit
 code itself elsewhere); the internal shape of `--suite`'s literal set if a third runner
 is ever added (currently closed to `vitest | bats`); whether a currently
 utility-only surface (`doctor`, `db`) grows a write path — today the CLI is
-read-only except for the `agent` namespace, and that split is itself a
+read-only except for the `agent` namespace, `db prune` / `db reset`, and
+`coverage rebaseline` (its one coverage write), and that split is itself a
 design choice recorded in [the CLI module](../modules/cli.md), not a
 contractual guarantee to a consumer.
 
 **Explicitly not part of this contract:** test-landscape queries (status,
-overview, coverage, history, trends) — those never existed on the CLI in
-the 2.0 shape and live behind the MCP server's tools instead; see
-[the MCP tools interface](mcp-tools.md).
+overview, coverage reports, history, trends) — those never existed on the
+CLI in the 2.0 shape and live behind the MCP server's tools instead; see
+[the MCP tools interface](mcp-tools.md). `coverage check` is a pass/fail
+gate with a short report, not a coverage query: per-file gaps and
+uncovered lines come from `test_coverage` and `file_coverage`.
 
 [^db-ts]: `../../packages/cli/src/commands/db.ts:172` (`db` parent), `../../packages/cli/src/commands/db.ts:49` (`reset` gates), `../../packages/cli/src/commands/db.ts:138` (`query` exit codes)
 [^agent-ts]: `../../packages/cli/src/commands/agent.ts:13` (exit-code contract comment), `../../packages/cli/src/commands/agent.ts:133` (`register-agent` stdout shape), `../../packages/cli/src/commands/agent.ts:316` (`check-test-path`)
@@ -280,3 +358,5 @@ the 2.0 shape and live behind the MCP server's tools instead; see
 [^triage-ts]: `../../packages/cli/src/commands/triage.ts:19`
 [^wrapup-ts]: `../../packages/cli/src/commands/wrapup.ts:25`
 [^main-ts]: `../../packages/cli/src/main.ts`
+[^coverage-ts]: `../../packages/cli/src/commands/coverage.ts`
+[^help-surface-e2e]: `../../packages/cli/__test__/bin/help-surface.e2e.test.ts`

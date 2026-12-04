@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:06:51Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: 8d7fa484ae4906de
+    body: e02933bf170b217c
 ---
 
 # @vitest-agent/sdk
@@ -393,6 +393,27 @@ with no filter. `isWholeRun(scope)` is true when the scope is repeatable
 and its key is `all`; the plugin treats any other run as partial for
 coverage. `formatRunScope(scope)` renders one line, such as `project sdk,
 narrowed by a file filter`.
+
+`utils/coverage-regression.ts` judges coverage against the baseline
+recorded for its scope, apart from both the test result and the targets
+(issue 808, [Decision
+94](../decisions/94-coverage-ratchet-and-check.md)). `CoverageRegression`
+is an Effect Schema: `status` (`held`, `regressed`, `no-baseline`), the
+`tolerance` it was judged at, and `regressed` (one
+`RegressedCoverageMetric` `{ metric, baseline, floor, actual }` per metric
+below its floor). `CoverageTolerance` is `strict | standard | lenient`.
+`coverageBaselineFloor(baseline, tolerance)` is the lowest total a
+baseline accepts: the baseline itself, the baseline rounded down to a
+whole percent, or that minus 2 and never below 0.
+`judgeCoverageRegression(totals, baseline, tolerance?)` is the one
+judgement, `standard` by default, and answers `no-baseline` when the
+baseline holds no number for any metric. `coverageRegression(report,
+tolerance?)` applies it to a `CoverageReport`'s `totals` and
+`baselines.global`. `formatCoverageRegression(regression)` renders one
+line: `Coverage baseline: held.`, `Coverage baseline: regressed (lines
+78.4% is below 80%).`, or `Coverage baseline: none recorded for this
+scope.` The engine's `coverageCheckEffect` and the MCP `test_coverage`
+tool both call `coverageRegression`.
 
 `utils/coverage-verdict.ts` judges coverage against `coverageTargets`,
 apart from the test result ([Decision

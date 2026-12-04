@@ -1,7 +1,9 @@
 # @vitest-agent/cli
 
 The `effect/cli`-based bin `vitest-agent` (no `-cli` suffix): utility-only
-since 2.0 — `doctor`, `db` (`path` / `prune` / `reset` / `query`), and the
+since 2.0 — `doctor`, `db` (`path` / `prune` / `reset` / `query`),
+`coverage` (`check` / `rebaseline`: recorded coverage against its baseline
+and targets, as a CI status), and the
 `agent` namespace for hook-driven plumbing (`triage`, `wrapup`, `record`,
 `register-agent`, `end-agent`, `check-test-path`). Test-landscape queries
 live in the MCP server. It never runs tests or calls AI providers. Rank 4:
@@ -25,11 +27,12 @@ src/
   version.ts         -- CURRENT_CLI_VERSION (the one process.env.__PACKAGE_VERSION__ read)
   commands/          -- thin effect/cli Command wrappers; the only non-entry
                         files allowed to read `process`
-    doctor.ts db.ts agent.ts record.ts triage.ts wrapup.ts
+    doctor.ts db.ts coverage.ts agent.ts record.ts triage.ts wrapup.ts
   layers/project-data.ts -- ProjectDir service + ProjectDataLive (the engine's
                         PlatformLive, built lazily per command)
   lib/               -- pure formatters and renderers; tests live here
-    format-doctor.ts format-db-query.ts version-formatter.ts render-failure.ts
+    format-doctor.ts format-db-query.ts format-coverage-check.ts
+    version-formatter.ts render-failure.ts
     failure-code.ts  -- exitCodeForTag + failureCode for the agent
                         register-agent / end-agent exit codes
 ```
@@ -51,7 +54,8 @@ never `process.stdout` / `process.stderr` writes.
 
 - **Keep the root platform inside `CliRuntime.main`'s `platform` and the
   database on `Command.provide(ProjectDataLive)`**, attached only to
-  `doctor`, `db prune`, `agent triage` / `wrapup` / `record`. `db path` /
+  `doctor`, `db prune`, `coverage check` / `rebaseline`, `agent triage` /
+  `wrapup` / `record`. `db path` /
   `reset` / `query` and the hook hot-path commands open no project database.
   Do not swap the entry to `Effect.runPromise`.
 - **Exit codes and failure rendering are the kit's**: `0` success, `64`
@@ -72,12 +76,18 @@ never `process.stdout` / `process.stderr` writes.
   as `Run 'vitest-agent agent --help' for inherited flags`, naming the
   parent command. Root `--help` still lists them, and they still work.
 - **`--format` is scoped, not universal**: `agent triage` / `agent wrapup`
-  (`markdown|json|silent`), `db query` (`table|json`), `doctor`
-  (`markdown|json`). Nothing else gets one without a design decision.
+  (`markdown|json|silent`), `db query` (`table|json`), `doctor` and the
+  two `coverage` commands (`markdown|json`). Nothing else gets one without a design decision.
 - **Read-only by default.** The CLI reads through `DataReader`; a new query
   belongs in the engine's `DataReader`, never in SQLite reached from here —
   except `db query`, which is read-only by design. Mutations belong to the
   reporter, the MCP server, or the `agent` namespace's recording path.
+- **`coverage check` exits 1 when the gate fails**: a regression against
+  the scope's baseline, a missed target, or no recorded coverage. The
+  judgement is the engine's `coverageCheckEffect`; the command only prints
+  it. **`coverage rebaseline` is the CLI's one coverage write and is
+  human-only**: exit 4 under `VITEST_AGENT_AGENT_ID`, because an agent that
+  lowers the baseline makes its own regression pass.
 - **`db reset` is human-only**: exit 4 under `VITEST_AGENT_AGENT_ID`, exit 5
   when not interactive without `--yes`, otherwise a `Prompt.Confirm`.
 - **Boundary**: `process` only in `main.ts` and `commands/**`; `lib/` stays

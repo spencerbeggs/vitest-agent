@@ -52,6 +52,7 @@ export { default as sessionMapMigration0001 } from "./migrations/session_map_000
 export * from "./platform.js";
 // Programs shared by the CLI and the MCP server (hook plumbing, recording,
 // session recovery) plus the sidecar platform assembly.
+export * from "./programs/coverage-check.js";
 export * from "./programs/end-agent.js";
 export * from "./programs/hook-paths.js";
 export * from "./programs/platform-sidecar.js";

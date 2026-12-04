@@ -175,6 +175,16 @@ describe("test_coverage", () => {
 		const coverage = result.structuredContent?.coverage as { totals: { statements: number } };
 		expect(coverage.totals.statements).toBeGreaterThanOrEqual(0);
 	});
+
+	it("names the run the coverage came from, and its freshness (issue 809)", async () => {
+		const result = await call("test_coverage", { project: SEED_PROJECT }, SEEDED);
+		const source = result.structuredContent?.source as { timestamp: string; ageSeconds: number; scope: string };
+		expect(source.scope).toBe("all");
+		expect(source.timestamp).toMatch(/^2026-03-25T/);
+		expect(source.ageSeconds).toBeGreaterThan(0);
+		// The seeded run recorded no checkout, so later edits cannot be detected.
+		expect(result.structuredContent?.freshness).toMatchObject({ status: "unknown", changedFiles: [] });
+	});
 });
 
 describe("test_history", () => {
@@ -321,6 +331,8 @@ describe("file_coverage", () => {
 		const result = await call("file_coverage", { filePath: SEED_SOURCE_FILE, project: SEED_PROJECT }, SEEDED);
 		expect(result.structuredContent?.dataAvailable).toBe(true);
 		expect(result.structuredContent?.filePath).toBe(SEED_SOURCE_FILE);
+		expect(result.structuredContent?.source).toMatchObject({ scope: "all" });
+		expect(result.structuredContent?.freshness).toMatchObject({ status: "unknown" });
 	});
 
 	it("returns matched=false for an unknown file", async () => {

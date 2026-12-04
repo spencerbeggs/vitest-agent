@@ -30,6 +30,7 @@ import type {
 	CitedArtifactRow,
 	ClassificationQueryOptions,
 	CommitChangesEntry,
+	CoverageRunSource,
 	CoverageScopeSummary,
 	CurrentTddPhase,
 	FailureSignatureDetail,
@@ -1101,6 +1102,65 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
+		/**
+		 * The project's newest run that recorded coverage in one scope.
+		 * Coverage is an opt-in run (#805), so the newest run usually has
+		 * none: a coverage run followed by a plain run must still answer from
+		 * the coverage run. Every recorded coverage run writes a
+		 * `coverage_trends` row under each project's run, carrying the run's
+		 * scope key, which marks it (issue 807). The whole scope alone falls
+		 * back to the project's newest run: a database written before scopes
+		 * existed can hold per-file rows with no trend row.
+		 */
+		const findCoverageRun = (project: string, scopeKey: string) =>
+			Effect.gen(function* () {
+				const coverageRuns = yield* sql<{ id: number }>`SELECT tr.id FROM test_runs tr
+					WHERE tr.project = ${project}
+						AND EXISTS (
+							SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id AND ct.scope_key = ${scopeKey}
+						)
+					ORDER BY tr.timestamp DESC, tr.id DESC LIMIT 1`;
+				if (coverageRuns.length > 0 || scopeKey !== WHOLE_SCOPE_KEY) return coverageRuns;
+				return yield* sql<{ id: number }>`SELECT id FROM test_runs
+					WHERE project = ${project}
+					ORDER BY timestamp DESC, id DESC LIMIT 1`;
+			});
+
+		const getCoverageSource = (
+			project: string,
+			scopeKey: string = WHOLE_SCOPE_KEY,
+		): Effect.Effect<Option.Option<CoverageRunSource>, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("getCoverageSource").pipe(Effect.annotateLogs({ project, scopeKey }));
+				const runs = yield* findCoverageRun(project, scopeKey);
+				if (runs.length === 0) return Option.none();
+				const rows = yield* sql<{
+					id: number;
+					timestamp: string;
+					git_commit_sha: string | null;
+					git_branch: string | null;
+					git_dirty: number | null;
+					git_worktree_dir: string | null;
+				}>`SELECT id, timestamp, git_commit_sha, git_branch, git_dirty, git_worktree_dir
+					FROM test_runs WHERE id = ${runs[0].id}`;
+				const row = rows[0];
+				if (row === undefined) return Option.none();
+				return Option.some({
+					runId: row.id,
+					timestamp: row.timestamp,
+					scopeKey,
+					commitSha: row.git_commit_sha,
+					branch: row.git_branch,
+					dirty: row.git_dirty === null ? null : row.git_dirty === 1,
+					worktreeDir: row.git_worktree_dir,
+				});
+			}).pipe(
+				Effect.annotateLogs("service", "DataReader"),
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "read", table: "test_runs", reason: extractSqlReason(e) }),
+				),
+			);
+
 		const getCoverage = (
 			project: string,
 			scopeKey: string = WHOLE_SCOPE_KEY,
@@ -1109,26 +1169,8 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				yield* Effect.logDebug("getCoverage").pipe(Effect.annotateLogs({ project, scopeKey }));
 				const isWholeScope = scopeKey === WHOLE_SCOPE_KEY;
 
-				// 1. Find the project's newest run that recorded coverage. Coverage
-				// is an opt-in run (#805), so the newest run usually has none: a
-				// coverage run followed by a plain run must still answer from the
-				// coverage run. Every recorded coverage run writes a
-				// `coverage_trends` row under each project's run, carrying the
-				// run's scope key, which marks it (issue 807). The whole scope
-				// alone falls back to the project's newest run: a database written
-				// before scopes existed can hold per-file rows with no trend row.
-				const coverageRuns = yield* sql<{ id: number }>`SELECT tr.id FROM test_runs tr
-					WHERE tr.project = ${project}
-						AND EXISTS (
-							SELECT 1 FROM coverage_trends ct WHERE ct.run_id = tr.id AND ct.scope_key = ${scopeKey}
-						)
-					ORDER BY tr.timestamp DESC, tr.id DESC LIMIT 1`;
-				const runs =
-					coverageRuns.length > 0 || !isWholeScope
-						? coverageRuns
-						: yield* sql<{ id: number }>`SELECT id FROM test_runs
-							WHERE project = ${project}
-							ORDER BY timestamp DESC, id DESC LIMIT 1`;
+				// 1. Find the project's newest run that recorded coverage.
+				const runs = yield* findCoverageRun(project, scopeKey);
 
 				if (runs.length === 0) return Option.none();
 				const projectRunId = runs[0].id;
@@ -3401,6 +3443,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			getBaselines,
 			getTrends,
 			getCoverageScopes,
+			getCoverageSource,
 			getFlaky,
 			getPersistentFailures,
 			getFileCoverage,

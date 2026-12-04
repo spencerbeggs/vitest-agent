@@ -23,17 +23,19 @@ sources:
     title: Coverage targets are a signal
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 43ba6440e1bb023c
+    body: 0476feec2ab4b571
   verified:
     by: human:spencer
-    at: 2026-12-04T00:16:48Z
-    content: 89bcaa35e9709988
+    at: 2026-12-04T16:25:08Z
+    content: 5fa13f215c3710c5
 verified:
   - by: human:spencer
     at: 2026-12-04T00:16:48Z
+  - by: human:spencer
+    at: 2026-12-04T16:25:08Z
 ---
 
 # Coverage targets are a signal, with a separate verdict
@@ -73,6 +75,11 @@ Vitest's native `coverage.thresholds` is an opt-in hard gate for a team
 that wants one. Nothing recommends it by default. Write its numbers as
 literals. `AgentPlugin.COVERAGE_AUTOUPDATE` stays, for a team that uses
 Vitest's `coverage.thresholds.autoUpdate`.
+
+A missed target can still fail a CI job, as a status of its own:
+`vitest-agent coverage check` is a separate step that exits 1 on a missed
+target or a regression against the scope's baseline. The test run's exit
+code is untouched ([Decision 94](./94-coverage-ratchet-and-check.md)).
 
 The coverage-level presets are removed: `AgentPlugin.COVERAGE_LEVELS`,
 `AgentPlugin.COVERAGE_LEVELS_PER_FILE`, the `CoverageLevelPreset` type, and
@@ -119,6 +126,9 @@ the threshold[^config-validation-live].
   whose preset half and `TARGET_WITHOUT_THRESHOLD` rule this Decision
   replaces. Its `coverageMode`, `COVERAGE_AUTOUPDATE` and rule-registry
   parts still stand.
+- [Decision 94 — The coverage ratchet lives in the database](./94-coverage-ratchet-and-check.md),
+  which adds the regression judgement and the separate `coverage check`
+  gate.
 - [Convention: coverage targets](../conventions/coverage-targets.md)
 
 [^issue-806]: <https://github.com/spencerbeggs/vitest-agent/issues/806>

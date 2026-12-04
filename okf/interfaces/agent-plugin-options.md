@@ -11,10 +11,10 @@ tags:
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 56ec42f5435e89da
+    body: 00a4178d15efd3f3
 ---
 
 # AgentPluginOptions
@@ -101,9 +101,12 @@ threshold globs only, as the coverage report's `globShortfalls`, never for
 `coverageTargets` globs. This is one of three distinct coverage facets: Vitest's
 native `coverage.thresholds` is an opt-in hard gate that fails the run,
 `coverageTargets` is the goal the coverage verdict is judged against, and
-`coverage_baselines` auto-ratchets a high-water mark. A team that wants a
-gate writes literal numbers in `coverage.thresholds`, so Vitest's
-`autoUpdate` can rewrite them.
+`coverage_baselines` auto-ratchets a high-water mark. The baseline is not
+capped at the target, no option configures it, and `vitest-agent coverage
+check` gates on it apart from the run ([Decision
+94](../decisions/94-coverage-ratchet-and-check.md)). A team that wants a
+gate inside the run writes literal numbers in `coverage.thresholds`, so
+Vitest's `autoUpdate` can rewrite them.
 [`ConfigValidation`](../modules/plugin.md) errors with
 `TARGET_BELOW_THRESHOLD` when a project sets both for a metric and the
 target is lower. A target with no threshold raises nothing.
@@ -185,7 +188,9 @@ is a namespace static, not an option: a frozen record of three
 `(newThreshold: number, previousThreshold: number) => number` tolerance
 functions (`standard`, `strict`, `lenient`) for Vitest's own
 `coverage.thresholds.autoUpdate` field. The plugin never sets or reads
-`autoUpdate` itself.
+`autoUpdate` itself. The static is kept for projects that opt in to that
+native ratchet; the default setup uses the database baseline and rewrites
+no config file.
 
 The executor→console-mode matrix is the per-slot default table under
 `console` above; there is no separate resolved value a consumer reads

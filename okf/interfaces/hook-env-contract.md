@@ -36,10 +36,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:37:07Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: 08659a9be686a85d
+    body: 6773d2379f3b2490
 ---
 
 # Agent plugin hook environment contract
@@ -247,7 +247,8 @@ written by a hook; a human (or a hook author debugging) sets them:
   CLI detects an agent audience, so `db reset`'s confirmation prompt is
   unreachable without `--yes`, `--human`, or `VITEST_AGENT_AUDIENCE=human`
   — and `VITEST_AGENT_AGENT_ID`, one of the session values above, blocks
-  `db reset` outright. See [the CLI interface](cli.md).
+  `db reset` and `coverage rebaseline` outright (exit `4`). See [the CLI
+  interface](cli.md).
 - `VITEST_AGENT_CONSOLE` overrides the plugin's console mode for the
   detected executor, matched case-insensitively; a value that executor does
   not accept is ignored with one `[vitest-agent:plugin] ignoring

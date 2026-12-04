@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-04T16:06:51Z
 x-okfit-integrity:
   generated:
-    body: dfa080605b33fdbc
+    body: 18b6c6fca9c82ba1
 ---
 
 # @vitest-agent/engine
@@ -98,7 +98,9 @@ with), so a dependent names them without declaring either package; the carrier
 - `src/sql/` — row shapes and row-to-domain assemblers.
 - `src/migrations/` — `PROJECT_MIGRATIONS` plus the registry and
   session-map migration sets.
-- `src/programs/` — the hook-driven program bodies, including
+- `src/programs/` — the program bodies the front ends wrap: the two
+  coverage-gate programs in `coverage-check.ts` (described under *DataReader* below)
+  and the hook-driven ones, including
   `session-env.ts`'s `recoverSessionContextFromSessionEnv({ projectDir,
   homeDir, fileSystem? })`, whose optional `SessionEnvFileSystem` port
   defaults to `node:fs` so tests can recover from a virtual volume; its
@@ -443,6 +445,41 @@ first). `getCoverage` falls back to the project's newest run only for
 `all`; any other scope answers only from a run that recorded it, with
 `scoped: true`. `pruneRuns` keeps each project's newest coverage run of
 every scope.
+
+`DataReader.getCoverageSource(project, scopeKey?)` names the run
+`getCoverage` answers from for the same arguments (issue 809): a
+`CoverageRunSource` with `runId`, `timestamp`, `scopeKey`, `commitSha`,
+`branch`, `dirty` and `worktreeDir`, each of the last four `null` when the
+run recorded none. It answers `None` exactly when `getCoverage` has no run
+to read, because both go through the private `findCoverageRun` in
+`DataReaderLive.ts`: the project's newest run with a `coverage_trends` row
+in that scope, falling back to the project's newest run for `all` only.
+`CoverageRunSource` is also re-exported from `./testing`.
+
+`programs/coverage-check.ts` holds the two coverage-gate programs the CLI's
+`coverage` commands wrap (issue 808, [Decision
+94](../decisions/94-coverage-ratchet-and-check.md)):
+
+- `coverageCheckEffect(input?)` needs `DataReader`. It resolves the scope
+  (`all` by default) and the project (the given one, or the project whose
+  coverage run in that scope is newest), reads `getCoverage` and
+  `getCoverageSource`, and judges twice with the sdk's
+  `coverageRegression(coverage, tolerance)` and `coverageVerdict(coverage)`.
+  The `CoverageCheckResult` is `{ status: "no-coverage", ok: false, scope,
+  project }` or `{ status: "checked", ok, scope, project, source, totals,
+  regression, targets, failed }`. `ok` is false on a regression, a missed
+  target, or no recorded coverage; `input.regression: false` and
+  `input.targets: false` each stop one judgement from failing the check.
+  A `not-evaluated` targets verdict never fails it.
+- `coverageRebaselineEffect(input, now)` needs `DataReader` and
+  `DataStore`. It writes the scope's newest totals as the baseline through
+  `writeBaselines`, keeping the previous baseline's `patterns`, and
+  answers `{ status: "rebaselined", scope, project, baseline, previous }`
+  or `{ status: "no-coverage", scope }`. The caller passes the timestamp;
+  the program reads no clock.
+
+Neither program decides who may call it. The human-only gate on
+`rebaseline` is the CLI command's.
 
 ## XDG path resolution
 
