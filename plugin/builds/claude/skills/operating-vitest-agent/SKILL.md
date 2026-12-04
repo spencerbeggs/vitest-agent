@@ -21,10 +21,12 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
 
 ## The facts that save the most time
 
-1. **Run tests with `run_tests`.** It returns the structured result, and every
-   query tool then reads the same run. Use Bash only for a `bats` suite, or
-   for a Vitest flag that `run_tests` does not have. A Bash `vitest` run is
-   still recorded when the project's config loads `AgentPlugin`.
+1. **A shell `vitest` run and `run_tests` are both recorded.** Either works,
+   when the project's config loads `AgentPlugin`, and every query tool reads
+   the run back. `run_tests` also returns the structured result, so nothing
+   has to be parsed from output. Inside the `tdd-task` agent, prefer
+   `run_tests`: phase evidence from a shell run is the exit code of the
+   whole command, which a pipe such as `| tail` replaces.
    - **Coverage is an opt-in run.** A `run_tests` call collects coverage only
      with `coverage: true`. Ask for it on an unfiltered run, when you want
      coverage to read back. Every other run records tests only and is faster.

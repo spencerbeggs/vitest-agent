@@ -143,8 +143,10 @@ fi
 
 # 4. Build the context.
 #
-# One tier-2 block: the default (run tests with run_tests, delegate testable
-# work to the TDD agent) with its exceptions named, then the operating facts.
+# One tier-2 block: what the plugin records (a shell run and run_tests alike,
+# issue #812: run_tests is offered, not required), the default of delegating
+# testable work to the TDD agent with its exceptions named, then the operating
+# facts.
 # The triage brief (or the empty-state fallback) follows it.
 #
 # A host whose MCP server cannot learn the project (hook_supports
@@ -165,7 +167,7 @@ preamble="<important>
 
 This project has the vitest-agent MCP server. Each Vitest run is recorded in a SQLite database: results, errors, coverage and history. The \`${mcp_prefix}*\` tools read that record.
 
-**Run tests with \`run_tests\`.** It returns the structured result, and every query tool then reads the same run. Use the shell only for a \`bats\` suite, or for a Vitest flag that \`run_tests\` does not have. A run collects no coverage unless you pass \`coverage: true\`. \`help\` lists every tool. The triage brief below pairs the most useful tools with the situations that call for them.
+**A shell \`vitest\` run and \`run_tests\` are both recorded,** and both are attributed to this session. Run tests whichever way fits the task. \`run_tests\` returns the structured result, so nothing has to be parsed from output. A run collects no coverage unless you ask: \`--coverage\` in the shell, or \`coverage: true\` on \`run_tests\`. \`help\` lists every tool. The triage brief below pairs the most useful tools with the situations that call for them.
 
 **A TDD task agent is available.** It runs a red → green → refactor loop with evidence-bound phase transitions, a commit per cycle, a recorded hypothesis before each production edit, and detection of skipped tests and snapshot edits. When the user asks for a feature, a bug fix or a behavior change that this project's Vitest suite can test, delegate with the \`/vitest-agent:tdd <goal>\` skill, which dispatches the \`vitest-agent:tdd-task\` agent. Do the work yourself only for:
 
@@ -180,7 +182,7 @@ This conversation's session id is \`$chat_id\`. The MCP server reads it from the
 </vitest_agent_reporter>
 
 <vitest_agent_operating_facts>
-The MCP server exposes six framing prompts: \`triage\`, \`why-flaky\`, \`regression-since-pass\`, \`explain-failure\`, \`tdd-resume\`, \`wrapup\`. Load the \`operating-vitest-agent\` skill before your first \`run_tests\` call. Three facts cost agents the most:
+The MCP server exposes six framing prompts: \`triage\`, \`why-flaky\`, \`regression-since-pass\`, \`explain-failure\`, \`tdd-resume\`, \`wrapup\`. Load the \`operating-vitest-agent\` skill before your first \`run_tests\` call or query. Three facts cost agents the most:
 
 1. A full suite on a large repo outruns the 120 s default \`timeout\`. Scope the run or pass a larger \`timeout\`.
 2. Every checkout of the repo shares one database. In a git worktree, pass \`projectRoot\` to \`run_tests\`.

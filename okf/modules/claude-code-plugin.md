@@ -65,10 +65,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:37:07Z
+  at: 2026-12-04T17:13:42Z
 x-okfit-integrity:
   generated:
-    body: bdca5ee1fa31aa0c
+    body: 1bdb70b123a6fd5c
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -232,8 +232,10 @@ Hooks fall into seven functional groups:
   context or a system message where the host shows one. Copilot shows no
   `UserPromptSubmit` output and no system messages, so those scripts skip
   the work there. On Claude Code the `SessionStart` context is one
-  `<important>` block holding `<vitest_agent_reporter>` (run tests with
-  `run_tests`, delegate testable work through `/vitest-agent:tdd`) and
+  `<important>` block holding `<vitest_agent_reporter>` (a shell `vitest`
+  run and `run_tests` are both recorded and attributed to the session, and
+  `run_tests` is offered for its structured result, not required, since
+  issue #812; delegate testable work through `/vitest-agent:tdd`) and
   `<vitest_agent_operating_facts>`, followed by the triage brief. Where
   the MCP server cannot see the project (`hook_supports server-project`
   fails, which is Copilot), it is a short note saying the MCP tools cannot
@@ -242,7 +244,9 @@ Hooks fall into seven functional groups:
   `post-tool-use/test-run.sh` records the run-trigger and test-case turns
   for a Bash Vitest run (not bats). When the run fails it adds a
   `<test_failure_guidance>` block naming the MCP tools that hold the
-  result, once per session (a `va_note_marker` file under the plugin data
+  result and saying a shell rerun is recorded the same way (it no longer
+  asks for the rerun through `run_tests`), once per session (a
+  `va_note_marker` file under the plugin data
   directory, removed by the SessionEnd worker) and only where the MCP
   server can see the project.[^test-run-sh]
 - **Permission hooks.** `pre-tool-use/mcp.sh` auto-allows this plugin's MCP
@@ -275,7 +279,10 @@ Hooks fall into seven functional groups:
   `edits[].new_string`. A Vitest run through the shell is allowed and
   still recorded by the reporter; the hook adds a `<run_tests_nudge>`
   context block (Claude Code only) pointing the next run at
-  `run_tests`.[^bash-tdd-sh] `pre-tool-use/tdd-restricted.sh` denies goal
+  `run_tests`, because phase evidence from a shell run is the exit code of
+  the whole command, which a pipe such as `| tail` replaces. Outside
+  `tdd-task` the hook does nothing, so a shell Vitest run draws no
+  corrective context.[^bash-tdd-sh] `pre-tool-use/tdd-restricted.sh` denies goal
   and behavior deletes, and the PostToolUse hooks record evidence
   artifacts. The server has no tool that writes an artifact, so there is
   no artifact call to deny. This is the runtime enforcement layer of the

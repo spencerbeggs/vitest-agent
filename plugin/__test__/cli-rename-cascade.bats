@@ -257,7 +257,10 @@ _assert_agent_namespace() {
 	[[ "$(va_context claude)" == *"<vitest_agent_reporter>"* ]]
 	[[ "$(va_context claude)" == *"<vitest_agent_operating_facts>"* ]]
 	[[ "$(va_context claude)" == *"test-session-id-bats-001"* ]]
-	[[ "$(va_context claude)" == *'Run tests with `run_tests`'* ]]
+	# Issue #812: run_tests is offered, not required.
+	[[ "$(va_context claude)" == *'A shell `vitest` run and `run_tests` are both recorded'* ]]
+	[[ "$(va_context claude)" != *'Run tests with `run_tests`'* ]]
+	[[ "$(va_context claude)" != *'Use the shell only'* ]]
 	[[ "$(va_context claude)" != *"EXTREMELY_IMPORTANT"* ]]
 	[[ "$(va_context claude)" != *"<vitest_prompts>"* ]]
 	[[ "$(va_context claude)" != *"set_current_session_id"* ]]

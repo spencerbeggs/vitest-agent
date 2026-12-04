@@ -28,6 +28,7 @@
 * Updated The `vitest-agent` CLI command tree
 * Added The coverage check has no baseline on a fresh database, and judges targets only for the whole workspace
 * Added The coverage ratchet lives in the database, and a separate command checks it
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
 
 ## 2026-12-03
 
