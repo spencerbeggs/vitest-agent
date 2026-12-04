@@ -5,6 +5,7 @@ import type { ConsoleMode, DetailLevel, Environment, Executor, TestClassificatio
 import type { SuggestedActionRecord } from "../schemas/RenderState.js";
 import type { RunDiagnostics } from "../schemas/RunDiagnostics.js";
 import type { RunEvent } from "../schemas/RunEvent.js";
+import type { RunOrigin } from "../schemas/RunOrigin.js";
 import type { ResolvedThresholds } from "../schemas/Thresholds.js";
 import type { Transport } from "../schemas/Transport.js";
 
@@ -160,6 +161,11 @@ export interface ReporterRenderInput {
 	readonly suggestedActions?: ReadonlyArray<SuggestedActionRecord>;
 	/** Run-level diagnostics (performance hints, post-run timing, persistence status); absent when none were collected (issue #544). */
 	readonly runDiagnostics?: RunDiagnostics;
+	/**
+	 * Where the run executed, with the CI run's coordinates (issue #810).
+	 * The default reporter writes it into `run.json`.
+	 */
+	readonly origin?: RunOrigin;
 	readonly trendSummary?: {
 		readonly direction: "improving" | "regressing" | "stable";
 		readonly runCount: number;

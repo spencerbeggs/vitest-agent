@@ -46,6 +46,7 @@ export type {
 	ResolvedThresholds,
 	RunDiagnostics,
 	RunEvent,
+	RunOrigin,
 	RunOutcome,
 	RunShape,
 	SuggestedActionRecord,

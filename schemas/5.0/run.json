@@ -1085,6 +1085,43 @@
 			"required": ["performanceHints"],
 			"additionalProperties": true
 		},
+		"RunOrigin": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"enum": ["local", "ci"],
+					"description": "`ci` when the run executed in a CI system, `local` otherwise."
+				},
+				"provider": {
+					"type": "string",
+					"description": "The CI system, for example `github-actions`. Omitted on a local run."
+				},
+				"runId": {
+					"type": "string",
+					"description": "The CI run, build or pipeline id."
+				},
+				"attempt": {
+					"type": "string",
+					"description": "The attempt of that CI run, where the provider has one."
+				},
+				"job": {
+					"type": "string",
+					"description": "The job within the CI run."
+				},
+				"commit": {
+					"type": "string",
+					"description": "The commit the run tested."
+				},
+				"ref": {
+					"type": "string",
+					"description": "The short branch or tag name the run tested."
+				}
+			},
+			"required": ["kind"],
+			"additionalProperties": true,
+			"description": "Where the run executed: locally or in CI, with the CI run's coordinates."
+		},
 		"RunReportFile": {
 			"type": "object",
 			"properties": {
@@ -1106,6 +1143,9 @@
 				},
 				"runDiagnostics": {
 					"$ref": "#/$defs/RunDiagnostics"
+				},
+				"origin": {
+					"$ref": "#/$defs/RunOrigin"
 				}
 			},
 			"required": ["schemaVersion", "generatedAt", "reports"],

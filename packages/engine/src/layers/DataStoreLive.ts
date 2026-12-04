@@ -42,6 +42,8 @@ import type {
 	FileCoverageInput,
 	HypothesisInput,
 	IdempotentResponseInput,
+	ImportRunsResult,
+	ImportedRunInput,
 	ModuleInput,
 	NoteInput,
 	PruneRunsResult,
@@ -67,7 +69,7 @@ import type {
 	WriteTddPhaseInput,
 	WriteTddPhaseOutput,
 } from "../services/DataStore.js";
-import { DataStore, INLINE_ATTACHMENT_BODY_CAP_BYTES } from "../services/DataStore.js";
+import { DataStore, IMPORTED_RUNS_KEEP, INLINE_ATTACHMENT_BODY_CAP_BYTES } from "../services/DataStore.js";
 import { PersistBatch, withPersistSavepoint } from "../utils/persist-transaction.js";
 
 /**
@@ -2042,6 +2044,60 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 				),
 			);
 
+		const importRuns = (runs: ReadonlyArray<ImportedRunInput>): Effect.Effect<ImportRunsResult, DataStoreError> =>
+			Effect.gen(function* () {
+				yield* Effect.logDebug("importRuns").pipe(Effect.annotateLogs({ runs: runs.length }));
+				const importedAt = new Date(yield* Clock.currentTimeMillis).toISOString();
+				let imported = 0;
+				let skipped = 0;
+				for (const run of runs) {
+					const inserted = yield* sql<{ id: number }>`
+						INSERT OR IGNORE INTO imported_runs (
+							import_key, origin, provider, run_id, attempt, job, commit_sha, ref,
+							project, timestamp, reason, total, passed, failed, skipped, duration,
+							scope_key, scope_repeatable, imported_at
+						) VALUES (
+							${run.importKey}, ${run.origin}, ${run.provider}, ${run.runId}, ${run.attempt}, ${run.job},
+							${run.commitSha}, ${run.ref}, ${run.project}, ${run.timestamp}, ${run.reason},
+							${run.total}, ${run.passed}, ${run.failed}, ${run.skipped}, ${run.duration},
+							${run.scopeKey}, ${run.scopeRepeatable === null ? null : run.scopeRepeatable ? 1 : 0}, ${importedAt}
+						) RETURNING id`;
+					const row = inserted[0];
+					if (row === undefined) {
+						skipped++;
+						continue;
+					}
+					imported++;
+					for (const failure of run.failures) {
+						yield* sql`
+							INSERT INTO imported_test_failures (imported_run_id, module_path, full_name, duration, error_message)
+							VALUES (${row.id}, ${failure.modulePath}, ${failure.fullName}, ${failure.duration}, ${failure.errorMessage})`;
+					}
+				}
+				// Imported history is a recent window, not an archive: keep the
+				// newest runs of each project and origin. The failures cascade.
+				const doomed = yield* sql<{ id: number }>`
+					SELECT id FROM (
+						SELECT id, ROW_NUMBER() OVER (PARTITION BY project, origin ORDER BY timestamp DESC, id DESC) AS rn
+						FROM imported_runs
+					) WHERE rn > ${IMPORTED_RUNS_KEEP}`;
+				if (doomed.length > 0) {
+					yield* sql`
+						DELETE FROM imported_runs WHERE id IN (
+							SELECT id FROM (
+								SELECT id, ROW_NUMBER() OVER (PARTITION BY project, origin ORDER BY timestamp DESC, id DESC) AS rn
+								FROM imported_runs
+							) WHERE rn > ${IMPORTED_RUNS_KEEP}
+						)`;
+				}
+				return { imported, skipped, pruned: doomed.length };
+			}).pipe(
+				sql.withTransaction,
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "write", table: "imported_runs", reason: extractSqlReason(e) }),
+				),
+			);
+
 		const associateLatestRunWithSession = (input: {
 			chatId: string;
 			invocationMethod: string;
@@ -2273,6 +2329,7 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 			recordIdempotentResponse,
 			pruneSessions,
 			pruneRuns,
+			importRuns,
 			associateLatestRunWithSession,
 			backfillTestCaseTurns,
 			registerAgent,

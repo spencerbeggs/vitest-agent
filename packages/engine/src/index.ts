@@ -42,6 +42,7 @@ export type { FormatTriageOptions } from "./lib/format-triage.js";
 export { formatStrayOutputLine, formatTriageEffect } from "./lib/format-triage.js";
 export type { FormatWrapupOptions, WrapupKind } from "./lib/format-wrapup.js";
 export { formatWrapupEffect } from "./lib/format-wrapup.js";
+export { importedRunsOf } from "./lib/import-run-report.js";
 // Migrations
 export { default as migration0001 } from "./migrations/0001_initial.js";
 export { default as migration0002 } from "./migrations/0002_test_artifacts.js";
@@ -55,6 +56,7 @@ export * from "./platform.js";
 export * from "./programs/coverage-check.js";
 export * from "./programs/end-agent.js";
 export * from "./programs/hook-paths.js";
+export * from "./programs/import-run-records.js";
 export * from "./programs/platform-sidecar.js";
 export * from "./programs/RecordError.js";
 export * from "./programs/record-session.js";

@@ -1,7 +1,7 @@
 # @vitest-agent/cli
 
 The `effect/cli`-based bin `vitest-agent` (no `-cli` suffix): utility-only
-since 2.0 — `doctor`, `db` (`path` / `prune` / `reset` / `query`),
+since 2.0 — `doctor`, `db` (`path` / `prune` / `reset` / `query` / `import`),
 `coverage` (`check` / `rebaseline`: recorded coverage against its baseline
 and targets, as a CI status), and the
 `agent` namespace for hook-driven plumbing (`triage`, `wrapup`, `record`,
@@ -54,7 +54,7 @@ never `process.stdout` / `process.stderr` writes.
 
 - **Keep the root platform inside `CliRuntime.main`'s `platform` and the
   database on `Command.provide(ProjectDataLive)`**, attached only to
-  `doctor`, `db prune`, `coverage check` / `rebaseline`, `agent triage` /
+  `doctor`, `db prune`, `db import`, `coverage check` / `rebaseline`, `agent triage` /
   `wrapup` / `record`. `db path` /
   `reset` / `query` and the hook hot-path commands open no project database.
   Do not swap the entry to `Effect.runPromise`.
@@ -76,12 +76,13 @@ never `process.stdout` / `process.stderr` writes.
   as `Run 'vitest-agent agent --help' for inherited flags`, naming the
   parent command. Root `--help` still lists them, and they still work.
 - **`--format` is scoped, not universal**: `agent triage` / `agent wrapup`
-  (`markdown|json|silent`), `db query` (`table|json`), `doctor` and the
+  (`markdown|json|silent`), `db query` (`table|json`), `doctor`, `db import` and the
   two `coverage` commands (`markdown|json`). Nothing else gets one without a design decision.
 - **Read-only by default.** The CLI reads through `DataReader`; a new query
   belongs in the engine's `DataReader`, never in SQLite reached from here —
   except `db query`, which is read-only by design. Mutations belong to the
-  reporter, the MCP server, or the `agent` namespace's recording path.
+  reporter, the MCP server, the `agent` namespace's recording path, or
+  `db import`, which writes run records into the imported tables only.
 - **`coverage check` exits 1 when the gate fails**: a regression against
   the scope's baseline, a missed target, or no recorded coverage. The
   judgement is the engine's `coverageCheckEffect`; the command only prints

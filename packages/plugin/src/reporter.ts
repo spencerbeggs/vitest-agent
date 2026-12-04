@@ -95,6 +95,7 @@ import { resolveRunAttribution } from "./utils/resolve-run-attribution.js";
 import { resolveThresholds } from "./utils/resolve-thresholds.js";
 import { routeRenderedOutput } from "./utils/route-rendered-output.js";
 import { publishCoverageVerdict, publishRunDiagnostics, publishRunScope } from "./utils/run-diagnostics.js";
+import { runOriginOf } from "./utils/run-origin.js";
 import type { CliScopeFilters } from "./utils/run-scope.js";
 import { resolveRunScope } from "./utils/run-scope.js";
 import { runsInCi } from "./utils/runs-in-ci.js";
@@ -2204,6 +2205,9 @@ export class AgentReporter {
 		};
 		let runDiagnostics: (RunDiagnostics & { readonly postRun: PostRunTiming }) | undefined;
 		let renderMs: number | undefined;
+		// Where this run executes (issue #810): written into `run.json` so a
+		// run record uploaded from CI names its commit and CI run.
+		const runOrigin = runOriginOf(process.env);
 
 		// Coverage analysis needs only the pure `CoverageAnalyzer` service — no
 		// database — so the DB-free branch below and the persist program share
@@ -2410,6 +2414,7 @@ export class AgentReporter {
 					classifications: new Map<string, TestClassification>(),
 					...(suggestedActions !== undefined && { suggestedActions }),
 					...(runDiagnostics !== undefined && { runDiagnostics }),
+					origin: runOrigin,
 				};
 				const renderStartedAt = performance.now();
 				const allOutputs = reporters.flatMap((r) => r.render(renderInput, kit));
@@ -3347,6 +3352,7 @@ export class AgentReporter {
 				...(suggestedActions !== undefined && { suggestedActions }),
 				...(trendSummary !== undefined && { trendSummary }),
 				...(runDiagnostics !== undefined && { runDiagnostics }),
+				origin: runOrigin,
 			};
 
 			// Concatenate outputs from every user reporter, then route each.

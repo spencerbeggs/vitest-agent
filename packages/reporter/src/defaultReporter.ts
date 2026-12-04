@@ -554,6 +554,7 @@ export const DefaultVitestAgentReporter: VitestAgentReporterFactory = (kit: Repo
 						generatedAt: new Date().toISOString(),
 						reports: input.reports,
 						...(input.runDiagnostics !== undefined ? { runDiagnostics: input.runDiagnostics } : {}),
+						...(input.origin !== undefined ? { origin: input.origin } : {}),
 					} satisfies RunReportFile,
 					null,
 					2,

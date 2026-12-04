@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:24:04Z
+  at: 2026-12-04T19:53:25Z
 x-okfit-integrity:
   generated:
-    body: 9eac226d4094d1d2
+    body: 79e2ed52621fed7d
 ---
 
 # MCP tool and prompt surface
@@ -158,6 +158,15 @@ The 31 tools group by shape, not by table:
   (cite one in `hypothesis`). `retried` honors `testName` / `modulePath`.
   Both are additive output fields; the `why-flaky` prompt tells the agent
   to read them.
+- **CI history.** `test_history`'s result carries `ci` (issue #810):
+  `null` until a CI run record is imported for the project with
+  `vitest-agent db import`, then `runs`, `failedRuns`, `firstRun`,
+  `lastRun`, `lastRunCommit`, `lastRunRef`, `totalTests` and `tests[]`
+  (`fullName`, `modulePath`, `failedRuns`, `failedInLatestRun`,
+  `lastFailedAt`, `lastFailedCommit`, `lastFailedRef`,
+  `lastErrorMessage`). `testName`, `modulePath` and `maxTests` narrow it.
+  A run record lists failing tests only, so `ci` never says a test passed
+  in CI. An additive output field; the tool count stays 31.
 - **Tag suggestions.** `tag_suggestions` (issue #803) reports which tests
   the recorded history says should gain or lose the `slow` and `flaky`
   tags. It is read-only and never edits a test file. Every input is

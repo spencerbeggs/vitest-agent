@@ -42,10 +42,10 @@ sources:
     resource: ../../packages/cli/src/lib/format-coverage-check.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T19:53:25Z
 x-okfit-integrity:
   generated:
-    body: b24af35677bbd50b
+    body: 447c714e1901de29
 ---
 
 # @vitest-agent/cli
@@ -218,7 +218,7 @@ old report.
 
 ## The `db` command group
 
-`packages/cli/src/commands/db.ts`. The `db` parent carries four
+`packages/cli/src/commands/db.ts`. The `db` parent carries five
 subcommands[^db-ts]:
 
 - `path` — prints the resolved XDG `data.db` path. The path is a function of
@@ -243,6 +243,11 @@ subcommands[^db-ts]:
 - `reset` — wipes `data.db` plus its `-shm` / `-wal` companions; human-only,
   agent-blocked.
 - `query <sql>` — a single read-only SQL statement.
+- `import <path...> [--origin ci|local] [--format markdown|json]` — loads
+  run records written on another machine into `imported_runs` (issue 810).
+  A thin shell over the engine's `importRunRecordsEffect`: it prints the
+  summary, names each path that could not be imported on stderr, and sets
+  exit `1` through `CliExit` when there is one, after the rest imported.
 
 `path`, `reset`, and `query` read the project directory from the
 `ProjectDir` service, so they resolve the same `data.db` as every other
@@ -250,7 +255,7 @@ command and as hook-driven recording (honouring `VITEST_AGENT_PROJECT_DIR`,
 `VITEST_AGENT_REPORTER_PROJECT_DIR`, and `CLAUDE_PROJECT_DIR`), and none of
 the three is given the project database layer: `reset` deletes a file the
 process does not hold open, and `query` opens its own read-only
-connection. Only `prune` is given `ProjectDataLive`[^db-ts].
+connection. Only `prune` and `import` are given `ProjectDataLive`[^db-ts].
 
 `db reset` enforces a refusal gate, evaluated in order: (1)
 `VITEST_AGENT_AGENT_ID` set in the environment → refuse, exit code 4
@@ -492,7 +497,7 @@ logging), plus `DataReader`, `DataStore`, `ProjectDiscovery`,
 
 The root platform in `main.ts` carries no database. `ProjectDataLive` is
 attached with `effect/cli`'s `Command.provide` to exactly the commands
-that use the engine's data services: `doctor`, `db prune`, `agent triage`,
+that use the engine's data services: `doctor`, `db prune`, `db import`, `agent triage`,
 `agent wrapup`, the `agent record` group, and `coverage check` /
 `coverage rebaseline`. Every other command — `db
 path` / `reset` / `query` and the hook commands (`check-test-path`,

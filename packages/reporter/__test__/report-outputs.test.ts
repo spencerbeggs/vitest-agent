@@ -121,6 +121,37 @@ describe("default reporter report files", () => {
 		expect(valid).toBe(true);
 	});
 
+	it("writes the run's origin into run.json, and the document still validates", () => {
+		const kit = makeKit();
+		const origin = {
+			kind: "ci",
+			provider: "github-actions",
+			runId: "9001",
+			attempt: "1",
+			job: "test",
+			commit: "abc123",
+			ref: "main",
+		} as const;
+		const outputs = asSingle(DefaultVitestAgentReporter(kit)).render(makeInput({ origin }), kit);
+		const runJson = outputs.find((o) => o.target === "report" && o.filename === "run.json");
+		const document = JSON.parse(runJson?.content ?? "{}") as Record<string, unknown>;
+		expect(Schema.decodeUnknownSync(RunReportFile)(document).origin).toEqual(origin);
+
+		const schema = JSON.parse(
+			readFileSync(new URL("../../../schemas/5.0/run.json", import.meta.url), "utf-8"),
+		) as Record<string, unknown>;
+		const validate = new Ajv({ strict: true, allErrors: true }).compile(schema);
+		validate(document);
+		expect(validate.errors ?? []).toEqual([]);
+	});
+
+	it("leaves origin out of run.json when the plugin passes none", () => {
+		const kit = makeKit();
+		const outputs = asSingle(DefaultVitestAgentReporter(kit)).render(makeInput(), kit);
+		const runJson = outputs.find((o) => o.target === "report" && o.filename === "run.json");
+		expect(JSON.parse(runJson?.content ?? "{}")).not.toHaveProperty("origin");
+	});
+
 	it("writes $schema as the first key of run.json", () => {
 		const kit = makeKit();
 		const outputs = asSingle(DefaultVitestAgentReporter(kit)).render(makeInput(), kit);
