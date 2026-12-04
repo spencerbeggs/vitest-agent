@@ -10,10 +10,10 @@ tags:
   - tdd
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: a5e7e06deaea1a85
+    body: 2e7e8d86ed9194d3
 ---
 
 # SQLite Schema
@@ -617,6 +617,16 @@ existing reader sees imported runs: only `DataReader.getImportedHistory`
 reads them. `DataStore.importRuns` writes in one transaction, skips an
 `import_key` already present, and keeps the newest 200
 (`IMPORTED_RUNS_KEEP`) imported runs per project and origin.
+
+`project` holds the report's `projectKey` (the Vitest project name, or
+`default`), so an imported run joins the same project's history as a local
+run. `import_key` joins the origin kind, provider, run id, attempt, job,
+project and report timestamp. `scope_key` is the report's `scope.key`, and
+`getImportedHistory`'s `scopeKey` filters on it. The jobs and matrix legs
+of one CI run are separate rows that share `provider`, `run_id` and
+`attempt`; the reader treats all of them as the latest run when the newest
+row is one of them. These tables and their readers are experimental in
+7.0 ([Decision 98](../decisions/98-imported-ci-run-records.md)).
 
 [^migration-0011]: `../../packages/engine/src/migrations/0011_imported_runs.ts`
 [^migration-0009]: `../../packages/engine/src/migrations/0009_run_scope.ts`

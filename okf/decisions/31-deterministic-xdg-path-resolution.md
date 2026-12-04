@@ -32,13 +32,15 @@ verified:
     at: 2026-09-29T00:00:00Z
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
+  - by: human:spencer
+    at: 2026-12-04T21:04:15Z
 x-okfit-integrity:
   generated:
     body: c699134bd2cc30c9
   verified:
     by: human:spencer
-    at: 2026-10-27T15:50:37Z
-    content: 58b28dff77e3e7cf
+    at: 2026-12-04T21:04:15Z
+    content: 7ccaf56a7d2b12a5
 ---
 
 # Deterministic XDG Path Resolution

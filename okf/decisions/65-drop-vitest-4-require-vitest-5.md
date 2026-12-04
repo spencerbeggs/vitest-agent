@@ -17,7 +17,7 @@ sources:
   - id: mcp-package-json
     resource: ../../packages/mcp/package.json
   - id: plugin-tag-ts
-    resource: ../../packages/plugin/src/utils/tag.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/tag.ts
   - id: plugin-plugin-ts
     resource: ../../packages/plugin/src/plugin.ts
   - id: pnpm-workspace-catalogs
@@ -41,13 +41,15 @@ verified:
     at: 2026-11-21T18:38:02Z
   - by: human:spencer
     at: 2026-12-04T00:50:00Z
+  - by: human:spencer
+    at: 2026-12-04T21:02:57Z
 x-okfit-integrity:
   generated:
     body: b5c227a2d742a10f
   verified:
     by: human:spencer
-    at: 2026-12-04T00:50:00Z
-    content: c2ffe32207ef5df2
+    at: 2026-12-04T21:02:57Z
+    content: 4c698d8799aa4af5
 ---
 
 # Drop Vitest 4, Require vitest 5

@@ -1,12 +1,13 @@
 ---
 type: Decision
-status: stable
+status: deprecated
+superseded_by: 95-explicit-projects-authored-tags.md
 title: Fail Open on Non-Default Discovery via Lexical Config Detection
 description: Why the test-location hook's classifier bails out to "no verdict" rather than deny when it cannot rule out a consumer's non-default DiscoverStrategy, and why that check is a lexical regex scan rather than a config load.
 tags: [architecture, testing, dx]
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-12-04T20:59:20Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -16,7 +17,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 9f584cdd554803ae
+    body: 1ffc86bfb6b00131
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -24,6 +25,12 @@ x-okfit-integrity:
 ---
 
 # Fail Open on Non-Default Discovery via Lexical Config Detection
+
+> **Superseded** by [Decision 95 — A config lists its projects and a test
+> file states its own tags](./95-explicit-projects-authored-tags.md). The
+> test-location hook no longer denies, `agent check-test-path` no longer
+> reads the Vitest config, and `detectNonDefaultDiscoverStrategy` is
+> deprecated. The text below records the choice as it was made.
 
 ## Context
 

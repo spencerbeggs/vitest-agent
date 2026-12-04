@@ -9,7 +9,7 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-04T21:45:35Z
 sources:
   - id: start-mcp-sh
     resource: ../../plugin/bin/start-mcp.sh
@@ -19,7 +19,7 @@ sources:
     resource: https://github.com/spencerbeggs/vitest-agent/pull/585
 x-okfit-integrity:
   generated:
-    body: 9159d4646699b5fd
+    body: 27cff5485218bcc5
 ---
 
 # The Copilot MCP server cannot locate the project
@@ -46,12 +46,12 @@ Claude Code the same launcher reads `CLAUDE_PROJECT_DIR` and is unaffected.
 
 ## Why it is acceptable for now
 
-The hooks and five of the seven skills work on Copilot, and the
+The hooks and seven of the nine skills work on Copilot, and the
 session-start context there says the MCP tools cannot see the project's
 tests yet and that tests run through the shell. The MCP tool surface is
-wrong there, and the `tdd-task` agent and the `tdd` and `tdd-cycle`
-skills, which depend on it, do not ship to Copilot (`targets: { copilot:
-false }`). Claude Code is the primary host and remains fully
+wrong there, and the `tdd-task` and `test-engineer` agents and the `tdd`
+and `tdd-cycle` skills, which depend on it, do not ship to Copilot
+(`targets: { copilot: false }`). Claude Code is the primary host and remains fully
 supported.[^plugin-claude-md]
 
 ## What a fix would take

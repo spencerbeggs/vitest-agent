@@ -9,7 +9,7 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:13:54Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: cli-agent-register-agent
     resource: ../../packages/cli/src/commands/agent.ts
@@ -22,13 +22,15 @@ verified:
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2026-11-29T22:13:54Z
+  - by: human:spencer
+    at: 2026-12-04T21:03:02Z
 x-okfit-integrity:
   generated:
-    body: 864a6b0ae174c5b8
+    body: a07f8deb9d46614a
   verified:
     by: human:spencer
-    at: 2026-11-29T22:13:54Z
-    content: 32b99b8c13ba233a
+    at: 2026-12-04T21:03:02Z
+    content: b49cce00a0996db5
 ---
 
 # Sidecar CLI over mcp_tool Hooks
@@ -84,11 +86,13 @@ unacceptable for `PreToolUse` Bash interception, which fires on every
 Bash tool call — that hot path is deliberately routed around the CLI
 sidecar entirely by the three-layer bash prefilter and native SEA binary
 from Decision 42, rather than by making the sidecar itself faster. That
-was the state when this choice was made. On Claude Code the hook entry now
-carries a `Bash(*test*)` `if` rule, so the host starts the hook only for a
-command containing `test`; Copilot still starts it on every Bash call, and
-the script's own filter is unchanged (see the `if` prefilter block in [the
-agent plugin module](../modules/claude-code-plugin.md#hook-architecture)).
+was the state when this choice was made. `@vitest-agent/plugin` 7 retired
+the SEA binary and the `bash.sh` hook it served: a bundled Node module
+hook now prefixes the agent ids, and only for a tracked subagent ([Decision
+90](90-bash-run-attribution.md)). The choice recorded here is unchanged.
+"The sidecar" in this Decision means the `vitest-agent agent` CLI commands
+(`register-agent`, `end-agent`), which still exist, and never the retired
+`@vitest-agent/sidecar` package.
 The sidecar pattern generalizes: any future hook that needs a computed value
 an `mcp_tool` substitution cannot express reaches for the same `agent`
 namespace rather than a new communication mechanism.

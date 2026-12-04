@@ -23,10 +23,10 @@ sources:
     resource: ../../pnpm-workspace.yaml
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 7a21aa76a551a314
+    body: aaa386909ecf5ae4
 ---
 
 # playground
@@ -84,14 +84,16 @@ takes for a different reason (see [Decision
 
 `pnpm-workspace.yaml` lists `playground` as a top-level workspace member
 alongside `packages/*`, `plugin`, and `website`[^pnpm-workspace]. The
-root `vitest.config.ts` calls `AgentPlugin.discover()` to auto-detect every
-workspace package's test project rather than hand-listing them, so
-`playground` is picked up the same way any `packages/*` member is — as
-project `playground`, contributing to the repository's coverage numbers on
-every test run[^vitest-config][^playground-readme]. `src/cache.test.ts`,
-`src/lifecycle.ts`'s companion tests, and the rest of `playground/src/*.test.ts`
+root `vitest.config.ts` lists its projects explicitly, one
+`packageProject(name, dir)` line per workspace package. `playground` has
+its own line, with an `include` of `playground/src/**` test files in place
+of the `__test__/` default the other packages use. It runs as project
+`playground` and contributes to the repository's coverage numbers on every
+coverage run[^vitest-config][^playground-readme]. `src/cache.test.ts`,
+and the rest of `playground/src/*.test.ts`
 sit directly under the package's `src/`, which is one of the two locations
-(`src/` and `__test__/`) `classifyTestPath` recognizes as discoverable —
+(`src/` and `__test__/`) of the recommended layout `classifyTestPath`
+judges. The project's `include` glob is what makes Vitest collect them —
 see [Test-Path Classification](../invariants/test-path-classification.md).
 
 [^playground-readme]: `playground/README.md`

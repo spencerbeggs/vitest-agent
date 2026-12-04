@@ -29,6 +29,41 @@
 * Added The coverage check has no baseline on a fresh database, and judges targets only for the whole workspace
 * Added The coverage ratchet lives in the database, and a separate command checks it
 * Updated vitest-agent agent plugin (Claude Code and Copilot)
+* Updated @vitest-agent/sidecar
+* Added A config lists its projects and a test file states its own tags
+* Added A shell Vitest run and run_tests are both first class; only the TDD agent is gated
+* Updated AgentPlugin.discover() / DiscoverStrategy
+* Added CI run records are imported into their own tables, as an experiment
+* Added Coverage is an opt-in run, and a run without it is still recorded
+* Updated Coverage is one workspace-wide map, reported under every project
+* Updated Declared runtime imports — every runtime import is in its own package's manifest
+* Updated Discovery Walks Run on @effected/walker's Sync Descent
+* Updated Fail Open on Non-Default Discovery via Lexical Config Detection
+* Updated Ranked layering — every workspace edge points strictly downward
+* Updated Reporter and MCP history looks wiped after an upgrade but sits orphaned under ~/.vitest-agent
+* Updated Reporter contract
+* Updated Scoped-run source mapping is a filename regex, not an import graph
+* Updated Session Values Through pluginfinity Session Env
+* Added Shared CI history — from an imported artifact to a CI action
+* Updated Sidecar CLI over mcp_tool Hooks
+* Updated Strict MCP tool inputs — every served input rejects unknown keys
+* Updated Test kind vs. Vitest tag
+* Updated Test layout — flat __test__ directories, explicit projects, and authored kind tags
+* Updated Test patterns — layers, in-process MCP, spawned-bin crash injection, and virtual filesystems
+* Updated Test-path classification — one pure rule for the recommended test layout
+* Updated The Copilot MCP server cannot locate the project
+* Updated The Walker Test Adapter Sits on memfs' Promises Port
+* Updated The reporter builds a fresh Effect layer on every onTestRunEnd call
+* Updated Unified DiscoverStrategy + DiscoverBuilder
+* Added Upgrade a consumer from the 6.x family to 7.0
+* Updated Vitest-Native Tag Classification
+* Updated XDG data-root fallback splits between the reporter and the hook routes
+* Updated playground
+* Updated Deterministic XDG Path Resolution
+* Updated Ranked Carrier Package Graph with Kit-Owned Environment Detection
+* Updated run_tests Timeout as a Typed Effect Error
+* Added A free-form test engineer agent beside the gated TDD agent, tracked but not gated
+* Updated Copilot sessions carry no agent attribution
 
 ## 2026-12-03
 

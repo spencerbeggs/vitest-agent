@@ -19,3 +19,5 @@ vitest-agent db import ci-records
 - `--format json` prints the counts.
 
 Imported runs are kept apart from the project's own runs. Each project keeps its newest 200.
+
+This command is experimental in 7.0. Its flags and the shape of what it stores may change in a minor release.

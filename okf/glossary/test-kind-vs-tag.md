@@ -2,80 +2,81 @@
 type: Glossary
 title: Test kind vs. Vitest tag
 description: >-
-  "Test kind" (unit/int/e2e) is a filename-derived classification this
-  repository invents and injects as a Vitest tag at collection time; it is
-  not something Vitest itself understands or a test declares.
+  "Test kind" (unit/int/e2e) is this repository's name for three Vitest tags
+  whose definitions AgentPlugin.TAGS exports. A test has a kind only because
+  its file declares the tag; a filename suffix alone tags nothing.
 status: stable
 tags: [dx, testing, architecture]
 generated:
   by: okfit/claude-code
-  at: 2026-09-14T02:24:39Z
+  at: 2026-12-04T20:59:20Z
 sources:
-  - id: test-location
-    resource: ../../packages/sdk/src/utils/test-location.ts
-  - id: discover-strategy
-    resource: ../../packages/plugin/src/utils/discover-strategy.ts
-  - id: inject-tags
-    resource: ../../packages/plugin/src/utils/inject-tags.ts
+  - id: tag-presets
+    resource: ../../packages/plugin/src/utils/tag-presets.ts
   - id: vitest-config
     resource: ../../vitest.config.ts
-  - id: vitest-tags-filter
-    resource: https://vitest.dev/guide/cli.html
+  - id: vitest-test-tags
+    resource: https://vitest.dev/guide/test-tags
 x-okfit-integrity:
   generated:
-    body: 9e28ff4f1953d300
+    body: 52f39e864c86a8c7
 ---
 
 # Test kind vs. Vitest tag
 
-Vitest 5 ships a native tagging feature: any test or suite can carry
-arbitrary string tags, and `--tags-filter` selects a run by them. This
-repository layers a second, unrelated concept — **test kind** — on top of
-that mechanism, and the two are easy to conflate because the kind ends up
-expressed *as* a tag.
+Vitest 5 ships a tagging feature. A test, a suite or a whole file can carry
+string tags, a config defines each tag's options under `test.tags`, and
+`--tags-filter` selects a run by them[^vitest-test-tags]. **Test kind** is
+this repository's name for three of those tags: `unit`, `int` and `e2e`.
+A kind is an ordinary Vitest tag. It is not a second mechanism.
 
-## Test kind: filename-derived, not declared
+## Test kind: declared by the file
 
-A test's kind (`unit`, `int`, or `e2e`) is never written by the test's
-author. `DefaultDiscoverStrategy.classify` derives it purely from the
-filename suffix: `.e2e.test.*` / `.e2e.spec.*` → `"e2e"`, `.int.test.*` /
-`.int.spec.*` → `"int"` (60 s timeout), everything else discoverable under
-`src/` or `__test__/` → `"unit"` (`packages/plugin/src/utils/discover-strategy.ts:222-239`).
-The discoverable locations themselves are `SRC_DIR` (`"src"`) and `TEST_DIR`
-(`"__test__"`), the single source of truth in
-`packages/sdk/src/utils/test-location.ts:4-7`.
+A test has a kind only because its file says so. The usual form is a
+`@module-tag` line in the comment at the top of the file, which tags every
+test in it:
 
-## Injection: a Vite transform, not test-file code
+```ts
+/**
+ * @module-tag e2e
+ */
+```
 
-Once a file is classified, `injectTags` prepends a two-line guarded prelude
-to the compiled source that calls Vitest's `TestRunner.getCurrentSuite()`
-and unions the classified tags into the file's task
-(`packages/plugin/src/utils/inject-tags.ts:23-33`). Vitest's own runner then
-unions parent tags into every suite and test it registers, so the injected
-kind tag reaches every declaration form — native `it`/`test`, wrapper
-testers, `test.extend` aliases, and dynamically registered tests — without
-the test file ever mentioning it. `vitest.config.ts` threads the resulting
-`tags` map straight into `defineConfig({ test: { tags } })`
-(`vitest.config.ts:8-12`).
+A `tags` option on a test or suite works too. An untagged file has no kind
+tag. This repository reads an untagged file as a unit test and does not tag
+it `unit`.
 
-## The collision
+## The definitions: `AgentPlugin.TAGS`
 
-Because the kind rides Vitest's native tag mechanism, `vitest --tags-filter
-"e2e"` genuinely works — but it works by querying an *injected* tag, not a
-tag any test declared, and there is no way to look at a test file's source
-and see its kind; it is entirely a function of where the file lives and
-what its filename ends in. Someone reaching for Vitest's tag feature and
-expecting to find `unit`/`int`/`e2e` declared inline, or assuming a
-`test.tags` value the author wrote controls kind classification, will be
-looking in the wrong place — the filename and directory decide it, and a
-custom `DiscoverStrategy.classify` can layer additional tags on top but
-never on the same file-suffix axis without also changing what
-`classifyTestPath` accepts as a valid location.
+`AgentPlugin.TAGS` holds the three tag definitions: `unit` with no
+options, `int` with a 60 s timeout, and `e2e` with a 120 s timeout and 2
+retries in CI[^tag-presets]. A config spreads it into `test.tags` beside
+its own tags[^vitest-config]. The export defines the tags. It applies them
+to nothing.
 
-One retired detail: nested `__test__/` directories deeper than a package
-root (issue #184) are not discovered at all — only `<package>/src/` and
-`<package>/__test__/`, both anchored at the package root, are scanned.
+## The trap
 
-See [Convention test-layout](../conventions/test-layout.md),
-[Invariant test-path-classification](../invariants/test-path-classification.md),
-and [Decision 23](../decisions/23-vitest-native-tag-classification.md).
+Through plugin 6 a kind was derived from the filename. A Vite transform
+tagged `*.e2e.test.ts` as `e2e` and `*.int.test.ts` as `int`, and every
+other test as `unit`. Plugin 7 removed that transform
+([Decision 95](../decisions/95-explicit-projects-authored-tags.md)).
+
+The suffix is still the naming convention here, so it is easy to assume
+it still does something. It does not. A `*.e2e.test.ts` file with no
+`@module-tag e2e` line gets Vitest's default 5 s timeout and no retries,
+and `--tags-filter "e2e"` does not select it. To see a test's kind, read
+the top of its file, not its name.
+
+A second difference from the wider ecosystem: `unit` here is mostly the
+absence of a tag. `--tags-filter "unit"` selects only files that declare
+it. To run the tests that are neither `int` nor `e2e`, filter with
+`--tags-filter "!int && !e2e"`.
+
+See [Convention: test layout](../conventions/test-layout.md),
+[Invariant: test-path classification](../invariants/test-path-classification.md),
+and [Decision 23](../decisions/23-vitest-native-tag-classification.md) for
+why kind rides Vitest's tags at all.
+
+[^vitest-test-tags]: <https://vitest.dev/guide/test-tags>
+[^tag-presets]: `../../packages/plugin/src/utils/tag-presets.ts`
+[^vitest-config]: `../../vitest.config.ts`

@@ -18,7 +18,7 @@ sources:
     resource: ../../packages/plugin/src/utils/walker-fs.ts
     title: WalkerFileSystem and nodeWalkerFs
   - id: find-test-files-test
-    resource: ../../packages/plugin/__test__/find-test-files.test.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/__test__/find-test-files.test.ts
     title: The two symlink-branch cases for findTestFiles
   - id: pnpm-workspace
     resource: ../../pnpm-workspace.yaml

@@ -1,7 +1,7 @@
 ---
 type: Convention
-title: Test layout — flat __test__ directories, src co-location, and kind-by-suffix
-description: "A test file is discoverable only under a workspace package's src/ or __test__/, only three helper dirs sit directly under __test__/ are excluded, and a subprocess-spawning test must carry the .e2e.test.ts suffix or it times out in CI."
+title: Test layout — flat __test__ directories, explicit projects, and authored kind tags
+description: "Put a test under its package's __test__/, list every package as a project in the root vitest.config.ts, and state a test's kind with an @module-tag line. A test that spawns a process must carry @module-tag e2e or it times out in CI. The src/ and __test__/ layout rule is advice: a project's include globs decide what Vitest collects."
 tags: [testing, dx]
 status: stable
 stale_after: 2027-03-13T00:00:00Z
@@ -9,114 +9,123 @@ sources:
   - id: test-location
     resource: ../../packages/sdk/src/utils/test-location.ts
     title: classifyTestPath and the layout constants
-  - id: discover-strategy
-    resource: ../../packages/plugin/src/utils/discover-strategy.ts
-    title: DefaultDiscoverStrategy — tags, timeouts, and filename-suffix classification
+  - id: tag-presets
+    resource: ../../packages/plugin/src/utils/tag-presets.ts
+    title: The unit, int and e2e tag definitions behind AgentPlugin.TAGS
   - id: vitest-config
     resource: ../../vitest.config.ts
-    title: Root vitest.config.ts — AgentPlugin.discover() and test.tags
+    title: Root vitest.config.ts — the explicit project list and test.tags
   - id: check-test-path
     resource: ../../packages/cli/src/commands/agent.ts
     title: "`vitest-agent agent check-test-path` subcommand"
+  - id: test-location-hook
+    resource: ../../plugin/hooks/pre-tool-use/test-location.sh
+    title: The test-location hook, which adds a note and never denies
 generated:
   by: okfit/claude-code
-  at: 2026-10-01T00:18:42Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 5ae61f181d25f25f
+    body: 9391caa9fa1c0704
 ---
 
-# Test layout — flat __test__ directories, src co-location, and kind-by-suffix
+# Test layout — flat __test__ directories, explicit projects, and authored kind tags
 
-## Put a test file under a package's `src/` or its `__test__/`, never anywhere else
+## Put a test file under its package's `__test__/`
 
-`classifyTestPath` is the single source of truth for where a test file may
-live[^test-location]. It walks the supplied workspaces, finds the deepest one
-that contains the path, and looks at the first path segment relative to that
-workspace root: `src` is always `valid` (co-located tests are supported), and
-`__test__` is `valid` unless the segment directly beneath it is a helper
-directory. Anything else — a test file sitting at the package root, under
-`lib/`, or under any directory name other than `src`/`__test__` — is
-`invalid`, and the classifier returns a `suggestedPath` that relocates it
-under `<package>/__test__/<basename>`. A path that never resolves to a
-workspace, or that crosses a directory discovery never walks into
-(`node_modules`, `.git`, `dist`), returns `null` — not a verdict, and callers
-must fail open rather than treat that as invalid.
+In this repository a package's tests live in `packages/<name>/__test__/`,
+flat. The root `vitest.config.ts` builds each project with
+`packageProject(name, dir)`, whose `include` is
+`<dir>/__test__/**/*.{test,spec}.{ts,tsx}`[^vitest-config]. A test file
+anywhere else in a package is not collected, because no project's
+`include` matches it. The one exception is `playground`, which keeps its
+tests beside the source they exercise and overrides `include` to
+`playground/src/**`.
 
-`@vitest-agent/plugin`'s `discoverProjects` scanner and `DiscoverStrategy`
-consume the same constants (`SRC_DIR`, `TEST_DIR`, `TEST_FILE_GLOB_SUFFIX`),
-so the include globs a Vitest project actually runs and the rule
-`classifyTestPath` states agree by construction — one of them changing
-without the other changing is a bug, not a design choice.
+## Add a project line for a new package
+
+The root config lists its projects explicitly, one `packageProject` call
+per workspace package[^vitest-config]. Nothing discovers a package. When
+you add a package with tests, add its line to the `projects` array. Then
+run `vitest list --project <name>` and check that its files appear.
 
 ## Only `fixtures/`, `snapshots/`, and `utils/` directly under `__test__/` are excluded
 
-The helper-directory exclusion is anchored at the test root: `classifyTestPath`
-looks only at the segment immediately beneath `__test__/` (its "root
-intermediate" segment), not at every intermediate segment on the path[^test-location].
-A suite at `__test__/fixtures/foo.test.ts` is `excluded`; a suite at
-`__test__/unit/utils/foo.test.ts` is an ordinary discoverable test, because
-`utils` there is not the segment directly under `__test__/`. Checking every
-intermediate segment used to sweep nested suites like that out of discovery
-silently — issue #184's report was reclassified as invalid rather than
-"fixed" by widening the include glob, because the reporting file was never a
-legal test location in the first place; the correct fix anchored the include
-globs at each package root instead of loosening them to an unanchored
-`**/__test__/**` pattern that would have globbed the whole repository.
+Each project excludes `<dir>/__test__/{fixtures,snapshots,utils}/**`, and
+restates Vitest's default excludes because a custom `exclude` replaces
+them[^vitest-config]. The exclusion is anchored at the test root. A suite at
+`__test__/fixtures/foo.test.ts` is not collected. A suite at
+`__test__/unit/utils/foo.test.ts` is an ordinary test, because `utils`
+there is not the directory directly under `__test__/` (issue 251). Put
+support files, and test files a fixture runs for itself, in one of the
+three helper directories.
 
-## Classify test kind by filename suffix, not by directory or config
+## State a test's kind with `@module-tag`, and keep the filename suffix
 
-`DefaultDiscoverStrategy` registers three Vitest-native tags — `unit`, `int`,
-`e2e` — and a `classify` method that matches the test module's filename
-against two regexes: `.int.test.*` / `.int.spec.*` becomes `"int"`,
-`.e2e.test.*` / `.e2e.spec.*` becomes `"e2e"`, and everything else defaults
-to `"unit"`[^discover-strategy]. The plugin's Vite `transform` hook injects a
-per-file prelude that applies the resolved tags to the file's task, so every
-suite and test declared in that file inherits them at collection time. Filter
-a run by kind with Vitest's native tag-expression syntax
-(`--tags-filter "unit"`), not with a project name or a directory pattern —
-`AgentPlugin.discover()` feeds both `projects` and `tags` into
-`defineConfig({ test })`[^vitest-config].
+Test kind is an authored tag. Nothing tags a file by its name. Put the tag
+in the comment at the top of the file:
 
-## Give a subprocess-spawning test the `.e2e.test.ts` suffix, never plain `.test.ts`
+```ts
+/**
+ * @module-tag e2e
+ */
+```
 
-The `int` tag carries a 60 s timeout and the `e2e` tag a 120 s timeout plus
-retry `2` in CI (`@effected/env`'s CI rule, read when the strategy is
-constructed: `CI=false` or `CI=0` does not count); the `unit` tag carries neither,
-so an unsuffixed test falls through to Vitest's own 5 s default
-timeout[^discover-strategy]. A test that spawns a real process — a built CLI
-or MCP bin, a competing-process advisory-lock race — routinely exceeds 5 s
-between spawn and handshake. Name that file `*.e2e.test.ts` so the suffix
-classifier grants it the 120 s budget; a plain `.test.ts` doing the same work
-classifies as `unit` and times out under CI load rather than under the code
-being wrong.
+Name a file `*.e2e.test.ts` and give it `@module-tag e2e`. Name a file
+`*.int.test.ts` and give it `@module-tag int`. Leave a unit test
+untagged. The suffix is a naming convention that tells a reader the kind.
+The tag is what Vitest acts on. Write both.
 
-## Use `vitest-agent agent check-test-path` for the one check the pure classifier cannot make
+The root config spreads `AgentPlugin.TAGS` into `test.tags`, which defines
+`unit`, `int` (60 s timeout) and `e2e` (120 s timeout, 2 retries in
+CI)[^tag-presets]. Filter a run by kind with Vitest's tag expression, for
+example `--tags-filter "int"`, and by package with `--project`.
 
-`classifyTestPath` is pure, so the nested-`package.json` boundary — a
-directory inside a workspace package that declares its own manifest and is
-therefore an independent unit whose tests belong to a different discovery
-pass — needs a filesystem probe `classifyTestPath` itself cannot perform.
-`vitest-agent agent check-test-path <path>` applies that additional check
-against the resolved project directory and exits non-zero (fails open) when
-it fires, matching where the discovery file walker stops
-descending[^check-test-path].
+## Tag anything that spawns a process `e2e`
+
+A test that spawns a process, or runs Vitest in-process, must carry
+`@module-tag e2e`. Without the tag it gets Vitest's 5 s default timeout
+and no retries. A real spawn plus a handshake routinely takes longer than
+that under CI load, so the test times out while the code is correct. The
+`.e2e.test.ts` name alone does not help.
+
+## Treat the `src/` and `__test__/` rule as advice
+
+`classifyTestPath` in `@vitest-agent/sdk` judges a path against the
+recommended layout: a test file under `<workspace>/src/**` or
+`<workspace>/__test__/**`, outside the three helper
+directories[^test-location]. The verdict is advice. It does not say what
+Vitest collects, because a project's own `include` globs decide that and
+the rule never reads them.
+
+`vitest-agent agent check-test-path <path>` prints that verdict. It adds
+one filesystem check the pure rule cannot make: a nested `package.json`
+between the package root and the file marks an independent unit, and the
+command renders no verdict there[^check-test-path]. The agent plugin's
+test-location hook calls it when a `Write` creates a new test file. For a
+path outside the recommended layout the hook adds a note that names the
+recommended path. It never denies the write[^test-location-hook].
+
+When the note appears, or when you are unsure, run `vitest list <file>`.
+That is the exact answer to whether a project collects the file.
 
 ## Related concepts
 
+- [Decision 95 — A config lists its projects and a test file states its
+  own tags](../decisions/95-explicit-projects-authored-tags.md) is the
+  rationale for explicit projects, authored tags and the advisory hook.
 - [test-path-classification invariant](../invariants/test-path-classification.md)
-  states `classifyTestPath` as a code-enforced property rather than a
-  followed convention.
-- [discover-api interface](../interfaces/discover-api.md) documents
-  `AgentPlugin.discover()` and `DiscoverStrategy` from the consumer's side.
-- [Decision 23 — Vitest-Native Tag Classification](../decisions/23-vitest-native-tag-classification.md)
-  is the rationale for classifying kind by tag rather than by a separate
-  project or directory.
-- [test-kind-vs-tag glossary entry](../glossary/test-kind-vs-tag.md) names the
-  collision between this repository's filename-derived `unit`/`int`/`e2e`
-  kinds and Vitest's own general-purpose tag-expression feature.
+  states what `classifyTestPath` guarantees.
+- [test-kind-vs-tag glossary entry](../glossary/test-kind-vs-tag.md)
+  separates this repository's three kinds from Vitest's general tag
+  feature.
+- [test-patterns convention](./test-patterns.md) documents the test shapes
+  that go in these files.
+- [discover-api interface](../interfaces/discover-api.md) is the removed
+  discovery API, kept as history.
 
-[^test-location]: ../../packages/sdk/src/utils/test-location.ts
-[^discover-strategy]: ../../packages/plugin/src/utils/discover-strategy.ts
-[^vitest-config]: ../../vitest.config.ts
-[^check-test-path]: ../../packages/cli/src/commands/agent.ts
+[^test-location]: `../../packages/sdk/src/utils/test-location.ts`
+[^tag-presets]: `../../packages/plugin/src/utils/tag-presets.ts`
+[^vitest-config]: `../../vitest.config.ts`
+[^check-test-path]: `../../packages/cli/src/commands/agent.ts`
+[^test-location-hook]: `../../plugin/hooks/pre-tool-use/test-location.sh`

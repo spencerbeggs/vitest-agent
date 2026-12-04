@@ -6,7 +6,7 @@ status: stable
 tags: [architecture, testing]
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-04T20:59:20Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -18,13 +18,15 @@ verified:
     at: 2026-11-25T18:58:41Z
   - by: human:spencer
     at: 2026-12-04T00:16:50Z
+  - by: human:spencer
+    at: 2026-12-04T21:02:55Z
 x-okfit-integrity:
   generated:
-    body: c0e6e2c8897ee5b6
+    body: 5f5461ae490cfe9a
   verified:
     by: human:spencer
-    at: 2026-12-04T00:16:50Z
-    content: d9a9e5ce113bd2dd
+    at: 2026-12-04T21:02:55Z
+    content: 01acf7aebaddaa73
 ---
 
 # Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
@@ -32,9 +34,16 @@ x-okfit-integrity:
 > **Superseded in part** by [Decision 91 — Coverage targets are a
 > signal](./91-coverage-target-verdict.md). The `COVERAGE_LEVELS` /
 > `COVERAGE_LEVELS_PER_FILE` presets, the sdk `CoverageLevel` module and the
-> `TARGET_WITHOUT_THRESHOLD` warning described below are removed. The
-> `coverageMode` derivation, `COVERAGE_AUTOUPDATE` and the `ConfigValidation`
-> rule registry still stand.
+> `TARGET_WITHOUT_THRESHOLD` warning described below are removed.
+>
+> **Superseded in part** by [Decision 96 — Coverage is an opt-in
+> run](./96-coverage-opt-in-run.md). `coverageMode` is still derived from
+> `coverage.enabled`, but `ui-only` no longer skips the persistence
+> pipeline: a run without coverage is recorded. Only the `persist` option
+> and `VITEST_AGENT_PERSIST` skip the database.
+>
+> `COVERAGE_AUTOUPDATE` and the `ConfigValidation` rule registry still
+> stand.
 
 ## Context
 

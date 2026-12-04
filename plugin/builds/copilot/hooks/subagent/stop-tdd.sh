@@ -1,8 +1,9 @@
 #!/bin/bash
-# SubagentStop hook scoped to tdd-task: close out the subagent's
-# agents.ended_at via the state file written by SubagentStart, then generate
-# the structured handoff message via wrapup --kind=tdd_handoff and store it as
-# a note turn on the parent session.
+# SubagentStop hook for this plugin's own agents (va_tracked_agent: tdd-task
+# and test-engineer): close out the subagent's agents.ended_at via the state
+# file written by SubagentStart. For tdd-task only, it then generates the
+# structured handoff message via wrapup --kind=tdd_handoff and stores it as a
+# note turn on the parent session.
 
 set -euo pipefail
 
@@ -11,7 +12,7 @@ set -euo pipefail
 hook_require_input
 
 agent_type=$(hook_input agent_type)
-if ! va_is_tdd_agent "$agent_type"; then
+if ! va_tracked_agent "$agent_type" >/dev/null; then
 	hook_noop
 	exit 0
 fi
@@ -66,6 +67,13 @@ if [ -n "$state_file" ] && [ -f "$state_file" ]; then
 		hook_debug "end-agent (subagent): agent=$subagent_agent_id"
 	fi
 	rm -f "$state_file"
+fi
+
+# The handoff is the TDD task's summary. Any other tracked agent has no task,
+# and its final message is its report.
+if ! va_is_tdd_agent "$agent_type"; then
+	hook_noop
+	exit 0
 fi
 
 # Generate the handoff message using the wrapup CLI in tdd_handoff mode.

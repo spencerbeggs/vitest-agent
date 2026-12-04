@@ -5,10 +5,10 @@ description: What this project is, its boundaries, and its non-goals.
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T21:45:35Z
 x-okfit-integrity:
   generated:
-    body: 82de143494c7010f
+    body: ba165507c6ebeac9
 ---
 
 # vitest-agent
@@ -45,16 +45,22 @@ now guards the runtime imports a consumer's install depends on (see
 ## The six primary capabilities
 
 1. **`AgentPlugin` + `AgentReporter`.** A Vitest plugin
-   (`packages/plugin/src/plugin.ts:316`, `export function AgentPlugin`)
+   (`packages/plugin/src/plugin.ts:270`, `export function AgentPlugin`)
    registered in `vitest.config.ts` (`vitest ^5.1.0`) that detects the
    executor (human / agent / CI), manages the reporter chain, runs a
-   `ConfigValidation` service for coverage-config diagnostics, and gates Full
-   vs. UI-only reporting modes on Vitest's native `coverage.enabled`. Rendering
+   `ConfigValidation` service for coverage-config diagnostics, and records
+   every run. Coverage is an opt-in run (`--coverage`, or `coverage: true`
+   on MCP `run_tests`), and a run without it is recorded with no coverage
+   rows. A config writes `test.projects` and `test.tags` itself, with
+   `AgentPlugin.TAGS` supplying the `unit`, `int` and `e2e` tag
+   definitions; automatic discovery was removed in plugin 7. Rendering
    is pluggable via the `VitestAgentReporterFactory` contract ([Interface
    reporter-contract](interfaces/reporter-contract.md)).
 2. **`vitest-agent` CLI.** An `effect/cli`-based utility bin
    (`packages/cli/src/commands/`) with a four-command tree: `doctor`, `db`
-   (`path` / `prune` / `reset` / `query`), `coverage` (`check` /
+   (`path` / `prune` / `reset` / `query` / `import`, the last loading run
+   records from CI so `test_history` reports the tests that failed there;
+   experimental in 7.0), `coverage` (`check` /
    `rebaseline`: recorded coverage judged against its baseline and the
    targets, exit 1 on a regression or a missed target, so CI reports
    coverage as its own status), and `agent` — hook-driven plumbing
@@ -81,9 +87,10 @@ now guards the runtime imports a consumer's install depends on (see
    and [Decision 94](decisions/94-coverage-ratchet-and-check.md).
 5. **MCP server.** An Effect-native server (`packages/mcp/src/toolkit.ts`)
    built on `effect/ai`'s `McpServer` over stdio — no MCP SDK, no
-   tRPC, no zod (`packages/mcp/package.json` declares neither dependency). One
+   tRPC, no zod (`packages/mcp/package.json` declares neither dependency). It
+   serves 31 tools, one
    file per tool under `packages/mcp/src/tools/`, gathered into a single
-   `Toolkit` (`Toolkit.make`, `packages/mcp/src/toolkit.ts:42`) and registered
+   `Toolkit` (`Toolkit.make`, `packages/mcp/src/toolkit.ts:53`) and registered
    under a strict-input contract, plus six framing-only
    `McpServer.prompt` prompts. See [Interface
    mcp-tools](interfaces/mcp-tools.md).
@@ -93,9 +100,10 @@ now guards the runtime imports a consumer's install depends on (see
    GitHub Copilot plugin (`plugin/builds/copilot`). It provides an MCP
    loader that execs the consumer's own `node_modules/.bin/vitest-agent-mcp`,
    lifecycle hooks for session/turn capture, a `tdd-task` subagent enforcing
-   evidence-bound red-green-refactor phase transitions, and seven
-   skills, including the `/vitest-agent:tdd` entry point. The Copilot
-   build carries five of the skills and no TDD agent. See [Module
+   evidence-bound red-green-refactor phase transitions, a free-form
+   `test-engineer` subagent for testing work that is not test-first, and
+   nine skills, including the `/vitest-agent:tdd` entry point. The Copilot
+   build carries seven of the skills and neither agent. See [Module
    claude-code-plugin](modules/claude-code-plugin.md).
 
 ## Boundaries
@@ -141,8 +149,9 @@ engine](modules/engine.md)); no process keeps its own copy of run data.
   independently; there is no lockstep version bump across the family (see
   [Module workspace](modules/workspace.md)).
 - **No agent hosts beyond Claude Code and Copilot.** `plugin/` builds for
-  exactly those two hosts. Copilot runs the hooks and five of the seven
-  skills, without the `tdd-task` agent or the two TDD skills; its MCP
+  exactly those two hosts. Copilot runs the hooks and seven of the nine
+  skills, without the `tdd-task` and `test-engineer` agents or the two
+  TDD skills; its MCP
   server cannot locate the project and its sessions carry no agent
   attribution (see
   [Limitation](limitations/copilot-mcp-server-cannot-locate-the-project.md)

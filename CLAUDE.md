@@ -19,7 +19,7 @@ This is a pnpm monorepo. Workspaces are defined in `pnpm-workspace.yaml`:
 | `@vitest-agent/pnpm-plugin-vitest-agent` | `packages/pnpm-plugin-vitest-agent/` | pnpm config dependency (built with `rolldown-pnpm-config`) serving `catalog:vitest-agent` (every publishable family package but itself) and `catalog:vitest` (Vitest, the coverage providers, `vite`), each with a `:peers` twin. Owns the root `pnpm catalog:check` / `catalog:sync` script and the Catalog Sync workflow. A `tooling` entry in `layers.json`: no runtime workspace edges |
 | `docs` | `website/` | RSPress 2.0 user-facing documentation site for the whole family, deployed to `https://vitest-agent.dev` via Cloudflare Pages. Private (never published), versions independently |
 | `playground` | `playground/` | Dogfooding sandbox — intentionally imperfect code for agent demos |
-| `@vitest-agent/ai-plugins` | `plugin/` | The agent plugin (hooks, skills, the `tdd-task` agent, MCP loader), one pluginfinity source built into `plugin/builds/claude` (Claude Code) and `plugin/builds/copilot` (GitHub Copilot). Private tracking package — versioned by changesets, released on GitHub, never published to npm |
+| `@vitest-agent/ai-plugins` | `plugin/` | The agent plugin (hooks, skills, the `tdd-task` and `test-engineer` agents, MCP loader), one pluginfinity source built into `plugin/builds/claude` (Claude Code) and `plugin/builds/copilot` (GitHub Copilot). Private tracking package — versioned by changesets, released on GitHub, never published to npm |
 
 The seven publishable packages, plus the pnpm config dependency, live under `packages/`. The agent plugin at `plugin/` is a workspace member whose private `package.json` exists only so changesets can version it and so it can depend on `pluginfinity`. Root-level configs (`turbo.json`, `biome.json`, etc.) apply to all workspaces; scope commands with `--filter='./packages/<name>'`.
 
@@ -119,19 +119,23 @@ Six primary capabilities:
    hooks on pluginfinity's hook library that resolve the CLI via `va_cli`
    (`VITEST_AGENT_CLI_CMD` override → relative `node_modules/.bin/vitest-agent`
    → `vitest-agent` on `PATH` → fail open with a no-op; never a package-manager
-   dispatch or `npx`), the `tdd-task` subagent, and 8 skills (`tdd`, the
+   dispatch or `npx`), the `tdd-task` subagent, the free-form `test-engineer` subagent
+   (reviews, tests for existing code, failing or flaky tests, coverage,
+   test config; no phase gates, hands test-first work back, #833), and 9 skills (`tdd`, the
    main agent's dispatch half and also `/vitest-agent:tdd <goal>`;
    `tdd-cycle`, the one skill preloaded into `tdd-task`, holding the gates;
    `operating-vitest-agent`; the path-triggered `test-discovery`;
-   `ci-caching`; and the user-invoked `setup` / `configure` / `eject`). A topic is a
+   `ci-caching`; `writing-tests`, the Vitest features agents skip (assertion
+   helpers, resource cleanup, conditional mocking, isolation, parallelism,
+   environments); and the user-invoked `setup` / `configure` / `eject`). A topic is a
    reference page of its skill, not a skill ([Decision
    89](okf/decisions/89-plugin-skill-granularity.md)). The plugin is the primary AI
    integration surface. Its PreToolUse Bash hook is a pluginfinity module
    hook, `hooks/pre-tool-use/attribute-run.ts` (bundled to `.mjs`, run with
    `node`): it puts the active agent's ids in front of each Vitest command
-   for a tracked subagent, and for the main agent on a host whose shell does
-   not see the session values (Copilot). It calls no CLI. Copilot gets
-   the hooks and 6 skills; `tdd-task`, `tdd` and `tdd-cycle` do not ship
+   for a tracked subagent. It ships to Claude Code only: a Copilot session
+   registers no agent yet. It calls no CLI. Copilot gets
+   the hooks and 7 skills; `tdd-task`, `test-engineer`, `tdd` and `tdd-cycle` do not ship
    there (`targets: { copilot: false }`), and its MCP server cannot learn
    the project yet.
 
@@ -148,7 +152,7 @@ bundle at `okf/`, not in this file — load only the concept you need:**
 - `okf/project.md` — the system overview, boundaries, and non-goals.
 - `okf/modules/<package>.md` — per-package deep dives (`sdk.md`,
   `engine.md`, `plugin.md`, `reporter.md`, `cli.md`, `mcp.md`, `ui.md`,
-  `sidecar.md`, `claude-code-plugin.md`, `website.md`, `playground.md`,
+  `sidecar.md` (history: retired in 7.0), `claude-code-plugin.md`, `website.md`, `playground.md`,
   `workspace.md`). Load only the file for the package you are touching.
 - `okf/decisions/*.md` — the "why" behind a design choice, e.g. [Decision
   70](okf/decisions/70-carrier-pattern-and-ranked-layering.md) for the
@@ -178,7 +182,7 @@ bundle at `okf/`, not in this file — load only the concept you need:**
 
 **For agent plugin details:**
 [`okf/modules/claude-code-plugin.md`](okf/modules/claude-code-plugin.md)
-(hooks, tdd-task agent, skills, MCP loader, dogfood workflow) and
+(hooks, the tdd-task and test-engineer agents, skills, MCP loader, dogfood workflow) and
 `plugin/CLAUDE.md` (layout, pluginfinity commands, per-host differences and quick-reference tables).
 
 ## Database Location
@@ -455,5 +459,6 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
 - [`okf/conventions/coverage-targets.md`](okf/conventions/coverage-targets.md)
   Load when working with coverage thresholds, exclusions, or targets.
 - [`okf/interfaces/discover-api.md`](okf/interfaces/discover-api.md)
-  describes the discovery API as it was through plugin 6; it is history
-  until the 7.0 concept sweep (#813) supersedes it.
+  is history: the discovery API as it was through plugin 6. Plugin 7
+  removed it; see [Decision
+  95](okf/decisions/95-explicit-projects-authored-tags.md).

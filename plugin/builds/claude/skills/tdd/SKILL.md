@@ -8,6 +8,8 @@ argument-hint: "<goal>"
 
 This page is for the main agent. Do not run the red-green-refactor cycle yourself: the `vitest-agent:tdd-task` agent has the MCP tools and the protocol that bind each phase to its evidence. Your part is to dispatch it, relay its progress, and clean up.
 
+**Use this page only for work built test-first:** a feature, a bug fix or a behavior change. Reviewing tests, adding tests to code that already exists, a failing or flaky test, raising coverage and changing the test configuration have no red phase. Dispatch `vitest-agent:test-engineer` for those, with the task in the launch prompt.
+
 ## Dispatch
 
 Start `vitest-agent:tdd-task` as a plain background subagent:

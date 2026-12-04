@@ -10,10 +10,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-10-27T13:30:27Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: find-test-files
-    resource: ../../packages/plugin/src/utils/find-test-files.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/src/utils/find-test-files.ts
     title: findTestFiles, directorySignature and the shared walk rules
   - id: walker-fs
     resource: ../../packages/plugin/src/utils/walker-fs.ts
@@ -22,26 +22,37 @@ sources:
     resource: ../../packages/plugin/__test__/utils/memfs-walker.ts
     title: memfsWalkerOps and seedMemfsWalker
   - id: find-test-files-test
-    resource: ../../packages/plugin/__test__/find-test-files.test.ts
+    resource: https://github.com/spencerbeggs/vitest-agent/blob/4488e3d610a24f59b8a6541c78c62f894decfd9e/packages/plugin/__test__/find-test-files.test.ts
     title: The symlink cases for findTestFiles
   - id: project-discovery-live
     resource: ../../packages/engine/src/layers/ProjectDiscoveryLive.ts
     title: The engine's discovery walk over the same walker
 x-okfit-integrity:
   generated:
-    body: b300e195fed9a999
+    body: 5a22bd29d1cea98b
   verified:
     by: human:spencer
-    at: 2026-11-25T18:58:41Z
-    content: e34550a05dc0bcdd
+    at: 2026-12-04T21:03:01Z
+    content: bb49b7cbb5adfea8
 verified:
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2026-11-25T18:58:41Z
+  - by: human:spencer
+    at: 2026-12-04T21:03:01Z
 ---
 
 # Discovery Walks Run on @effected/walker's Sync Descent
+
+> **Narrowed by** [Decision 95](./95-explicit-projects-authored-tags.md).
+> `@vitest-agent/plugin` 7 removed the plugin's discovery walks
+> (`findTestFiles`, `isTestShapedPackage`, `detectSetupFile` and the
+> cache-signature walk) and the `WalkerSyncOps` type re-export. The choice
+> still stands for the walks that remain: the plugin's module-cache
+> statistics read (`utils/module-cache-stats.ts`) and the engine's
+> `ProjectDiscoveryLive`. `find-test-files.ts` and its test no longer
+> exist.
 
 ## Context
 

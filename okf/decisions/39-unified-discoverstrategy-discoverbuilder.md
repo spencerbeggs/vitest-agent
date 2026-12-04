@@ -2,11 +2,12 @@
 type: Decision
 title: Unified DiscoverStrategy + DiscoverBuilder
 description: DiscoverStrategy collapses project detection and tag classification into one extensible contract, and AgentPlugin.discover() returns an immutable thenable DiscoverBuilder with an addProject escape hatch.
-status: stable
+status: deprecated
+superseded_by: 95-explicit-projects-authored-tags.md
 tags: [architecture, dx]
 generated:
   by: okfit/claude-code
-  at: 2026-09-29T20:39:41Z
+  at: 2026-12-04T20:59:20Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -14,7 +15,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 1a2cff02d7bce9e8
+    body: bfff595a0e4d085f
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -22,6 +23,13 @@ x-okfit-integrity:
 ---
 
 # Unified DiscoverStrategy + DiscoverBuilder
+
+> **Superseded** by [Decision 95 — A config lists its projects and a test
+> file states its own tags](./95-explicit-projects-authored-tags.md).
+> `AgentPlugin.discover()`, `DiscoverBuilder`, `DiscoverStrategy` and
+> `discoverProjects` were removed in `@vitest-agent/plugin` 7. The text
+> below records the choice as it was made. The files it names no longer
+> exist.
 
 ## Context
 

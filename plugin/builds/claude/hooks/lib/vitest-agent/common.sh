@@ -8,6 +8,7 @@
 #
 #   va_cli <dir>            resolve the vitest-agent CLI for a project
 #   va_is_tdd_agent <type>  is this agent_type the tdd-task subagent?
+#   va_tracked_agent <type> the name of a subagent this plugin registers, or fail
 #   va_mcp_op <tool-name>   strip this plugin's MCP prefix from a tool name
 #   va_state_dir            per-plugin persistent state directory
 #   va_is_install_cmd <cmd> could a shell command move installed packages?
@@ -109,6 +110,20 @@ va_cli() {
 va_is_tdd_agent() {
 	case "$1" in
 	"vitest-agent:tdd-task") return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# Print the agent name (`tdd-task`, `test-engineer`) when <agent_type> is one
+# of this plugin's own agents, else return 1. SubagentStart registers each of
+# them, so the attribute-run hook can put the subagent's own id in front of its
+# Vitest runs; SubagentStop ends it. Being tracked grants nothing else: the
+# TDD guards and the artifact recorders ask va_is_tdd_agent, and stay silent
+# for every other agent.
+va_tracked_agent() {
+	case "$1" in
+	"vitest-agent:tdd-task") printf 'tdd-task\n' ;;
+	"vitest-agent:test-engineer") printf 'test-engineer\n' ;;
 	*) return 1 ;;
 	esac
 }

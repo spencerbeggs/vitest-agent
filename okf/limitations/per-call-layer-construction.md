@@ -7,13 +7,13 @@ x-okfit-bounds: ../modules/reporter.md
 tags: [architecture, performance]
 generated:
   by: okfit/claude-code
-  at: 2026-10-21T16:41:41Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: reporter-layer
     resource: ../../packages/plugin/src/reporter.ts
 x-okfit-integrity:
   generated:
-    body: 8b1c640df496a2aa
+    body: c2e8e3d887cf455f
 ---
 
 # The reporter builds a fresh Effect layer on every onTestRunEnd call
@@ -26,17 +26,16 @@ service it composes — inline, once per call.[^reporter-layer] Nothing
 caches or reuses that layer across `onTestRunEnd` invocations, and there
 is no `ManagedRuntime` holding it open between runs.
 
-**Condition.** Every `vitest run` invocation with the plugin's Full mode
-active (persistence enabled), and every reporter instance in a
-multi-project config.
+**Condition.** Every `vitest run` invocation with persistence on, which
+is the default, whether or not the run collects coverage.
 
 **Symptom.** Each `onTestRunEnd` call opens a SQLite connection, runs
 `ensureMigrated`, and rebuilds the full `CoverageAnalyzerLive` service
 graph before it can write a single row — work that a long-lived runtime
-would only pay once. In a multi-project config this multiplies by the
-number of `AgentReporter` instances (one per project), though
-`ensureMigrated`'s `globalThis` promise cache still serializes the
-migration step itself across those instances.
+would only pay once. The plugin pushes one aggregating `AgentReporter`
+per Vitest run, so a multi-project config pays it once per run, not once
+per project. `ensureMigrated`'s `globalThis` promise cache serializes the
+migration step across every connection in the process.
 
 **Why this is acceptable.** `onTestRunEnd` fires at most a handful of
 times per `vitest run` process — the layer construction cost (an SQLite
@@ -55,4 +54,4 @@ shape the MCP server already uses — plus deciding how a watch-mode
 rerun's `onTestRunStart` should interact with an already-open runtime
 rather than a fresh one per run.
 
-[^reporter-layer]: `../../packages/plugin/src/reporter.ts:2648-2652`
+[^reporter-layer]: `../../packages/plugin/src/reporter.ts:3276`

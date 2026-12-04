@@ -61,9 +61,11 @@ src/
                          ensureMigrated takes an optional env) +
                          resolveLogLevel(env, option?) / resolveLogFile(env, option?)
   sql/                -- row shapes + row-to-domain assemblers
-  migrations/         -- PROJECT_MIGRATIONS record (0001_initial,
-                         0002_test_artifacts, 0003_run_retention,
-                         0004_stray_output, 0005_scrub_ci_env_vars)
+  migrations/         -- PROJECT_MIGRATIONS record (0001_initial through
+                         0011_imported_runs; 0009_run_scope adds the
+                         test_runs scope columns, 0010_coverage_scope the
+                         scope_key on the coverage tables, 0011 the
+                         imported_runs tables; the next is 0012)
                          + registry / session-map sets
   programs/           -- hook-driven bodies: hook-paths.ts
                          (resolveHookPaths({ env, projectKey }),
@@ -78,8 +80,16 @@ src/
                          @effected/env's strict ShellExports, a rejected file
                          is skipped whole; deliberately on node:fs, not
                          FileSystem — see okf/modules/engine.md),
-                         platform-sidecar.ts (SidecarPlatformLive(paths, env))
-  lib/                -- formatTriageEffect / formatWrapupEffect (CLI + MCP)
+                         platform-sidecar.ts (SidecarPlatformLive(paths, env);
+                         the name is historical, it is the hook commands'
+                         platform and no sidecar package exists),
+                         coverage-check.ts (coverageCheckEffect,
+                         coverageRebaselineEffect; #808),
+                         import-run-records.ts (importRunRecordsEffect;
+                         #810, experimental in 7.0)
+  lib/                -- formatTriageEffect / formatWrapupEffect (CLI + MCP),
+                         import-run-report.ts (importedRunsOf: one run
+                         record to imported_runs rows)
   utils/              -- resolveDataPath, ensureMigrated (Store.migrateOnce),
                          probeHostMetadataFromEnv (host_source / host_value /
                          host_metadata from @effected/env's RuntimeEnv; moved

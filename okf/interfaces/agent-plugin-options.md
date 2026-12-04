@@ -1,7 +1,7 @@
 ---
 type: Interface
 title: "AgentPluginOptions"
-description: "The AgentPlugin({ ... }) options shape: exactly six fields, the coverage-level presets, and the executor→console-mode matrix."
+description: "The AgentPlugin({ ... }) options shape: exactly seven fields, the namespace statics, and the executor→console-mode matrix."
 x-okfit-kind: api
 resource: ../../packages/sdk/src/schemas/Options.ts
 status: stable
@@ -11,10 +11,10 @@ tags:
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 00a4178d15efd3f3
+    body: abfddcfc73434caf
 ---
 
 # AgentPluginOptions
@@ -26,7 +26,7 @@ accepts exactly seven fields, no more. Five are Effect Schema-decodable and
 live in `AgentPluginOptions` itself (`packages/sdk/src/schemas/Options.ts`);
 two are function-typed and live on the plugin's
 `AgentPluginConstructorOptions` companion interface
-(`packages/plugin/src/plugin.ts:69`) because Effect Schema cannot encode
+(`packages/plugin/src/plugin.ts:56`) because Effect Schema cannot encode
 functions cleanly. A major version may add a field to either shape; it may
 not silently repurpose an existing field's meaning, and any field this
 document does not list is either resolved internally (never user-facing)
@@ -42,10 +42,11 @@ or lives on Vitest's own native config.
 | `reporter` | `VitestAgentReporterFactory` | `AgentPluginConstructorOptions` | `DefaultVitestAgentReporter` from `@vitest-agent/reporter` |
 | `onRunEvent` | `(event: RunEvent) => void` | `AgentPluginConstructorOptions` | no-op — the internal channel still runs |
 
-A seventh field, `discoverStrategy?: DiscoverStrategy | false`, lives on
-`AgentPluginConstructorOptions` alongside `reporter` and `onRunEvent` but
-governs [project discovery](./discover-api.md) rather than run-time
-plugin behavior, and is documented there rather than here.
+There is no `discoverStrategy` field. Plugin 7 removed it with
+`AgentPlugin.discover()` (issue #798), and a config that still passes it no
+longer type-checks. [Decision 95](../decisions/95-explicit-projects-authored-tags.md) holds the choice, and [Discovery
+API](./discover-api.md) describes the removed surface as it was through
+plugin 6.
 
 ## `console` — the per-executor matrix
 
@@ -80,7 +81,11 @@ The wording is diagnostic, not a contract to pattern-match.
 plain object of numbers, for example `{ lines: 80, functions: 80, branches:
 75, statements: 80 }`. A run reports coverage against it as its own
 verdict, beside the test result, and a missed target never fails the run
-([Decision 91](../decisions/91-coverage-target-verdict.md)).
+([Decision 91](../decisions/91-coverage-target-verdict.md)). Coverage is an
+opt-in run: the recommended config leaves `coverage.enabled` unset, and
+`vitest run --coverage` (or `coverage: true` on MCP `run_tests`) collects
+it for one run (issue #805, [Decision 96](../decisions/96-coverage-opt-in-run.md)). The verdict is `not-evaluated` on a run
+without coverage and on a filtered run.
 
 `CoverageTargets` (`packages/sdk/src/schemas/CoverageTargets.ts`) is a
 `Schema.Record` whose keys are either a top-level metric name (`lines`,
@@ -149,11 +154,15 @@ coverage rows, trends, and the baselines they feed — so `data.db` is
 never resolved, created, or opened. Two consequences a renderer sees:
 classifications are empty (no history means no test is labelled
 `stable`, `new-failure`, `persistent`, `flaky`, or `recovered`), and
-coverage carries no baseline delta or trend line. The same DB-free path
-serves UI-only mode, so `coverage.enabled: false` already skips
-persistence ([Decision 38](../decisions/38-coverage-policy-presets-configvalidation-full-and-ui-only-modes.md));
-`persist: false` is for a run that keeps coverage on and wants no
-database.
+coverage carries no baseline delta or trend line. Report files are still
+written, so a CI job with persistence off still produces `run.json` to
+upload.
+
+`persist` and `VITEST_AGENT_PERSIST` are the only switches. Coverage does
+not decide persistence: a run without coverage is the default run and is
+recorded like any other, with no coverage rows (issue #805). Through
+plugin 6 `coverage.enabled: false` skipped the database. A config that
+used it for that now sets `persist: false`.
 
 The operator spelling is `VITEST_AGENT_PERSIST` (`0`, `false`, `off` to
 disable; `1`, `true`, `on` to enable; matched case-insensitively), for a
@@ -174,12 +183,15 @@ internal run-event `PubSub` channel, fired for every `consoleMode` — not a
 gating switch — and a throwing tap is caught and logged to stderr so it
 can never break persistence or rendering.
 
-## `AgentPlugin.discover()` entry
+## Namespace statics
 
-`AgentPlugin.discover(strategy?)` is a separate static entry point, not a
-field on `AgentPluginOptions` — it must run during Vitest config
-evaluation, before `configureVitest` hooks are available. See
-[Discovery API](./discover-api.md) for its contract.
+`AgentPlugin` carries three statics, none of them an option:
+`COVERAGE_AUTOUPDATE`, `TAGS` and `runScript`. `AgentPlugin.TAGS` (also the
+named export `TAGS`) holds the tag definitions for `unit`, `int` (60 s
+timeout) and `e2e` (120 s timeout, 2 retries in CI). A config spreads it
+into `test.tags`. Nothing applies a tag by filename: a test carries one
+only through `@module-tag` in the file's top comment or a `tags` option.
+`AgentPlugin.discover()` was removed in plugin 7.
 
 ## `COVERAGE_AUTOUPDATE` and the executor→console-mode matrix
 

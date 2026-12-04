@@ -27,10 +27,10 @@ sources:
     resource: ../../packages/cli/__test__/bin/help-surface.e2e.test.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 4fcf7421f70291dd
+    body: 866ac40f090c4dcb
 ---
 
 # The `vitest-agent` CLI command tree
@@ -169,9 +169,9 @@ Two disjoint exit-code taxonomies exist under `agent`, and a hook consumer
 must know which family a subcommand belongs to before interpreting a
 non-zero code.
 
-**The sidecar/hook family** (`register-agent`, `end-agent`, and — by
+**The hook family** (`register-agent`, `end-agent`, and — by
 convention — anything that calls into `resolveHookPaths` /
-`SidecarPlatformLive`): `0` success, `1` registration conflict, `2` sidecar
+`SidecarPlatformLive`): `0` success, `1` registration conflict, `2`
 timeout, `3` database error, `4` project identity not resolvable, `5`
 unexpected defect. Error detail lands on stderr in the shape `<exit_code>
 <error_tag>: <message>`, or `<exit_code> <message>` when the failure has no
@@ -217,13 +217,22 @@ that names no origin; such a record without the flag is not imported.
 It exits `1` when any path could not be imported, after importing the
 rest: the default output names each such path on stderr, and `--format
 json` lists them in the result's `errors[]` (beside `files`, `imported`,
-`skipped`, `pruned`). Importing a record twice writes nothing.
+`skipped`, `pruned`). Importing a record twice writes nothing. One run is
+written per project report of a record, under the report's `projectKey`
+(falling back to `project`, then `default`). Imported runs are kept apart
+from the project's own runs, and each project and origin keeps its newest
+200. `db import` and the `ci` field it feeds are experimental in 7.0: the
+flags and the shape of what is stored may change in a minor release
+([Decision 98](../decisions/98-imported-ci-run-records.md)).
 
 **`check-test-path` is explicitly outside every other family.** It exits
 `1` with **no stdout** whenever it cannot stand behind a verdict — no
-containing workspace, an unreadable or non-default-strategy Vitest/Vite
-config, a `NON_DISCOVERABLE_DIRS` path segment, or a nested `package.json`
-boundary — and exits `0` with a JSON verdict on stdout otherwise. A caller
+containing workspace, unreadable workspace patterns, a
+`NON_DISCOVERABLE_DIRS` path segment, or a nested `package.json`
+boundary — and exits `0` with a JSON verdict on stdout otherwise. It never
+reads the Vitest config (issue #801). The verdict is against the
+recommended layout only: `invalid` means the path is outside a workspace
+`src/` or `__test__/`, not that Vitest never collects it. A caller
 must treat "exit 1, empty stdout" as "no opinion, proceed as if the check
 was never run" — not as an error to surface to the user[^agent-ts].
 
@@ -242,7 +251,7 @@ after still printing the full formatted report.
 
 ## stdout/stderr contract for hook consumers
 
-- The sidecar subcommands (`register-agent`, `end-agent`) and the `record`
+- The hook subcommands (`register-agent`, `end-agent`) and the `record`
   group print exactly one line of JSON to stdout on success and nothing else —
   hook scripts parse it with `jq -r`. Nothing informational is interleaved
   onto stdout; diagnostic and error text goes to stderr only.
@@ -349,7 +358,7 @@ interactive-or-`--yes` gate); the four audience flags and
 additive and optional, so this is typically not a break in practice, but a
 required new flag would be); the exact wording of a stderr message (hooks
 must not pattern-match message text, only the leading `<exit_code>` and,
-when present, the `<error_tag>:` after it on the sidecar family, or the exit
+when present, the `<error_tag>:` after it on the hook family, or the exit
 code itself elsewhere); the internal shape of `--suite`'s literal set if a third runner
 is ever added (currently closed to `vitest | bats`); whether a currently
 utility-only surface (`doctor`, `db`) grows a write path — today the CLI is

@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 5110e913e2c25df7
+    body: 6bc9c40cef4f7e47
 ---
 
 # @vitest-agent/engine
@@ -323,9 +323,10 @@ scheduler](../invariants/persist-transaction-no-yield.md) for the
 deadlock this prevents, and [Decision
 84](../decisions/84-run-persistence-transaction.md) with its
 [measurement](../measurements/run-persistence-2026-10-21.md) for the
-cost. Still open: `data.db` has no retention policy and grows without
-bound (issue 623), and there is no way to skip persistence in CI
-(issue 625).
+cost. Both follow-ups it left open are closed: the transaction applies a
+run-retention policy after the run's rows are written (`pruneRuns`, issue
+623), and `AgentPlugin({ persist: false })` or `VITEST_AGENT_PERSIST=0`
+skips persistence (issue 625).
 
 `writeTurn` wraps its inserts in a SQL transaction and fans out for two of
 the seven payload discriminators: `file_edit` payloads produce one
@@ -473,9 +474,17 @@ directories, searched at any depth for `run.json`, and collects a path it
 cannot import in `errors` rather than failing. `DataStore.importRuns(rows)`
 writes in one transaction, skips an `import_key` already present, and keeps
 the newest 200 (`IMPORTED_RUNS_KEEP`) imported runs per project and origin.
+A row's `project` is the report's `projectKey`, falling back to `project`
+and then `default`, and its `scope_key` is the report's `scope.key`.
 `DataReader.getImportedHistory(project, { origin?, testName?, modulePath?,
-maxTests? })` returns the run counts, the window, and per-test failure
-summaries. No other reader sees these tables; see [Model: SQLite
+scopeKey?, maxTests? })` returns the run counts, the window, and per-test
+failure summaries. `scopeKey` keeps only the imported runs recorded under
+that scope. The latest run is not one row: the jobs and matrix legs of one
+CI run each upload a record, so the reader takes every row that shares the
+newest row's `provider`, `run_id` and `attempt`, and `failedInLatestRun`
+is true when the test failed in any of them. A row with no `run_id` stands
+alone. The import surface is experimental in 7.0
+([Decision 98](../decisions/98-imported-ci-run-records.md)). No other reader sees these tables; see [Model: SQLite
 schema](../models/sqlite-schema.md) for why.
 
 `programs/coverage-check.ts` holds the two coverage-gate programs the CLI's
@@ -553,7 +562,7 @@ from the caller's env map (and resolves the session-map directory with
 `${...}` value reads as unset),
 but both it and `PathResolutionLive` pass the one exported
 `DATA_FALLBACK_DIR` (`.local/share/vitest-agent`)[^hook-paths], so with
-`XDG_DATA_HOME` unset the reporter/MCP data path and the hook-driven sidecar
+`XDG_DATA_HOME` unset the reporter/MCP data path and the hook-driven CLI
 path agree on `~/.local/share/vitest-agent/<workspaceKey>/`.
 `resolveHookPaths` derives `registryDbPath` with `@effected/app`'s
 `AppStore.location(REGISTRY_STORE_OPTIONS)` (the XDG data root,

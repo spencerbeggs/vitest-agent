@@ -4,14 +4,14 @@ status: deprecated
 title: XDG data-root fallback splits between the reporter and the hook routes
 description: >-
   Fixed by issue 422: with XDG_DATA_HOME unset, the reporter/MCP route and the
-  hook/sidecar route now share one fallback data root, so they no longer open
+  hook-command route now share one fallback data root, so they no longer open
   two different databases; the residual trap is the orphaned legacy file.
 resource: ../../packages/engine/src/layers/PathResolutionLive.ts
 tags: [dx, architecture]
 stale_after: "2027-03-12T00:00:00Z"
 generated:
   by: okfit/claude-code
-  at: 2026-09-29T05:22:58Z
+  at: 2026-12-04T20:59:20Z
 sources:
   - id: path-resolution-live
     resource: ../../packages/engine/src/layers/PathResolutionLive.ts
@@ -21,13 +21,13 @@ sources:
     resource: ../../packages/engine/__test__/xdg-fallback-alignment.test.ts
 x-okfit-integrity:
   generated:
-    body: a913a9909ebe3679
+    body: b3ca0ec18999f198
 ---
 
 # XDG data-root fallback splits between the reporter and the hook routes
 
 **Deprecated: this trap no longer exists.** The reporter/MCP route
-(`resolveDataPath` over `PathResolutionLive`) and the hook/sidecar route
+(`resolveDataPath` over `PathResolutionLive`) and the hook-command route
 (`resolveHookPaths`) both configure `@effected/xdg`'s `AppDirs` with the one
 shared `DATA_FALLBACK_DIR` constant (`.local/share/vitest-agent`)[^path-resolution-live][^hook-paths].
 With `XDG_DATA_HOME` unset both now open

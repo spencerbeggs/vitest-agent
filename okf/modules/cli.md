@@ -42,10 +42,10 @@ sources:
     resource: ../../packages/cli/src/lib/format-coverage-check.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T19:53:25Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 447c714e1901de29
+    body: 66fea4cd8859b2f6
 ---
 
 # @vitest-agent/cli
@@ -177,8 +177,8 @@ Follows the
   prompt, `1` any other reported failure; a code a command records
   through `CliExit` still wins. No handler under `packages/cli/src` calls
   `process.exit`: a command that carries its own code (`db reset` /
-  `db query`, `doctor`, the two `coverage` commands, the `agent` sidecar
-  family, `agent record`, `check-test-path`) writes its stderr line, records the
+  `db query`, `doctor`, the two `coverage` commands, the `agent` hook
+  family (`register-agent`, `end-agent`), `agent record`, `check-test-path`) writes its stderr line, records the
   code through `CliExit`, and succeeds (`CliExit.report(code, line)` does
   all three; `CliExit.set(code)` follows a line the command already wrote),
   and `CliRuntime.main` exits with the
@@ -200,7 +200,8 @@ Follows the
   so a library consumer's import graph never pulls in the process-owning
   module[^index-ts]. It exports only `CURRENT_CLI_VERSION` (from
   `src/version.ts`, inlined from `process.env.__PACKAGE_VERSION__` at build
-  time). The sidecar layer, hook-path resolver, and register/end-agent
+  time). The hook platform layer (`SidecarPlatformLive`, a name kept from
+  when the CLI was called the hooks' sidecar), the hook-path resolver, and the register/end-agent
   programs live in `@vitest-agent/engine` as of the rank-3/4 engine split;
   `exitCodeForTag` lives in the CLI itself, in `src/lib/failure-code.ts`[^failure-code],
   since the sdk `./dispatch` entry was retired (see [Decision
@@ -365,34 +366,29 @@ single lines the hooks parse. `triage` and
 `@vitest-agent/engine`, shared verbatim with the MCP tools `triage_brief`
 and `wrapup_prompt`, so CLI and MCP outputs are byte-identical.
 
-**`check-test-path` fails open on non-default discovery.**
-`classifyTestPath` encodes the *default* `DiscoverStrategy`'s layout rule
-and nothing else, so a workspace with a custom `discoverStrategy`
-(including `discoverStrategy: false`), an `AgentPlugin.discover()`
-custom-project chain, or a class implementing `DiscoverStrategy` can
-legitimately collect a path the default rule calls `invalid` — and the hook
-would deny a `Write` there with confident, wrong advice. Before
-classifying, the command finds the workspace's first Vitest/Vite config
-(`vitest.config.{ts,mts,js,mjs}`, then `vitest.workspace.*`, then
-`vite.config.*` — the order Vitest itself prefers), reads its source text,
-and runs the SDK's pure `detectNonDefaultDiscoverStrategy(source)` over it.
-A detected marker, a missing config, and an unreadable config all take the
-same exit-1-no-stdout path: none of the three lets the command rule out a
-non-default strategy, and no verdict is safer than a wrong one. The scan is
-lexical (a comment-stripped regex pass), never a config load — the command
-sits on the hook hot path, and booting the consumer's `vitest.config.ts`
-through Vite on every test-shaped `Read`/`Write`/`Edit` is out of scope by
-design[^agent-ts]. The path is classified relative to the project directory
-the `ProjectDir` service carries — `resolveProjectDir`'s full precedence,
-the same anchor every other command uses — not a second read of
-`process.env` or `process.cwd()`.
+**`check-test-path` judges the recommended layout only.** The command
+classifies a path with the sdk's `classifyTestPath`: `valid`, `excluded`
+or `invalid` against a workspace `src/` or `__test__/` directory. It never
+reads or loads the Vitest config (issue #801). Which files Vitest collects
+is decided by each project's own `include` globs, so `invalid` means
+"outside the recommended layout", not "never collected". Through cli 4 the
+command read the config source and exited 1 with no verdict when the
+config was missing or carried a `discoverStrategy` or `.addProject(`
+marker; plugin 7 removed discovery, and the command now renders a verdict
+in both cases. It still exits 1 with nothing on stdout when no verdict can
+be rendered: no workspace root, workspace patterns that cannot be read, no
+owning workspace, a nested `package.json` boundary, or a path
+`classifyTestPath` has no verdict for[^agent-ts]. The path is classified
+relative to the project directory the `ProjectDir` service carries
+(`resolveProjectDir`'s full precedence, the same anchor every other
+command uses), not a second read of `process.env` or `process.cwd()`.
 
-The sidecar subcommands return plain text on stdout for the bash hooks to
+The hook subcommands (`register-agent`, `end-agent`) return one line of JSON on stdout for the bash hooks to
 parse, and structured error info on stderr in the shape `<exit_code>
 <error_tag>: <message>`, or `<exit_code> <message>` when the failure has no
 string `_tag`; the message is the error's full text with its cause chain,
 sanitized to one line. Exit codes follow a fixed contract: `0` success,
-`1` registration conflict, `2` sidecar timeout, `3` database error, `4`
+`1` registration conflict, `2` timeout (`SidecarTimeoutError`), `3` database error, `4`
 `ProjectIdentityNotResolvableError`, `5` unexpected defect (the engine's
 `XdgEnvError` / `AppDirsError` / `PlatformError` tags map here too, via the
 CLI's own `exitCodeForTag` in `lib/failure-code.ts`). `commands/agent.ts`'s `orReportCause` runs a step,
@@ -415,7 +411,7 @@ with `Effect.provide(sidecar, { local: true })`, so the `--project-key`
 database is built fresh rather than taken from a layer memo map the
 handler's fiber inherits (see [Gotcha: Effect.provide reuses the
 inherited layer memo map](../gotchas/effect-provide-inherits-memo-map.md))[^agent-ts].
-Path resolution does not depend on workspace discovery, so the sidecar works
+Path resolution does not depend on workspace discovery, so the hook commands work
 in non-pnpm-workspace project shapes.
 
 ## The `record` subcommand
@@ -502,7 +498,7 @@ that use the engine's data services: `doctor`, `db prune`, `db import`, `agent t
 `coverage rebaseline`. Every other command — `db
 path` / `reset` / `query` and the hook commands (`check-test-path`,
 `register-agent`, `end-agent`) — opens
-and migrates no project `data.db` of its own. The sidecar subcommands
+and migrates no project `data.db` of its own. `register-agent` and `end-agent`
 provide the engine's `SidecarPlatformLive(paths, env)` locally — three
 SQLite scopes on three uniquely-tagged clients so the databases do not
 contend on one connection; `register-agent` and `end-agent` take that `env`,

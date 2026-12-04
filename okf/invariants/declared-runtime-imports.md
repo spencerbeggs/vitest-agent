@@ -13,10 +13,10 @@ sources:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-08T20:00:07Z
+  at: 2026-12-04T20:59:20Z
 x-okfit-integrity:
   generated:
-    body: 44df56b122fb8829
+    body: 57f9b9a41af9404a
 ---
 
 # Declared runtime imports — every runtime import is in its own package's manifest
@@ -61,8 +61,9 @@ package. The suite makes two kinds of assertion:
    import and its test file's `vitest` import are all spared.
 
 The suite lives in the carrier's test tree for the same reason the
-layering test does: root-level test files are not discovered — see
-[Invariant: Test-path classification](./test-path-classification.md).
+layering test does: the root `vitest.config.ts` lists one project per
+package and none for the workspace root, so a root-level test file is
+collected by no project.
 
 ## What a refactor would have to break
 
