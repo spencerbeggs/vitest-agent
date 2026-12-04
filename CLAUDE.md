@@ -68,14 +68,17 @@ Six primary capabilities:
 3. **Suggested actions & failure history** -- actionable suggestions in
    console output, per-test failure persistence, and test classification
    (`stable`, `new-failure`, `persistent`, `flaky`, `recovered`).
-4. **Coverage policy, baselines, and trends** -- typed `coverageTargets`
-   schema, dual-output `AgentPlugin.COVERAGE_LEVELS` /
-   `COVERAGE_LEVELS_PER_FILE` presets that return `{ thresholds,
-   coverageTargets }`, three `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance
-   functions that pass straight into Vitest's native
-   `coverage.thresholds.autoUpdate`, and per-project trend tracking.
-   `ConfigValidation` catches mismatches between Vitest's native
-   `coverage.thresholds` and `coverageTargets`.
+4. **Coverage targets, baselines, and trends** -- `coverageTargets` is a
+   plain object of numbers and the whole recommended setup. A coverage run
+   reports two verdicts: the test result, and coverage against the targets
+   (`met`, `missed`, or `not-evaluated`, from `coverageVerdict` in
+   `@vitest-agent/sdk`). A missed target never fails the run. Vitest's
+   native `coverage.thresholds` is an opt-in hard gate, written as literal
+   numbers so `autoUpdate` can rewrite them, optionally with the three
+   `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance functions. Trends are tracked
+   per project. `ConfigValidation` errors when a target sits below its native
+   threshold (#806). Rationale: [Decision
+   91](okf/decisions/91-coverage-target-verdict.md).
 5. **MCP server** -- Effect-native: `effect/ai`'s `McpServer` over
    stdio through the `@effected/mcp-kit` kit (`McpToolkit` + `McpStdio`), no MCP
    SDK, no tRPC, no zod. 30 tools (23 `Tool.make`, seven union-parameter
@@ -432,7 +435,9 @@ release workflow: one git tag per package (`@vitest-agent/<pkg>@<version>`) plus
   bash hooks are tested with bats (`pnpm test:bats`).
 - **CI**: `pnpm run ci:test` sets `CI=true` and enables coverage with
   `--coverage`. The root config leaves `coverage.enabled` unset, so
-  `pnpm run test` collects none and checks no thresholds.
+  `pnpm run test` collects none. The root config sets `coverageTargets`
+  and no native `coverage.thresholds`, so a coverage run reports the
+  targets verdict and never fails on coverage.
 
 **For detailed testing and discovery guidance:**
 

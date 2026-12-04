@@ -27,7 +27,7 @@ import type {
 	VitestTestModule,
 	VitestTestSuite,
 } from "@vitest-agent/sdk";
-import { finalAttemptErrors, isTimeoutError } from "@vitest-agent/sdk";
+import { coverageTargetsOf, finalAttemptErrors, isTimeoutError } from "@vitest-agent/sdk";
 
 /**
  * Synthetic test name used to surface a suite-level (collection/load)
@@ -90,6 +90,10 @@ export interface SynthesizedCoverage {
 	readonly scopedFiles?: number;
 	/** Total test-file count for the project, when known. */
 	readonly totalFiles?: number;
+	/** The project-wide `coverageTargets` numbers; absent when the project sets none (issue #806). */
+	readonly targets?: MetricThresholds;
+	/** How many files are below their target. */
+	readonly filesBelowTarget?: number;
 	/** Threshold globs whose aggregate coverage is below their numbers (issue #391). */
 	readonly globShortfalls?: ReadonlyArray<GlobShortfall>;
 }
@@ -276,6 +280,8 @@ export const synthesizeRunEvents = (
 			...(cov.scopedFiles !== undefined ? { scopedFiles: cov.scopedFiles } : {}),
 			...(cov.totalFiles !== undefined ? { totalFiles: cov.totalFiles } : {}),
 			...(cov.globShortfalls !== undefined ? { globShortfalls: cov.globShortfalls } : {}),
+			...(cov.targets !== undefined ? { targets: cov.targets } : {}),
+			...(cov.filesBelowTarget !== undefined ? { filesBelowTarget: cov.filesBelowTarget } : {}),
 		});
 		if (cov.violations !== undefined) {
 			for (const v of cov.violations) {
@@ -367,6 +373,7 @@ const coverageReportToBlock = (report: AgentReport): SynthesizedCoverage | undef
 		uncoveredLines: f.uncoveredLines.length > 0 ? f.uncoveredLines : undefined,
 	}));
 
+	const targets = coverageTargetsOf(cov);
 	return {
 		metrics: cov.totals,
 		thresholds: cov.thresholds.global,
@@ -376,6 +383,9 @@ const coverageReportToBlock = (report: AgentReport): SynthesizedCoverage | undef
 		...(cov.scopedFiles !== undefined ? { scopedFiles: cov.scopedFiles.length } : {}),
 		...(cov.totalFiles !== undefined ? { totalFiles: cov.totalFiles } : {}),
 		...(cov.globShortfalls !== undefined ? { globShortfalls: cov.globShortfalls } : {}),
+		...(targets !== undefined
+			? { targets, filesBelowTarget: cov.belowTarget?.length ?? cov.belowTargetFiles?.length ?? 0 }
+			: {}),
 	};
 };
 
@@ -555,6 +565,8 @@ export const synthesizeFromAgentReport = (
 			...(coverage.scopedFiles !== undefined ? { scopedFiles: coverage.scopedFiles } : {}),
 			...(coverage.totalFiles !== undefined ? { totalFiles: coverage.totalFiles } : {}),
 			...(coverage.globShortfalls !== undefined ? { globShortfalls: coverage.globShortfalls } : {}),
+			...(coverage.targets !== undefined ? { targets: coverage.targets } : {}),
+			...(coverage.filesBelowTarget !== undefined ? { filesBelowTarget: coverage.filesBelowTarget } : {}),
 		});
 		if (coverage.violations !== undefined) {
 			for (const v of coverage.violations) {

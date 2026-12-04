@@ -1,7 +1,7 @@
 import type { CellOptions, DispatchInputs } from "@vitest-agent/sdk";
 import type { Cell } from "../cell-types.js";
 import { buildFooter } from "../footer.js";
-import { formatFailure, formatTotals } from "../helpers.js";
+import { formatCoverageTargetLine, formatFailure, formatTotals } from "../helpers.js";
 
 const DEFAULT_WIDTH = 80;
 
@@ -28,6 +28,8 @@ const renderAgent = (inputs: DispatchInputs, opts: CellOptions): string => {
 	if (moduleLines.length > 1) {
 		sections.push(moduleLines);
 	}
+	const target = formatCoverageTargetLine(inputs.state);
+	if (target !== null) sections.push([target]);
 	return `${sections.map((section) => section.join("\n")).join("\n\n")}\n${buildFooter(inputs)}`;
 };
 

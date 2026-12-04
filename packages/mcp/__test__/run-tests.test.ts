@@ -170,6 +170,10 @@ describe("RunTestsResult schema with no-match", () => {
 				failedFiles: [],
 			},
 			classifications: {},
+			verdicts: {
+				tests: "passed",
+				coverage: { status: "not-evaluated", reason: "no-coverage", missed: [], filesBelowTarget: 0 },
+			},
 		});
 		expect(okEnc.kind).toBe("ok");
 		const timeoutEnc = Schema.decodeUnknownSync(RunTestsResult)({

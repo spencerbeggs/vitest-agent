@@ -1,6 +1,6 @@
 ---
 title: Coverage model
-description: The three independent coverage concerns in vitest-agent — watermarks, thresholds, and targets — and how the two operating modes, presets, and auto-ratcheting fit together.
+description: The three independent coverage concerns in vitest-agent — watermarks, targets, and opt-in thresholds — and how the two operating modes and auto-ratcheting fit together.
 ---
 
 # Coverage model
@@ -19,11 +19,12 @@ no effect on whether a run passes or fails. You configure them on the
 Istanbul reporter directly if you use it; vitest-agent does not read or set
 them.
 
-### Thresholds (Vitest-native, the red floor)
+### Thresholds (Vitest-native, an opt-in hard gate)
 
-Thresholds are owned by Vitest. Set them on `test.coverage.thresholds` in
-your Vitest config. When coverage falls below a threshold, Vitest exits
-non-zero — this is the hard failure floor.
+Thresholds are owned by Vitest, and they are optional. Set them on
+`test.coverage.thresholds` only if your team wants coverage to fail the run.
+When coverage falls below a threshold, Vitest exits non-zero. Write them as
+literal numbers so Vitest's `autoUpdate` can rewrite them.
 
 ```typescript
 defineConfig({
@@ -40,12 +41,24 @@ defineConfig({
 vitest-agent reads the thresholds that Vitest resolves and surfaces "coverage
 gap" diagnostics in console output when coverage falls below them.
 
-### Coverage targets (vitest-agent, the yellow tier)
+### Coverage targets (vitest-agent, the recommended setup)
 
-Targets are aspirational goals owned by vitest-agent. Pass them to
-`AgentPlugin` via the `coverageTargets` option. Falling below a target
-produces a "yellow" hint — not a failure — showing room for improvement
-without blocking the run.
+Targets are goals owned by vitest-agent. Pass them to `AgentPlugin` as a plain
+object of numbers in the `coverageTargets` option. Targets alone are the whole
+recommended setup.
+
+A coverage run reports two verdicts: the test result, and coverage against
+the targets. The coverage verdict is `met`, `missed`, or `not-evaluated` (a
+filtered run, or no targets set). A missed target is reported as its own line
+and never fails the run:
+
+```text
+Coverage targets: missed (lines 62.5% of 70%). 3 files are below target. This does not fail the run.
+```
+
+The MCP `run_tests` result carries the same pair as
+`verdicts: { tests, coverage }`, and `test_coverage` returns a `verdict`
+beside `coverage`.
 
 ```typescript
 AgentPlugin({
@@ -75,45 +88,6 @@ flag:
 
 In UI-only mode the plugin renders what it knows from the current run but
 does not write to the database and does not compute trend deltas.
-
-## COVERAGE_LEVELS presets
-
-`AgentPlugin.COVERAGE_LEVELS` is a namespace constant with five named
-presets. Each preset returns a `{ thresholds, coverageTargets }` pair so you
-can destructure once and pass each half to its rightful owner:
-
-| Preset | `thresholds` (lines / branches / functions / statements) | `coverageTargets` |
-| --- | --- | --- |
-| `none` | 0 / 0 / 0 / 0 | none |
-| `basic` | 50 / 50 / 50 / 50 | standard values |
-| `standard` | 70 / 65 / 70 / 70 | strict values |
-| `strict` | 80 / 75 / 80 / 80 | full values |
-| `full` | 90 / 85 / 90 / 90 | full values (capped at itself) |
-
-The `coverageTargets` half of each preset is the next level up's threshold
-numbers, so selecting `standard` sets the hard floor at the standard level
-and the aspirational goal at the strict level. The `full` preset is capped
-at itself.
-
-`AgentPlugin.COVERAGE_LEVELS_PER_FILE` is the same set of presets with
-`perFile: true` applied to the `thresholds` half only.
-
-Canonical wiring:
-
-```typescript
-const coverage = AgentPlugin.COVERAGE_LEVELS.standard;
-
-defineConfig({
-  plugins: [AgentPlugin({ coverageTargets: coverage.coverageTargets })],
-  test: {
-    coverage: {
-      enabled: true,
-      provider: "v8",
-      thresholds: coverage.thresholds,
-    },
-  },
-});
-```
 
 ## COVERAGE_AUTOUPDATE
 

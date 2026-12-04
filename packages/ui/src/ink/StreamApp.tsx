@@ -38,7 +38,13 @@ import type {
 	ReportError,
 	TestRecord,
 } from "@vitest-agent/sdk";
-import { formatConsoleLeaksNote, formatModuleCacheLines, formatStrayOutputNote } from "@vitest-agent/sdk";
+import {
+	coverageVerdictOfState,
+	formatConsoleLeaksNote,
+	formatCoverageVerdict,
+	formatModuleCacheLines,
+	formatStrayOutputNote,
+} from "@vitest-agent/sdk";
 import { Box, Text } from "ink";
 import type { FC, ReactNode } from "react";
 import { classifyRunShape } from "../dispatcher/classify.js";
@@ -351,15 +357,43 @@ const TotalsLine: FC<{ totals: RenderState["totals"]; labelWidth?: number | unde
  * decision: threshold failure is ✗, only a target shortfall is ⚠).
  */
 const CoverageItem: FC<{ state: RenderState }> = ({ state }) => {
-	if (state.coverage === null) return null;
-	const violations = state.coverage.violations.length;
-	const status: VitestAgentStatusName = violations === 0 ? "success" : "failure";
 	const glyphs = useGlyphs();
+	if (state.coverage === null) return null;
+	const { thresholds } = state.coverage;
+	const violations = state.coverage.violations.length;
+	// With no threshold configured there is nothing to meet (#806).
+	const hasThreshold =
+		violations > 0 ||
+		thresholds.lines !== undefined ||
+		thresholds.functions !== undefined ||
+		thresholds.branches !== undefined ||
+		thresholds.statements !== undefined;
+	const status: VitestAgentStatusName = violations === 0 ? "success" : "failure";
+	const verdict = coverageVerdictOfState(state.coverage);
+	const targetLine = formatCoverageVerdict(verdict);
+	const targetStatus: VitestAgentStatusName | null =
+		verdict.status === "missed" ? "warning" : verdict.status === "met" ? "success" : null;
+	if (!hasThreshold && targetLine === null) return null;
 	return (
-		<Text>
-			<Text bold>Coverage:</Text> <Styled token={statusToken(status)}>{statusGlyph(status, glyphs)}</Styled>{" "}
-			{violations === 0 ? "all metrics meet thresholds" : Fmt.plural(violations, "threshold violation")}
-		</Text>
+		<Box flexDirection="column">
+			{hasThreshold ? (
+				<Text>
+					<Text bold>Coverage:</Text> <Styled token={statusToken(status)}>{statusGlyph(status, glyphs)}</Styled>{" "}
+					{violations === 0 ? "all metrics meet thresholds" : Fmt.plural(violations, "threshold violation")}
+				</Text>
+			) : null}
+			{targetLine !== null ? (
+				<Text>
+					<Text bold>Coverage targets:</Text>{" "}
+					{targetStatus !== null ? (
+						<>
+							<Styled token={statusToken(targetStatus)}>{statusGlyph(targetStatus, glyphs)}</Styled>{" "}
+						</>
+					) : null}
+					{targetLine.replace("Coverage targets: ", "").replace(" This does not fail the run.", "")}
+				</Text>
+			) : null}
+		</Box>
 	);
 };
 

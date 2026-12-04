@@ -20,6 +20,7 @@
  */
 
 import type { DispatchInputs, FailureRecord, RenderState, TestClassification } from "@vitest-agent/sdk";
+import { coverageVerdictOfState } from "@vitest-agent/sdk";
 
 const FOOTER_COVERAGE_GAP = "Use `file_coverage` to find uncovered functions.";
 const FOOTER_FAILURE_PERSISTENT =
@@ -63,7 +64,10 @@ export const dominantClassification = (state: RenderState): TestClassification |
  */
 export const buildFooter = (inputs: DispatchInputs): string => {
 	const lines: string[] = [];
-	if (inputs.outcome === "all-pass" && inputs.belowTarget.length > 0) {
+	if (
+		inputs.outcome === "all-pass" &&
+		(inputs.belowTarget.length > 0 || coverageVerdictOfState(inputs.state.coverage).status === "missed")
+	) {
 		lines.push(FOOTER_COVERAGE_GAP);
 	}
 	if (inputs.outcome === "some-fail") {

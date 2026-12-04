@@ -56,14 +56,13 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     AgentPlugin({
-      coverageTargets: AgentPlugin.COVERAGE_LEVELS.standard.coverageTargets,
+      coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 },
     }),
   ],
   test: {
     tags: [...AgentPlugin.TAGS],
     coverage: {
       provider: "v8",
-      thresholds: AgentPlugin.COVERAGE_LEVELS.standard.thresholds,
     },
   },
 });
@@ -96,23 +95,28 @@ writing one. `/vitest-agent:eject` step 2 shows the shape.
 `AgentPlugin` takes seven options: `console`, `coverageTargets`,
 `transport`, `report`, `persist`, `reporter` and `onRunEvent`.
 `coverageTargets` is the only one this skill ever
-emits. Leave the other six at their defaults; the plugin wires its
-built-in default reporter and the live view internally. The `coverageTargets` value comes
-from the `standard` preset so the user gets a sensible tier without
-picking one; they edit the file to switch presets
-(`none` / `basic` / `standard` / `strict` / `full`).
+emits. Leave the other six at their defaults. The plugin wires its
+built-in default reporter and the live view internally. Write
+`coverageTargets` as a plain object of numbers. The values above are a
+sensible start, and the user edits them to suit the project.
 
-Coverage is split: the `coverage.thresholds` block lives on Vitest's
-native `test.coverage` config, while `coverageTargets` lives on the
-`AgentPlugin()` call. Both are sourced from the same preset so they stay
-consistent.
+`coverageTargets` is the whole coverage setup. A coverage run reports
+the test result and, apart from it, a coverage verdict against the
+targets. A missed target never fails the run.
 
-## 6. Migrate pre-2.0 patterns when upgrading
+Do not add `test.coverage.thresholds` unless the user asks for a hard
+gate. Native thresholds fail a full run that falls below them. When the
+user wants one, write each threshold as a literal number, at or below
+its target, so Vitest's `autoUpdate` can rewrite it. The
+[`AgentPlugin` options](${CLAUDE_PLUGIN_ROOT}/skills/configure/references/configuration.md)
+page shows the shape.
 
-If the existing `AgentPlugin({ ... })` call carries any pre-2.0 option,
-strip it and surface the change in the final summary. The rewrite is
-one-way; the source file is git-tracked, so write directly rather than
-prompting for a diff preview. Removed options and their migration
+## 6. Migrate removed options when upgrading
+
+If the existing config uses any removed option or helper, replace or
+strip it, and surface the change in the final summary. The source file is
+git-tracked, so write the rewrite directly rather than prompting for a
+diff preview. Removed options and their migration
 targets:
 
 - `reporter: eventSourcedReporter` and `createLiveInk` (and their
@@ -123,11 +127,19 @@ targets:
   reporter is a `VitestAgentReporterFactory` from the same package.
 - `onRunEvent: live.event` — drop it with `createLiveInk`; the option
   itself still exists as a plain `RunEvent` tap.
-- `coverageThresholds` at the `AgentPlugin` level — moves to Vitest's
-  native `test.coverage.thresholds`.
+- `coverageThresholds` at the `AgentPlugin` level — gone. Keep its
+  numbers as `coverageTargets`, or as Vitest's native
+  `test.coverage.thresholds` when the user wants a hard gate.
+- `AgentPlugin.COVERAGE_LEVELS` and `AgentPlugin.COVERAGE_LEVELS_PER_FILE`
+  (and the standalone `COVERAGE_LEVELS` / `COVERAGE_LEVELS_PER_FILE`
+  imports) — removed in 7.0. Replace each reference with the plain
+  numbers it stood for, from the table below. A `_PER_FILE` level's
+  `thresholds` also set `perFile: true`. Write the
+  `thresholds` numbers only when the user wants the hard gate. Otherwise
+  drop the `thresholds` reference.
 - `autoUpdate` — replaced by Vitest's native
   `test.coverage.thresholds.autoUpdate`, or the
-  `AgentPlugin.COVERAGE_AUTOUPDATE` preset helpers.
+  `AgentPlugin.COVERAGE_AUTOUPDATE` functions.
 - `consoleMode`, `consoleOutput`, `detail` — superseded by the single
   `console` field.
 - `format`, `mcp`, `coverageConsoleLimit`, `omitPassingTests`,
@@ -136,10 +148,21 @@ targets:
   `logFile` — all removed in 2.0. Drop them; none has a replacement on
   the `AgentPlugin` options surface.
 
+The removed levels as numbers, in the order lines, functions, branches,
+statements:
+
+| Level | `coverageTargets` | `thresholds` |
+| --- | --- | --- |
+| `none` | 50, 50, 50, 50 | 0, 0, 0, 0 |
+| `basic` | 70, 70, 65, 70 | 50, 50, 50, 50 |
+| `standard` | 80, 80, 75, 80 | 70, 70, 65, 70 |
+| `strict` | 90, 90, 85, 90 | 80, 80, 75, 80 |
+| `full` | 90, 90, 85, 90 | 90, 90, 85, 90 |
+
 ## 7. Confirm to the user
 
 Print a short summary of what changed (config written or rewritten,
-dependencies installed, pre-2.0 options stripped). Suggest running an
+dependencies installed, removed options replaced). Suggest running an
 initial test to populate the database — `run_tests({ project: "<name>" })` via
 the MCP server (a full suite needs a `timeout` sized for it; the default
 is 120 s), or the project's test script. Point the user at `/vitest-agent:configure`

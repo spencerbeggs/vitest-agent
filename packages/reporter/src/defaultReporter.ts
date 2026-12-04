@@ -41,7 +41,13 @@ import type {
 	VitestAgentReporter,
 	VitestAgentReporterFactory,
 } from "@vitest-agent/sdk";
-import { RUN_REPORT_FILE_SCHEMA_URL, formatModuleCacheLines, formatStrayOutputNote } from "@vitest-agent/sdk";
+import {
+	RUN_REPORT_FILE_SCHEMA_URL,
+	coverageVerdict,
+	formatCoverageVerdict,
+	formatModuleCacheLines,
+	formatStrayOutputNote,
+} from "@vitest-agent/sdk";
 import type { SynthesizeFromAgentReportOptions } from "@vitest-agent/ui";
 import {
 	classifyOutcome,
@@ -260,18 +266,26 @@ const formatCoveragePercent = (totals: FileCoverageReport["summary"]): string =>
 
 const renderCoverageSection = (reports: ReporterRenderInput["reports"]): string | null => {
 	const belowTarget = reports.flatMap((r) => r.coverage?.belowTarget ?? []);
-	if (belowTarget.length === 0) return null;
+	// The verdict against targets, apart from the totals table (#806).
+	// Coverage is run-level: the first report that carries it speaks for the run.
+	const verdictLine = formatCoverageVerdict(coverageVerdict(reports.find((r) => r.coverage)?.coverage));
+	if (belowTarget.length === 0 && verdictLine === null) return null;
 	// `Doc.file` shows the path through the context's `displayPath`, unlinked.
 	const rows = belowTarget.map((f) => [Doc.file(f.file), formatCoveragePercent(f.summary)]);
 	return Render.markdown(
 		[
 			Doc.heading(3, "Coverage"),
-			Doc.paragraph(`${belowTarget.length} file(s) below target.`),
-			Doc.table([{ header: "File" }, { header: "Coverage" }], rows, {
-				cap: MAX_SUMMARY_COVERAGE_ROWS,
-				overflow: (hidden) => `(+${hidden} more not shown)`,
-			}),
-		],
+			verdictLine !== null && Doc.paragraph(verdictLine),
+			...(belowTarget.length > 0
+				? [
+						Doc.paragraph(`${belowTarget.length} file(s) below target.`),
+						Doc.table([{ header: "File" }, { header: "Coverage" }], rows, {
+							cap: MAX_SUMMARY_COVERAGE_ROWS,
+							overflow: (hidden) => `(+${hidden} more not shown)`,
+						}),
+					]
+				: []),
+		].filter((block) => block !== false),
 		summaryRenderContext,
 	);
 };

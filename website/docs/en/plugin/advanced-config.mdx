@@ -1,6 +1,6 @@
 ---
 title: "Advanced configuration"
-description: The ConfigValidation Effect service and its seven-rule registry, the two operating modes (Full and UI-only), and how the plugin resolves coverage configuration at startup.
+description: The ConfigValidation Effect service and its rule registry, the two operating modes (Full and UI-only), and how the plugin resolves coverage configuration at startup.
 ---
 
 # Advanced configuration
@@ -34,17 +34,17 @@ After `validate` returns:
 
 ### Rule registry
 
-`ConfigValidationLive` in `packages/plugin/src/layers/ConfigValidationLive.ts` ships seven starter rules:
+`ConfigValidationLive` in `packages/plugin/src/layers/ConfigValidationLive.ts` ships these starter rules:
 
 | Code | Severity | Mode | Description |
 |------|----------|------|-------------|
-| `TARGET_WITHOUT_THRESHOLD` | warn | both | A `coverageTargets` metric is set but the matching `coverage.thresholds` metric is unset. The target has no threshold floor to check against. |
-| `TARGET_BELOW_THRESHOLD` | error | both | A `coverageTargets` metric is lower than the matching `coverage.thresholds` metric. Targets must be at or above the threshold floor. |
-| `THRESHOLD_WITHOUT_TARGET` | silent | both | A threshold is set but no target is configured for that metric. Treated as an internal zero target — the rule emits nothing. |
+| `TARGET_BELOW_THRESHOLD` | error | both | Both are set, and a `coverageTargets` metric is lower than the matching `coverage.thresholds` metric. Targets must be at or above the threshold. |
 | `INVALID_TARGET_VALUE` | error | both | A zero or negative numeric value appears in `coverageTargets`, at the top level or inside a nested glob entry. Carries a `path` pointing to the offending key. |
 | `UNSUPPORTED_PROVIDER` | error | Full only | `coverage.provider` is set to a value other than `v8` or `istanbul`. |
 | `MISSING_PROVIDER_PACKAGE` | error | Full only | `coverage.provider` references a supported package (`@vitest/coverage-v8` or `@vitest/coverage-istanbul`) that cannot be resolved by `createRequire(import.meta.url).resolve(packageName)`. The `remediation` field carries the install command (for example `npm install --save-dev @vitest/coverage-v8`). |
 | `PERFILE_ON_TARGETS` | warn | both | The `perFile` key appears inside `coverageTargets`. Users should set `coverage.thresholds.perFile` instead. |
+
+A target with no matching threshold raises nothing, and neither does a threshold with no target. `coverageTargets` stands alone; native thresholds are an opt-in hard gate.
 
 `INVALID_TARGET_VALUE` and `PERFILE_ON_TARGETS` are detected by the SDK's `validateCoverageTargetsShape` helper, which returns structured diagnostics with pinpointed `path` strings. The Live layer calls into it for both the top-level metric map and nested glob entries.
 
@@ -64,7 +64,7 @@ When `coverage.enabled` is anything other than `false` (including when `coverage
 - `CoverageAnalyzer` processes the istanbul `CoverageMap`
 - `HistoryTracker` classifies failures as `stable`, `new-failure`, `persistent`, `flaky`, or `recovered`
 - Baseline and trend computation
-- All seven `ConfigValidation` rules run, including the provider rules `UNSUPPORTED_PROVIDER` and `MISSING_PROVIDER_PACKAGE`
+- All `ConfigValidation` rules run, including the provider rules `UNSUPPORTED_PROVIDER` and `MISSING_PROVIDER_PACKAGE`
 
 ### UI-only mode
 

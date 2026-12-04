@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: bb23f59778ad9545
+    body: 0eb633436a9c5f36
 ---
 
 # MCP tool and prompt surface
@@ -87,7 +87,10 @@ The 30 tools group by shape, not by table:
   `test_overview`, `test_coverage`, `file_coverage`, `test_history`,
   `test_trends`, `test_errors`, `cache_health`, `settings_list`,
   `turn_search`, `failure_signature_get`, `acceptance_metrics`,
-  `commit_changes`, `configure`.
+  `commit_changes`, `configure`. `test_coverage` returns
+  `{ dataAvailable, project, coverage, verdict }`, where `verdict` is the
+  same `CoverageVerdict` `run_tests` returns: coverage judged against
+  `coverageTargets`, apart from the test result.
 - **Action-keyed consolidated tools.** Each per-CRUD family collapses to
   one tool discriminated on an `action` (or `kind`) literal:
   - `inventory` — `kind: project | module | suite | session | tag`.
@@ -213,6 +216,15 @@ The 30 tools group by shape, not by table:
   5.5.0 or later, because an older server's strict input rejects the
   unknown key and would fail every `run_tests` call. The same hook injects
   `_callerCwd` (and nothing else) into `test_history` from 6.4.0 on.
+  An `ok` result carries a required `verdicts: { tests, coverage }`:
+  `tests` is `passed` or `failed` (a failed test or file, or an unhandled
+  error; coverage never changes it), and `coverage` is the sdk's
+  `CoverageVerdict` (`status` `met` / `missed` / `not-evaluated`, an
+  optional `reason`, the `missed` metrics, `filesBelowTarget`). The coverage
+  verdict is a signal: a missed target never makes the run fail. It is
+  `not-evaluated` unless the call passed `coverage: true` unfiltered and the
+  project sets `coverageTargets` ([Decision
+  91](../decisions/91-coverage-target-verdict.md)).
   An `ok` result carries `scopedNote` (nullable) beside the report on a
   partial run, so a client never reads scoped coverage as whole-project
   coverage. Its `report` (an `AgentReport`) carries two optional

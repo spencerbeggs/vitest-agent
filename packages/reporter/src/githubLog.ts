@@ -31,7 +31,7 @@ import type {
 	StrayOutput,
 	TestClassification,
 } from "@vitest-agent/sdk";
-import { formatStrayOutputNote } from "@vitest-agent/sdk";
+import { coverageVerdict, formatCoverageVerdict, formatStrayOutputNote } from "@vitest-agent/sdk";
 import { summarizeProject } from "./projectSummary.js";
 
 const MAX_NAMED_FILES = 3;
@@ -91,6 +91,10 @@ export function renderGithubLog(input: ReporterRenderInput, kit: ReporterKit): R
 	const names = belowTarget.slice(0, MAX_NAMED_FILES).map((f) => toDisplayPath(f.file));
 	const suffix = belowTarget.length > MAX_NAMED_FILES ? `, +${belowTarget.length - MAX_NAMED_FILES} more` : "";
 
+	// Coverage against targets, apart from the test counts (#806). Coverage is
+	// run-level: the first report that carries it speaks for the run.
+	const targetLine = formatCoverageVerdict(coverageVerdict(input.reports.find((r) => r.coverage)?.coverage));
+
 	const classificationCounts = new Map<TestClassification, number>();
 	for (const classification of input.classifications.values()) {
 		classificationCounts.set(classification, (classificationCounts.get(classification) ?? 0) + 1);
@@ -106,6 +110,7 @@ export function renderGithubLog(input: ReporterRenderInput, kit: ReporterKit): R
 
 	const body = Doc.concat(
 		input.reports.map(projectCounts),
+		targetLine !== null && Doc.paragraph(targetLine),
 		belowTarget.length > 0 &&
 			Doc.paragraph(`coverage: ${belowTarget.length} file(s) below target (${names.join(", ")}${suffix})`),
 		classificationParts.length > 0 && Doc.paragraph(`classifications: ${classificationParts.join(", ")}`),

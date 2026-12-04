@@ -1,5 +1,19 @@
 # Log
 
+## 2026-12-04
+
+* Updated @vitest-agent/mcp
+* Updated @vitest-agent/plugin
+* Updated @vitest-agent/reporter
+* Updated @vitest-agent/sdk
+* Updated @vitest-agent/ui
+* Updated AgentPluginOptions
+* Updated Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
+* Added Coverage targets are a signal, with a separate verdict
+* Updated Coverage targets — plain-number targets, exclusions, and remap ordering
+* Updated MCP tool and prompt surface
+* Updated vitest-agent
+
 ## 2026-12-03
 
 * Updated Reach for effect/cli, effect/sql, and effect/ai, not a v3 @effect/* package

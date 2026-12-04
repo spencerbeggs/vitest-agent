@@ -6,7 +6,7 @@ status: stable
 tags: [architecture, testing]
 generated:
   by: okfit/claude-code
-  at: 2026-11-21T18:40:37Z
+  at: 2026-12-04T00:03:41Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -18,7 +18,7 @@ verified:
     at: 2026-11-25T18:58:41Z
 x-okfit-integrity:
   generated:
-    body: f8613bbfd445dafd
+    body: c0e6e2c8897ee5b6
   verified:
     by: human:spencer
     at: 2026-11-25T18:58:41Z
@@ -26,6 +26,13 @@ x-okfit-integrity:
 ---
 
 # Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
+
+> **Superseded in part** by [Decision 91 — Coverage targets are a
+> signal](./91-coverage-target-verdict.md). The `COVERAGE_LEVELS` /
+> `COVERAGE_LEVELS_PER_FILE` presets, the sdk `CoverageLevel` module and the
+> `TARGET_WITHOUT_THRESHOLD` warning described below are removed. The
+> `coverageMode` derivation, `COVERAGE_AUTOUPDATE` and the `ConfigValidation`
+> rule registry still stand.
 
 ## Context
 

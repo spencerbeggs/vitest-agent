@@ -30,13 +30,14 @@ pnpm add @vitest-agent/sdk
 
 ```ts
 import { Schema } from "effect";
-import { AgentReport, CoverageLevel } from "@vitest-agent/sdk";
+import { AgentReport, coverageVerdict, formatCoverageVerdict } from "@vitest-agent/sdk";
 
 // Decode a persisted run report with the shared schema
 const report = Schema.decodeUnknownSync(AgentReport)(JSON.parse(raw));
 
-// Reuse the coverage presets that AgentPlugin.COVERAGE_LEVELS is built on
-const targets = CoverageLevel.standard.withPerFile();
+// Judge the run's coverage against its coverageTargets (a signal, apart from the test result)
+const verdict = coverageVerdict(report.coverage);
+const line = formatCoverageVerdict(verdict); // "Coverage targets: met." or null
 ```
 
 Need the data layer, services, or an in-memory test layer? Reach for the engine:

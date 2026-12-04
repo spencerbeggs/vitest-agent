@@ -11,10 +11,10 @@ tags:
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-10-25T12:36:16Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: 9da8771d4a369f24
+    body: 56ec42f5435e89da
 ---
 
 # AgentPluginOptions
@@ -74,7 +74,13 @@ VITEST_AGENT_CONSOLE=<value>: not accepted for the <executor> audience
 (accepts <a>|<b>|…)`.
 The wording is diagnostic, not a contract to pattern-match.
 
-## `coverageTargets` — aspirational goals, not enforcement
+## `coverageTargets` — a signal, not enforcement
+
+`coverageTargets` alone is the recommended coverage setup. Write it as a
+plain object of numbers, for example `{ lines: 80, functions: 80, branches:
+75, statements: 80 }`. A run reports coverage against it as its own
+verdict, beside the test result, and a missed target never fails the run
+([Decision 91](../decisions/91-coverage-target-verdict.md)).
 
 `CoverageTargets` (`packages/sdk/src/schemas/CoverageTargets.ts`) is a
 `Schema.Record` whose keys are either a top-level metric name (`lines`,
@@ -93,12 +99,14 @@ applies. Glob aggregate shortfalls (a glob whose summed coverage misses
 its numbers while every file passes) are reported for Vitest's native
 threshold globs only, as the coverage report's `globShortfalls`, never for
 `coverageTargets` globs. This is one of three distinct coverage facets: Vitest's
-native `coverage.thresholds` enforces a build failure, `coverageTargets`
-tracks an aspirational goal, and `coverage_baselines` auto-ratchets a
-high-water mark — a project can carry "must not regress" and "still
-climbing" simultaneously.
-[`ConfigValidation`](../modules/plugin.md) is the service that compares
-`coverageTargets` against Vitest's native thresholds and flags a mismatch.
+native `coverage.thresholds` is an opt-in hard gate that fails the run,
+`coverageTargets` is the goal the coverage verdict is judged against, and
+`coverage_baselines` auto-ratchets a high-water mark. A team that wants a
+gate writes literal numbers in `coverage.thresholds`, so Vitest's
+`autoUpdate` can rewrite them.
+[`ConfigValidation`](../modules/plugin.md) errors with
+`TARGET_BELOW_THRESHOLD` when a project sets both for a metric and the
+target is lower. A target with no threshold raises nothing.
 
 ## `transport` — a forward-declared union, not a live choice
 
@@ -170,20 +178,13 @@ field on `AgentPluginOptions` — it must run during Vitest config
 evaluation, before `configureVitest` hooks are available. See
 [Discovery API](./discover-api.md) for its contract.
 
-## Coverage-level presets and the executor→console-mode matrix
+## `COVERAGE_AUTOUPDATE` and the executor→console-mode matrix
 
-`AgentPlugin.COVERAGE_LEVELS` and `AgentPlugin.COVERAGE_LEVELS_PER_FILE`
-are namespace statics, not options — records of five preset names (`none`,
-`basic`, `standard`, `strict`, `full`) each mapped to a dual-output
-`CoverageLevelPreset` (`{ thresholds, coverageTargets }`), so a caller
-passes `preset.thresholds` to Vitest's native `coverage.thresholds` and
-`preset.coverageTargets` to `AgentPlugin({ coverageTargets })` from one
-source of truth. The `coverageTargets` half of each preset is one level
-above the matching `thresholds` half (`none → basic`, ..., `full → full`,
-capped). `AgentPlugin.COVERAGE_AUTOUPDATE` is a frozen record of three
+The namespace ships no coverage presets. `AgentPlugin.COVERAGE_AUTOUPDATE`
+is a namespace static, not an option: a frozen record of three
 `(newThreshold: number, previousThreshold: number) => number` tolerance
 functions (`standard`, `strict`, `lenient`) for Vitest's own
-`coverage.thresholds.autoUpdate` field — the plugin never sets or reads
+`coverage.thresholds.autoUpdate` field. The plugin never sets or reads
 `autoUpdate` itself.
 
 The executor→console-mode matrix is the per-slot default table under

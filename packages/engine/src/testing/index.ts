@@ -60,6 +60,7 @@ export type {
 	FlakyTest,
 	HistoryQueryOptions,
 	HypothesisDetail,
+	MainAgentRef,
 	ModuleCacheHistory,
 	ModuleCacheHistoryOptions,
 	ModuleCacheHistoryRun,

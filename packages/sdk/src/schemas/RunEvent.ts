@@ -200,6 +200,11 @@ export const RunEvent = Schema.Union([
 		totalFiles: Schema.optional(Schema.Number),
 		// Issue #391: threshold globs whose aggregate is below their numbers.
 		globShortfalls: Schema.optional(Schema.Array(GlobShortfall)),
+		// Issue #806: the project's `coverageTargets` totals and the count of
+		// files below their target. `targets` is absent when the project sets
+		// none. A missed target is a signal and never a violation.
+		targets: Schema.optional(MetricThresholds),
+		filesBelowTarget: Schema.optional(Schema.Number),
 	}),
 	Schema.TaggedStruct("ThresholdViolation", {
 		metric: CoverageMetric,

@@ -20,6 +20,8 @@
 
 ### Coverage
 
+Coverage targets: missed (lines 82.75% of 90%). 2 files are below target. This does not fail the run.
+
 5 file(s) below target.
 
 | File | Coverage |

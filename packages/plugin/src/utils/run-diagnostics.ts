@@ -11,7 +11,7 @@
  * @internal
  */
 
-import type { RunDiagnostics } from "@vitest-agent/sdk";
+import type { CoverageVerdict, RunDiagnostics } from "@vitest-agent/sdk";
 
 /**
  * The `Symbol.for` key under which `onTestRunEnd` publishes the run's
@@ -34,4 +34,24 @@ export const RUN_DIAGNOSTICS_SYMBOL: unique symbol = Symbol.for("vitest-agent:ru
  */
 export const publishRunDiagnostics = (vitest: object, d: RunDiagnostics | undefined): void => {
 	(vitest as Record<symbol, unknown>)[RUN_DIAGNOSTICS_SYMBOL] = d;
+};
+
+/**
+ * The `Symbol.for` key under which `onTestRunEnd` publishes the run's
+ * coverage verdict (issue #806) on the Vitest instance, for the MCP
+ * `run_tests` tool to read without importing the plugin.
+ *
+ * @internal
+ */
+export const COVERAGE_VERDICT_SYMBOL: unique symbol = Symbol.for("vitest-agent:coverage-verdict");
+
+/**
+ * Publish the run's coverage verdict on the Vitest instance. Every run
+ * overwrites the slot, a run with no coverage included, so a watch-mode
+ * rerun never reports a stale verdict.
+ *
+ * @internal
+ */
+export const publishCoverageVerdict = (vitest: object, verdict: CoverageVerdict): void => {
+	(vitest as Record<symbol, unknown>)[COVERAGE_VERDICT_SYMBOL] = verdict;
 };

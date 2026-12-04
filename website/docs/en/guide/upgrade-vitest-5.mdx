@@ -125,7 +125,7 @@ This repo's own config carries both:
 export default async () => {
   const { projects, tags } = await AgentPlugin.discover();
   return defineConfig({
-    plugins: [AgentPlugin({ coverageTargets: AgentPlugin.COVERAGE_LEVELS.basic.coverageTargets })],
+    plugins: [AgentPlugin({ coverageTargets: { lines: 70, functions: 70, branches: 65, statements: 70 } })],
     test: {
       ...(projects ? { projects } : {}),
       tags,
@@ -133,7 +133,6 @@ export default async () => {
         enabled: true,
         provider: 'v8',
         excludeAfterRemap: true,
-        thresholds: AgentPlugin.COVERAGE_LEVELS.basic.thresholds,
         exclude: [
           '**/*.{test,spec}.ts',
           '**/cli/src/bin.ts',

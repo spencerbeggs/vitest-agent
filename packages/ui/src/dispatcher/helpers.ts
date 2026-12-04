@@ -24,6 +24,7 @@ import type {
 	TestRecord,
 	TrendSummary,
 } from "@vitest-agent/sdk";
+import { coverageVerdictOfState, formatCoverageVerdict } from "@vitest-agent/sdk";
 import { formatTotalsLine } from "../counts.js";
 import { formatDisplayDuration } from "../format-duration.js";
 import { statusGlyph } from "../theme.js";
@@ -169,7 +170,8 @@ export const formatGlobShortfallLines = (
  * for a clean run, `Coverage: ✗ <N> files below minimum thresholds (...)`
  * for a per-file violation, `Coverage: ✗ <N> glob aggregates below
  * threshold` when only glob aggregate shortfalls exist. Returns `null`
- * when the run carries no coverage block.
+ * when the run carries no coverage block, or when no threshold is
+ * configured and nothing fell short.
  */
 export const formatCoverageJudgmentLine = (state: RenderState): string | null => {
 	const cov = state.coverage;
@@ -179,12 +181,35 @@ export const formatCoverageJudgmentLine = (state: RenderState): string | null =>
 		if (shortfallCount > 0) {
 			return `Coverage: ${statusGlyph("failure")} ${Fmt.plural(shortfallCount, "glob aggregate")} below threshold`;
 		}
+		// No threshold is configured, so there is nothing to meet: the
+		// recommended setup holds coverage to `coverageTargets` alone (#806).
+		if (!hasConfiguredThreshold(cov.thresholds)) return null;
 		return `Coverage: ${statusGlyph("success")} all metrics meet thresholds`;
 	}
 	// A threshold violation is a `failure` (✗); only a target shortfall is a warning.
 	const metrics = cov.violations.map((v) => v.metric).join(", ");
 	const fileCount = countLowCoverageFiles(cov.gaps);
 	return `Coverage: ${statusGlyph("failure")} ${Fmt.plural(fileCount, "file")} below minimum thresholds (${metrics})`;
+};
+
+const hasConfiguredThreshold = (thresholds: NonNullable<RenderState["coverage"]>["thresholds"]): boolean =>
+	thresholds.lines !== undefined ||
+	thresholds.functions !== undefined ||
+	thresholds.branches !== undefined ||
+	thresholds.statements !== undefined;
+
+/**
+ * The coverage verdict against `coverageTargets`, as one line. `null` when
+ * the run collected no coverage or the project sets no targets. A missed
+ * target is a `warning`: it never fails a run.
+ */
+export const formatCoverageTargetLine = (state: RenderState): string | null => {
+	const verdict = coverageVerdictOfState(state.coverage);
+	const line = formatCoverageVerdict(verdict);
+	if (line === null) return null;
+	if (verdict.status === "not-evaluated") return line;
+	const glyph = statusGlyph(verdict.status === "missed" ? "warning" : "success");
+	return line.replace("Coverage targets: ", `Coverage targets: ${glyph} `);
 };
 
 /**
@@ -194,8 +219,11 @@ export const formatCoverageJudgmentLine = (state: RenderState): string | null =>
  */
 export const formatCoverageSummaryLines = (state: RenderState): ReadonlyArray<string> => {
 	const judgment = formatCoverageJudgmentLine(state);
-	if (judgment === null) return [];
-	return [judgment, ...formatGlobShortfallLines(state.coverage?.globShortfalls)];
+	const target = formatCoverageTargetLine(state);
+	return [
+		...(judgment === null ? [] : [judgment, ...formatGlobShortfallLines(state.coverage?.globShortfalls)]),
+		...(target === null ? [] : [target]),
+	];
 };
 
 const countLowCoverageFiles = (gaps: ReadonlyArray<{ readonly file: string }>): number => {

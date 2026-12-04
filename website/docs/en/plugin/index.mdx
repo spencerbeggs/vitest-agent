@@ -11,7 +11,7 @@ The Vitest plugin that turns your test suite into a live data source for LLM cod
 
 - **`AgentPlugin`** — four-environment executor detection (human, agent, CI, GitHub Actions) that adapts console output mode automatically
 - **Project discovery** — `AgentPlugin.discover()` scans workspace packages and returns `{ projects, tags }` ready for `test.projects` and `test.tags`
-- **Coverage presets** — `COVERAGE_LEVELS` and `COVERAGE_LEVELS_PER_FILE` return `{ thresholds, coverageTargets }` pairs; `COVERAGE_AUTOUPDATE` tolerance functions plug into Vitest's native `autoUpdate`
+- **Coverage targets** — `coverageTargets` is a plain object of numbers; coverage below a target is reported as its own verdict and never fails the run. `COVERAGE_AUTOUPDATE` tolerance functions plug into the `autoUpdate` of Vitest's native thresholds, an opt-in hard gate
 - **Failure classification** — persists per-test errors and classifies tests as `stable`, `new-failure`, `persistent`, `flaky`, or `recovered` across runs
 - **Custom reporters** — pass any `VitestAgentReporterFactory` as the `reporter` option; the default wires `DefaultVitestAgentReporter` automatically
 - **`onRunEvent` tap** — optional read-only callback receiving every `RunEvent` in parallel with the renderer
@@ -49,7 +49,7 @@ The Claude Code plugin's MCP loader relies on this: it execs `node_modules/.bin/
 
 ## Quick start
 
-A minimal `vitest.config.ts` using `AgentPlugin.discover()` and the standard coverage preset:
+A minimal `vitest.config.ts` using `AgentPlugin.discover()` and coverage targets:
 
 ```ts with-api
 import { AgentPlugin } from "@vitest-agent/plugin";
@@ -57,13 +57,11 @@ import { defineConfig } from "vitest/config";
 
 export default async () => {
   const { projects, tags } = await AgentPlugin.discover();
-  const coverage = AgentPlugin.COVERAGE_LEVELS.standard;
-
   return defineConfig({
     plugins: [
       AgentPlugin({
         console: { human: "stream", agent: "agent" },
-        coverageTargets: coverage.coverageTargets,
+        coverageTargets: { lines: 80, functions: 80, branches: 75, statements: 80 },
       }),
     ],
     test: {
@@ -72,7 +70,6 @@ export default async () => {
       coverage: {
         enabled: true,
         provider: "v8",
-        thresholds: coverage.thresholds,
       },
     },
   });
@@ -128,32 +125,31 @@ pass it to both `AgentPlugin.discover(strategy)` and the plugin's
 `discoverStrategy` option. See [Customize discovery](/guide/customize-discovery)
 for the full recipe.
 
-## Coverage presets
+## Coverage targets and thresholds
 
-The plugin ships five named presets — `none`, `basic`, `standard`, `strict`, `full` — each returning a `{ thresholds, coverageTargets }` pair:
+Write `coverageTargets` as a plain object of numbers. It is the whole
+recommended setup. A coverage run reports two verdicts: the test result, and
+coverage against the targets. A missed target never fails the run.
 
-```ts
-// Flat thresholds (same percentage applied globally)
-const { thresholds, coverageTargets } = AgentPlugin.COVERAGE_LEVELS.standard;
-
-// Per-file thresholds (tighter limits per file)
-const { thresholds, coverageTargets } = AgentPlugin.COVERAGE_LEVELS_PER_FILE.strict;
-```
-
-Pass `thresholds` straight into `coverage.thresholds` and `coverageTargets` into the plugin option. The plugin's `ConfigValidation` service will warn when the two diverge.
-
-Enable auto-update via a tolerance function:
+If your team wants coverage to fail the run, add Vitest's native
+`coverage.thresholds` as literal numbers. Keep each target at or above its
+threshold; `ConfigValidation` reports an error when a target is lower. To
+ratchet the thresholds, pass a tolerance function to `autoUpdate`:
 
 ```ts
 coverage: {
   thresholds: {
-    ...coverage.thresholds,
-    autoUpdate: AgentPlugin.COVERAGE_AUTOUPDATE.standard(2),
-    // Allows the threshold to drift down up to 2 percentage points before
-    // the auto-updater resets it
+    lines: 70,
+    functions: 70,
+    branches: 65,
+    statements: 70,
+    autoUpdate: AgentPlugin.COVERAGE_AUTOUPDATE.standard,
   },
 },
 ```
+
+`autoUpdate` rewrites the numbers in your config file, so write them as
+literals rather than as a reference to another value.
 
 ## Learn more
 

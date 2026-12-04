@@ -26,10 +26,10 @@ sources:
     resource: ../../packages/reporter/src/githubLog.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-05T23:25:05Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: a9a0a168e8f8effc
+    body: 9ebcf840dabe8405
 ---
 
 # @vitest-agent/reporter
@@ -118,7 +118,10 @@ a host composing at a different layer.
   `Render.githubLog`, which neutralizes workflow commands, so a project
   name, a path or the db path can no longer inject one[^reporter-github-log].
   Its per-project line counts a timed-out test as `failed`, unlike the step
-  summary's totals table — a known inconsistency kept deliberately.
+  summary's totals table — a known inconsistency kept deliberately. When
+  the run carries coverage and the project sets targets, the block includes
+  the `Coverage targets:` verdict line from the sdk's
+  `formatCoverageVerdict`.
 
 Both render contexts come from the kit's pure `Render.contextOf` with
 `audience: "ci"` (no colour, no links, unbounded width) and `toDisplayPath`
@@ -175,9 +178,15 @@ Every section of that markdown is a kit `Doc` rendered through
   (`Passed`, `Failed`, `Timed out`, `Skipped`, zeros shown), plus a
   `totalRow: Doc.strong("Total")` when there is more than one project.
 - **Classifications** — a kit table.
-- **Coverage** — a table capped at ten rows with a `(+N more not shown)`
-  overflow line; each path cell is a `Doc.file`, shown through the
-  context's `displayPath` and never linked.
+- **Coverage** — the `Coverage targets:` verdict line (the sdk's
+  `coverageVerdict` and `formatCoverageVerdict` over the first report that
+  carries coverage, since coverage is run-level), then, when files are below
+  target, a table capped at ten rows with a `(+N more not shown)` overflow
+  line; each path cell is a `Doc.file`, shown through the context's
+  `displayPath` and never linked. The section is omitted when there is
+  neither a verdict line nor a file below target. A missed target is
+  reported here and never fails the run ([Decision
+  91](../decisions/91-coverage-target-verdict.md)).
 - **Trend** — `Doc.heading` plus `Doc.lines`, so each line but the last
   ends in a GFM hard break (a trailing `\`) and a strict GFM reader
   cannot fold them into one paragraph.

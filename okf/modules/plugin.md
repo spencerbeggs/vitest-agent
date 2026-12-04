@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T04:20:38Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: ef84b0fde02ce56d
+    body: cbbc825e02bf3d70
 ---
 
 # @vitest-agent/plugin
@@ -368,7 +368,11 @@ violated metric are emitted from `onTestRunEnd` after `CoverageAnalyzer`
 finishes, because the raw `onCoverage` istanbul map cannot fill those
 payloads on its own. On a partial run `CoverageReady` also carries
 `scoped: true`, `scopedFiles`, and `totalFiles`, and no
-`ThresholdViolation` is emitted at all.
+`ThresholdViolation` is emitted at all. When the project sets
+`coverageTargets`, `CoverageReady` also carries `targets` (the project-wide
+target numbers, from the sdk's `coverageTargetsOf`) and `filesBelowTarget`,
+so every renderer derives the same coverage verdict from the event. A
+missed target never emits a `ThresholdViolation`.
 
 `isTimeoutError` (`utils/detect-timeout.ts` in the sdk) is a pure matcher
 the reporter runs on each failed test's deciding-attempt error to set the
@@ -641,17 +645,14 @@ evaluates Vite plugin hooks, so a plugin using `configureVitest` to inject
 projects arrives too late; users call `AgentPlugin.discover()` in an async
 config export instead so discovery runs during config evaluation.
 
-**Coverage-level constants on the namespace.** Each preset returns a
-dual-output `CoverageLevelPreset` shape — `{ thresholds, coverageTargets }`
-— so users pass `preset.thresholds` to Vitest's native
-`coverage.thresholds` and `preset.coverageTargets` to
-`AgentPlugin({ coverageTargets })` from a single source of truth.
-`AgentPlugin.COVERAGE_LEVELS` and `AgentPlugin.COVERAGE_LEVELS_PER_FILE`
-map the five preset names; `AgentPlugin.COVERAGE_AUTOUPDATE` is a frozen
-record of three tolerance functions (`standard` floors, `strict` ceils,
-`lenient` floors and subtracts 2 clamped to 0) for Vitest's native
-`coverage.thresholds.autoUpdate` — the plugin does not configure or
-override `autoUpdate` itself.
+**Coverage on the namespace.** The namespace ships no coverage presets.
+Targets go to `AgentPlugin({ coverageTargets })` as a plain object of
+numbers, and any opt-in native `coverage.thresholds` are literal numbers in
+the Vitest config ([Decision 91](../decisions/91-coverage-target-verdict.md)).
+`AgentPlugin.COVERAGE_AUTOUPDATE` is a frozen record of three tolerance
+functions (`standard` floors, `strict` ceils, `lenient` floors and subtracts
+2 clamped to 0) for Vitest's native `coverage.thresholds.autoUpdate`. The
+plugin does not configure or override `autoUpdate` itself.
 
 ## AgentPlugin.runScript and its advisory lock
 
@@ -838,11 +839,13 @@ method, `validate(input): Effect<ValidationResult, never, never>`.
 `ConfigValidationLive` resolves an operating mode from
 `vitestConfig.coverage?.enabled`: `false` is UI-only mode (provider rules
 skip — there is no coverage pipeline to need a provider); anything else is
-Full mode (all seven rules run). The mode is also threaded onto
+Full mode (every rule runs). The mode is also threaded onto
 `ResolvedReporterConfig.coverageMode` from the same source so the
 reporter's persistence short-circuit and the validation rule registry
 agree on which mode is active. The rule registry covers
-`TARGET_WITHOUT_THRESHOLD` (warn), `TARGET_BELOW_THRESHOLD` (error),
+`TARGET_BELOW_THRESHOLD` (error, only when a project sets both a target and
+a native threshold for a metric and the target is lower; a target with no
+threshold is the recommended setup and raises nothing),
 `THRESHOLD_WITHOUT_TARGET` (silent — the internal zero target),
 `INVALID_TARGET_VALUE` (error, top-level and nested glob entries),
 `UNSUPPORTED_PROVIDER` (error, Full mode only), `MISSING_PROVIDER_PACKAGE`
@@ -881,6 +884,14 @@ publishes the same value on the Vitest instance under
 any defined value is published, so a clean run still carries `postRun` and
 overwrites the previous run's; only `undefined` clears the slot). The MCP `run_tests` tool reads that slot, the same handshake as
 the config suggested actions above.
+
+The first project's reporter also publishes the run's `CoverageVerdict`
+(the sdk's `coverageVerdict` over the analyzed coverage report) under
+`Symbol.for("vitest-agent:coverage-verdict")` through
+`publishCoverageVerdict` (`utils/run-diagnostics.ts`). Coverage is
+run-level, so one reporter speaks for the run. Every run overwrites the
+slot, a run without coverage included, so a watch-mode rerun never reports
+a stale verdict. `run_tests` reads it into `verdicts.coverage`.
 
 - **Performance hints.** Vitest prints its environment, import, transform,
   and isolate hints from `BaseReporter`, which the plugin strips when it owns

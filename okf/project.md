@@ -5,10 +5,10 @@ description: What this project is, its boundaries, and its non-goals.
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-03T23:22:56Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: a13352f83eb694bb
+    body: 73cf2744a3bf4862
 ---
 
 # vitest-agent
@@ -61,14 +61,16 @@ now guards the runtime imports a consumer's install depends on (see
    classification (`stable`, `new-failure`, `persistent`, `flaky`,
    `recovered`) computed in `packages/engine/src/layers/HistoryTrackerLive.ts`
    via `classifyTest`, surfaced as actionable suggestions in console output.
-4. **Coverage policy, baselines, and trends.** A typed `coverageTargets`
-   schema, dual-output `AgentPlugin.COVERAGE_LEVELS` /
-   `COVERAGE_LEVELS_PER_FILE` presets (`packages/plugin/src/index.ts:64-67`)
-   that return `{ thresholds, coverageTargets }`, three
-   `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance functions that pass straight
-   into Vitest's native `coverage.thresholds.autoUpdate`, and per-project
-   trend tracking. `ConfigValidation` catches mismatches between Vitest's
-   native `coverage.thresholds` and `coverageTargets`.
+4. **Coverage targets, baselines, and trends.** `coverageTargets` is a
+   typed schema written as a plain object of numbers, and it is the whole
+   recommended setup. A coverage run reports two verdicts: the test result,
+   and coverage against the targets (`met`, `missed` or `not-evaluated`,
+   from the sdk's `coverageVerdict`). A missed target never fails the run.
+   Vitest's native `coverage.thresholds` is an opt-in hard gate, written as
+   literal numbers; three `AgentPlugin.COVERAGE_AUTOUPDATE` tolerance
+   functions pass straight into its `autoUpdate`. Per-project trend
+   tracking. `ConfigValidation` errors when a target sits below its native
+   threshold. See [Decision 91](decisions/91-coverage-target-verdict.md).
 5. **MCP server.** An Effect-native server (`packages/mcp/src/toolkit.ts`)
    built on `effect/ai`'s `McpServer` over stdio — no MCP SDK, no
    tRPC, no zod (`packages/mcp/package.json` declares neither dependency). One

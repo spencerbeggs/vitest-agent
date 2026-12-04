@@ -2,7 +2,7 @@
 name: operating-vitest-agent
 description: >-
   Use when driving a project through the vitest-agent MCP tools: scoping `run_tests`, a run that times out, a git
-  worktree, a subset run and coverage thresholds, `consoleLeaks`, narrowing `test_history`, diagnosing a failing or
+  worktree, a subset run, coverage targets and verdicts, `consoleLeaks`, narrowing `test_history`, diagnosing a failing or
   flaky test, or raising coverage.
 ---
 
@@ -14,9 +14,9 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
 
 | When you are | Read |
 | :-- | :-- |
-| Scoping a run, reading the return shape, or asking why a subset run skipped coverage thresholds or what `consoleLeaks` means | [Running tests](references/running-tests.md) |
+| Scoping a run, reading the return shape and its `verdicts`, or asking why a subset run skipped coverage thresholds or what `consoleLeaks` means | [Running tests](references/running-tests.md) |
 | Diagnosing a failing, flaky or persistent test | [Debugging a failure](references/debugging.md) |
-| Raising coverage, targeting uncovered lines, or closing the gap to a threshold | [Improving coverage](references/coverage-improvement.md) |
+| Raising coverage, targeting uncovered lines, or closing the gap to a target | [Improving coverage](references/coverage-improvement.md) |
 | Reading the console-mode matrix as prose | <https://vitest-agent.dev/guide/console-modes> |
 
 ## The facts that save the most time
@@ -58,18 +58,22 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
    stored runs, which buries the one test you care about. Pass
    `testName: "<fullName>"` for one test or `modulePath` for one file. `limit`
    trims runs per test (at most 10 are stored), not the number of tests.
-6. **A subset run skips coverage thresholds.** A call scoped with `files`,
-   `project`, `tags` or `lastFailed` is a partial run. Thresholds measured
-   against the whole project mean nothing for a subset, so the reporter turns
-   off Vitest's `coverage.thresholds` check for that run.
-   - The `ok` result's `scopedNote` says thresholds were skipped and how many
-     of the project's test files ran.
-   - `report.coverage.scoped` and the stored `test_runs.scoped` flag carry the
-     same signal.
-   - A full, unfiltered run still enforces thresholds and still ratchets
-     baselines.
-   - A run without `coverage: true` collects no coverage and checks no
-     thresholds.
+6. **Coverage is a verdict of its own and never fails a run.** The `ok`
+   result carries `verdicts: { tests, coverage }`. `tests` is `passed` or
+   `failed`. `coverage` judges the run's coverage against the project's
+   `coverageTargets`: `met`, `missed` or `not-evaluated`.
+   - A `missed` coverage verdict is a signal, not a failure. Report it
+     beside the test result. The run is not red.
+   - The coverage verdict is `not-evaluated` for a filtered run (`reason:
+     "scoped"`), a run without `coverage: true` (`"no-coverage"`), and a
+     project with no targets (`"no-targets"`).
+   - Native `coverage.thresholds`, when a project sets them, are a hard
+     gate on a full run. A call scoped with `files`, `project`, `tags` or
+     `lastFailed` is a partial run, and the reporter skips them for it.
+     The `ok` result's `scopedNote` says so and how many of the project's
+     test files ran.
+   - `report.coverage.scoped` and the stored `test_runs.scoped` flag mark
+     a partial run. Baselines ratchet only on a full run.
 7. **Concurrent runs each get their own coverage directory.** Every
    `run_tests` call writes coverage to its own temporary directory. A plain
    `vitest run` does the same for the `agent` executor only: a human's
@@ -80,7 +84,7 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
    - `VITEST_AGENT_COVERAGE_DIR=<path>` pins one directory as given, with no
      temporary directory and no cleanup. An orchestrator running several
      agents can point each at a directory it collects afterwards.
-   - Stored coverage (`file_coverage`, thresholds, trends) is the same either
+   - Stored coverage (`file_coverage`, trends) is the same either
      way. It is read from the in-memory coverage map, never from the report
      on disk.
 8. **Stray `console.*` is surfaced by `run_tests` as a signal, not raw logs.**

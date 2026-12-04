@@ -14,6 +14,7 @@ You want to run the Vitest suite, or part of it, from an agent. Run tests with `
 | `project` | `string` | unset | The Vitest **project name** from your config |
 | `tags` | `{ all?: string[]; any?: string[]; none?: string[] }` | unset | Vitest tag expression |
 | `lastFailed` | `boolean` | `false` | Only the tests that failed in their last run (Vitest 5.1's last-failed results cache) |
+| `coverage` | `boolean` | `false` | Not a scope. Collects coverage and judges it against `coverageTargets` |
 | `passWithNoTests` | `boolean` | config value | Per-call override of `test.passWithNoTests` |
 | `timeout` | `number` (seconds) | `120` | Per-call run budget. The default suits a scoped run; raise it for a full suite of a large repo |
 | `projectRoot` | `string` (absolute path) | the server's checkout | The Vitest root for this call. Pass your worktree's absolute path when you work outside the checkout the server started in |
@@ -30,18 +31,37 @@ There is **no** `filter` field. Passing one (`run_tests({ filter: "@my/pkg" })`)
 
 | `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `"ok"` | `report`, `classifications` (map of test full-name → `stable`/`new-failure`/`persistent`/`flaky`/`recovered`), `scope` (the resolved `project`/`files`/`tags`/`lastFailed` that actually ran), optional `project` | The run completed |
+| `"ok"` | `report`, `verdicts` (`{ tests, coverage }`, below), `classifications` (map of test full-name → `stable`/`new-failure`/`persistent`/`flaky`/`recovered`), `scope` (the resolved `project`/`files`/`tags`/`lastFailed` that actually ran), optional `project` | The run completed |
 | `"no-match"` | `filter` (the resolved `project`/`files`/`tags`/`resolvedExpression`/`lastFailed`) | A filter was supplied but matched zero tests |
 | `"timeout"` | `timeoutSeconds`, `message` | The run exceeded `timeout`. Retry scoped, or with a larger `timeout`. Tests that finished before the budget ran out are saved as an `interrupted` run, so the query tools can read them |
 | `"error"` | `message` | The run errored |
 
 A `no-match` is filter-driven: it fires when you supplied a filter and zero tests matched. Treat it as a finding (typo in `project`/`files`?) rather than a pass.
 
-`lastFailed: true` counts as a filter. It reruns only the tests that failed in their last run, read from Vitest's results cache. Vitest throws when nothing is selected, even with `passWithNoTests`; `run_tests` maps that to `no-match`, so "no recorded failures" is a `no-match` and not an error. A project with `cache: false` never records failures, so `lastFailed` always returns `no-match` there. Like any filtered run it is a subset run, so coverage thresholds are skipped.
+`lastFailed: true` counts as a filter. It reruns only the tests that failed in their last run, read from Vitest's results cache. Vitest throws when nothing is selected, even with `passWithNoTests`; `run_tests` maps that to `no-match`, so "no recorded failures" is a `no-match` and not an error. A project with `cache: false` never records failures, so `lastFailed` always returns `no-match` there. Like any filtered run it is a subset run, so native coverage thresholds are skipped and the coverage verdict is `not-evaluated`.
 
-## Coverage on subset runs: thresholds are skipped, not failed
+## Two verdicts: tests and coverage
 
-Global thresholds are measured against the whole project, so a subset's coverage would always fall short of them. The reporter detects a partial run and turns off Vitest's `coverage.thresholds` check for it, so a passing subset run exits zero. A run is partial when a `files`, `project`, `tags` or `lastFailed` filter was supplied, or when fewer spec files started than the project has.
+The `ok` result's `verdicts` field holds the run's two answers:
+
+- `verdicts.tests` is `failed` when a test failed or timed out, or the run raised an unhandled error. Otherwise it is `passed`. Coverage never changes it.
+- `verdicts.coverage` judges the run's coverage against the project's `coverageTargets`. Its `status` is `met`, `missed` or `not-evaluated`. On `missed`, `missed` lists each metric with its `target` and `actual`. `filesBelowTarget` counts the files individually below their target, and may be above zero on `met`.
+
+A `missed` coverage verdict never fails the run. Report it beside the test result, as a gap to close, and keep going.
+
+The coverage verdict is `not-evaluated`, with a `reason`, when there is nothing fair to judge:
+
+| `reason` | When |
+| --- | --- |
+| `scoped` | The run was filtered, so its coverage covers only the files that ran |
+| `no-coverage` | The call did not pass `coverage: true` |
+| `no-targets` | The project sets no `coverageTargets` |
+
+To get a coverage verdict, call `run_tests({ coverage: true })` with no filter. `test_coverage` returns the same judgment as `verdict` beside `coverage`, for the last run that collected coverage.
+
+## Native thresholds on subset runs: skipped, not failed
+
+Native `coverage.thresholds` are an opt-in hard gate, and many projects set none. Global thresholds are measured against the whole project, so a subset's coverage would always fall short of them. The reporter detects a partial run and turns off Vitest's `coverage.thresholds` check for it, so a passing subset run exits zero. A run is partial when a `files`, `project`, `tags` or `lastFailed` filter was supplied, or when fewer spec files started than the project has.
 
 The `ok` result's `scopedNote` field explains why (e.g. `"Coverage
 thresholds skipped: partial run (1 of 47 test files)"`). The structured signal is
@@ -50,8 +70,8 @@ thresholds skipped: partial run (1 of 47 test files)"`). The structured signal i
 ratchet on a scoped run either, since a subset's totals are not
 representative of the whole project.
 
-Full (unfiltered) runs are unaffected: thresholds still enforce, an actual
-regression still fails the run, and baselines still ratchet normally.
+Full (unfiltered) runs are unaffected: native thresholds still enforce, a
+drop below one still fails the run, and baselines still ratchet normally.
 
 ## Coverage is an opt-in run
 
@@ -59,7 +79,7 @@ A `run_tests` call collects coverage only when you pass `coverage: true`. The pr
 
 - A run without it records the tests and no coverage. It is faster to run and to save.
 - Pass `coverage: true` on an unfiltered run when you want coverage to read back with `test_coverage` or `file_coverage`. Those tools answer from the last run that collected coverage.
-- Coverage from a filtered run covers only the files that ran. The `scopedNote` above appears on such a run.
+- Coverage from a filtered run covers only the files that ran. Its coverage verdict is `not-evaluated`, and the `scopedNote` above appears on it.
 - In the shell, the same choice is `vitest run --coverage`. The convention is a `test` script without coverage, and `test:coverage` and `ci:coverage` scripts with it.
 
 ## Stray console output — `report.consoleLeaks`

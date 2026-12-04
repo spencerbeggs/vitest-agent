@@ -1,7 +1,7 @@
 ---
 type: Convention
-title: Coverage targets — thresholds, exclusions, and remap ordering
-description: "Root vitest.config.ts enforces AgentPlugin.COVERAGE_LEVELS.basic thresholds via the v8 provider, excludes bin/glue/layer-composition/types-only files with **/-prefixed globs, and depends on excludeAfterRemap to make those excludes match under Vitest 5."
+title: Coverage targets — plain-number targets, exclusions, and remap ordering
+description: "Root vitest.config.ts sets plain-number coverageTargets and no native thresholds, so coverage below target is a verdict that never fails a run; it excludes bin/glue/layer-composition/types-only files with **/-prefixed globs and depends on excludeAfterRemap to make those excludes match under Vitest 5."
 tags: [testing, ci]
 status: stable
 stale_after: 2027-03-13T00:00:00Z
@@ -9,41 +9,33 @@ sources:
   - id: vitest-config
     resource: ../../vitest.config.ts
     title: Root vitest.config.ts coverage block
-  - id: coverage-level
-    resource: ../../packages/sdk/src/schemas/CoverageLevel.ts
-    title: CoverageLevel named presets
-  - id: coverage-levels-namespace
-    resource: ../../packages/plugin/src/plugin.ts
-    title: AgentPlugin.COVERAGE_LEVELS dual-output preset map
+  - id: coverage-verdict
+    resource: ../../packages/sdk/src/utils/coverage-verdict.ts
+    title: CoverageVerdict and formatCoverageVerdict
   - id: package-json-scripts
     resource: ../../package.json
     title: ci:test script
 generated:
   by: okfit/claude-code
-  at: 2026-09-14T02:24:39Z
+  at: 2026-12-04T00:03:41Z
 x-okfit-integrity:
   generated:
-    body: c337454d72aa424f
+    body: ca16787338f1d261
 ---
 
-# Coverage targets — thresholds, exclusions, and remap ordering
+# Coverage targets — plain-number targets, exclusions, and remap ordering
 
-## The enforced thresholds come from a named preset, not a hand-written table
+## Targets are plain numbers and a signal, not a gate
 
-Root `vitest.config.ts` sets `test.coverage.thresholds` to
-`AgentPlugin.COVERAGE_LEVELS.basic.thresholds` and passes
-`AgentPlugin.COVERAGE_LEVELS.basic.coverageTargets` to the plugin's own
-`coverageTargets` option[^vitest-config]. `COVERAGE_LEVELS` is a dual-output
-map: each named level pairs a stricter `CoverageLevel` preset for the
-plugin's own `coverageTargets` policy against a looser one for Vitest's
-native `thresholds`, so `basic` enforces `CoverageLevel.basic` (50% lines,
-functions, branches, statements) as the native gate while holding
-`CoverageLevel.standard` (70% lines/functions/statements, 65% branches) as
-the `coverageTargets` this repository is tracking toward[^coverage-levels-namespace][^coverage-level].
-Do not read the two numbers as one threshold — a change to either preset
-name in `vitest.config.ts` changes both sides of that pair at once, and a
-change to `CoverageLevel`'s own static values changes every preset that
-derives from it across the whole family.
+Root `vitest.config.ts` passes `coverageTargets: { lines: 70, functions: 70,
+branches: 65, statements: 70 }` to `AgentPlugin` and sets no
+`test.coverage.thresholds`[^vitest-config]. Write targets as a plain object
+of numbers. Do not add native thresholds to make coverage fail the run.
+Coverage below a target is reported as its own verdict beside the test
+result, for example `Coverage targets: missed (lines 62.5% of 70%). This
+does not fail the run.`[^coverage-verdict] A run whose tests all pass exits
+0 whatever its coverage. To raise the bar, raise the target numbers. See
+[Decision 91](../decisions/91-coverage-target-verdict.md) for why.
 
 ## Coverage excludes are `**/`-prefixed and depend on `excludeAfterRemap`
 
@@ -75,24 +67,25 @@ belongs in one of these four categories is excluded because a different kind
 of test already covers its behavior, or because it has none to cover — do
 not add a file to this list to dodge a coverage gap a unit test could close.
 
-## `pool: "forks"` and `ci:test` are the enforcement path, not an optional local nicety
+## `pool: "forks"`, and `ci:test` collects coverage without gating on it
 
 `pool` is set to `"forks"`, not `"threads"`, for broader compatibility with
 the SQLite driver[^vitest-config]. CI runs coverage through the root
 `ci:test` script (`CI="true" vitest run --coverage`), which sets `CI=true`
-and enables the v8 provider[^package-json-scripts] — the same
-`vitest.config.ts` thresholds apply whether the run is local or in CI; there
-is no separate, looser CI-only threshold.
+and enables the v8 provider[^package-json-scripts]. `ci:test` fails on a
+failing test, never on coverage. The same `coverageTargets` apply locally
+and in CI. `pnpm run test` collects no coverage, so it reports no coverage
+verdict.
 
 ## Related concepts
 
 - [test-patterns convention](./test-patterns.md) documents the test shapes
-  these thresholds are measured against.
+  these targets are measured against.
+- [Decision 91 — Coverage targets are a signal](../decisions/91-coverage-target-verdict.md)
+  is the rationale for targets without native thresholds.
 - [Decision 38 — Coverage Policy](../decisions/38-coverage-policy-presets-configvalidation-full-and-ui-only-modes.md)
-  is the rationale for the preset/`ConfigValidation`/full-vs-UI-only design
-  this convention states the current numbers for.
+  is the rationale for `ConfigValidation` and the full-vs-UI-only modes.
 
-[^vitest-config]: ../../vitest.config.ts
-[^coverage-level]: ../../packages/sdk/src/schemas/CoverageLevel.ts
-[^coverage-levels-namespace]: ../../packages/plugin/src/plugin.ts
-[^package-json-scripts]: ../../package.json
+[^vitest-config]: `../../vitest.config.ts`
+[^coverage-verdict]: `../../packages/sdk/src/utils/coverage-verdict.ts`
+[^package-json-scripts]: `../../package.json`
