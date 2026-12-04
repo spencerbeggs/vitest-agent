@@ -24,7 +24,8 @@
 			"writing-tests"
 		],
 		"agents": [
-			"tdd-task"
+			"tdd-task",
+			"test-engineer"
 		],
 		"monitors": [],
 		"servers": [

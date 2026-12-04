@@ -5,6 +5,6 @@ _PF_TOOLS_MCP='mcp__plugin_{plugin}_{server}__{tool}'
 _PF_TOOLS_SERVERS='mcp'
 _PF_TOOLS_UNLISTED=keep
 _PF_HAS_SKILLS='ci-caching configure eject operating-vitest-agent setup tdd tdd-cycle test-discovery writing-tests'
-_PF_HAS_AGENTS='tdd-task'
+_PF_HAS_AGENTS='tdd-task test-engineer'
 _PF_HAS_MONITORS=''
 _PF_HAS_SERVERS='mcp'

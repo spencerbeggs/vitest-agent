@@ -5,10 +5,10 @@ description: What this project is, its boundaries, and its non-goals.
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-04T21:45:35Z
 x-okfit-integrity:
   generated:
-    body: 33b78cfb3dde5f75
+    body: ba165507c6ebeac9
 ---
 
 # vitest-agent
@@ -100,9 +100,10 @@ now guards the runtime imports a consumer's install depends on (see
    GitHub Copilot plugin (`plugin/builds/copilot`). It provides an MCP
    loader that execs the consumer's own `node_modules/.bin/vitest-agent-mcp`,
    lifecycle hooks for session/turn capture, a `tdd-task` subagent enforcing
-   evidence-bound red-green-refactor phase transitions, and nine
-   skills, including the `/vitest-agent:tdd` entry point. The Copilot
-   build carries seven of the skills and no TDD agent. See [Module
+   evidence-bound red-green-refactor phase transitions, a free-form
+   `test-engineer` subagent for testing work that is not test-first, and
+   nine skills, including the `/vitest-agent:tdd` entry point. The Copilot
+   build carries seven of the skills and neither agent. See [Module
    claude-code-plugin](modules/claude-code-plugin.md).
 
 ## Boundaries
@@ -149,7 +150,8 @@ engine](modules/engine.md)); no process keeps its own copy of run data.
   [Module workspace](modules/workspace.md)).
 - **No agent hosts beyond Claude Code and Copilot.** `plugin/` builds for
   exactly those two hosts. Copilot runs the hooks and seven of the nine
-  skills, without the `tdd-task` agent or the two TDD skills; its MCP
+  skills, without the `tdd-task` and `test-engineer` agents or the two
+  TDD skills; its MCP
   server cannot locate the project and its sessions carry no agent
   attribution (see
   [Limitation](limitations/copilot-mcp-server-cannot-locate-the-project.md)

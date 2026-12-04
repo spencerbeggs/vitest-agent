@@ -1,7 +1,7 @@
 ---
 type: Module
 title: "vitest-agent agent plugin (Claude Code and Copilot)"
-description: The agent plugin at plugin/, one pluginfinity source built into a Claude Code plugin and a GitHub Copilot plugin, that turns the npm packages' persisted test data into agent behavior through hooks, a TDD orchestrator subagent, skills, and an MCP loader.
+description: The agent plugin at plugin/, one pluginfinity source built into a Claude Code plugin and a GitHub Copilot plugin, that turns the npm packages' persisted test data into agent behavior through hooks, two subagents (the TDD orchestrator and a free-form test engineer), skills, and an MCP loader.
 x-okfit-kind: plugin
 resource: ../../plugin
 status: draft
@@ -49,6 +49,10 @@ sources:
     resource: ../../plugin/hooks/post-tool-use/tdd-artifact.sh
   - id: tdd-task-agent
     resource: ../../plugin/agents/tdd-task.md
+  - id: test-engineer-agent
+    resource: ../../plugin/agents/test-engineer.md
+  - id: test-engineer-hooks-bats
+    resource: ../../plugin/__test__/test-engineer-hooks.bats
   - id: tdd-skill
     resource: ../../plugin/skills/tdd/SKILL.md
   - id: tdd-cycle-skill
@@ -69,10 +73,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-04T21:45:35Z
 x-okfit-integrity:
   generated:
-    body: ab1aad9da1524b62
+    body: 273d3ed7a7c6c2ef
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -87,7 +91,7 @@ system. The npm packages are headless data infrastructure: the reporter
 trims output, the SDK and engine persist runs and failures, and the MCP
 server exposes them. None of that changes how an agent writes code on its
 own. This plugin turns the persisted data into agent behavior, through
-hook scripts, a TDD orchestrator subagent, skills, and an MCP loader. It
+hook scripts, two subagents, skills, and an MCP loader. It
 contributes nothing to the user's runtime: every script and prompt is
 consumed by the host, never imported by the user's code.
 
@@ -124,10 +128,12 @@ to.
 
 Each build declares one MCP server, `mcp`, started as `sh
 ${PLUGIN_ROOT}/bin/start-mcp.sh --noop=1`, and both ship the hook set
-below. The Claude Code build also ships one agent, `agents/tdd-task.md`
-(`vitest-agent:tdd-task`), and nine skills. The Copilot build ships seven
-skills and no agent: `tdd-task` and the `tdd` and `tdd-cycle` skills set
-`targets: { copilot: false }` (see [Skills](#skills)). There are no slash
+below. The Claude Code build also ships two agents and nine skills. The
+agents are `agents/tdd-task.md` (`vitest-agent:tdd-task`) and
+`agents/test-engineer.md` (`vitest-agent:test-engineer`). The Copilot
+build ships seven skills and no agent: both agents and the `tdd` and
+`tdd-cycle` skills set `targets: { copilot: false }` (see
+[Skills](#skills)). There are no slash
 commands. The former `/tdd`, `/setup`, and `/configure` commands are the
 skills `/vitest-agent:tdd <goal>`, `/vitest-agent:setup`, and
 `/vitest-agent:configure`, and `/vitest-agent:eject` is a fourth
@@ -141,7 +147,7 @@ user-invoked skill.[^plugin-claude-md]
   server library).
 - `hooks/<event>/<name>.sh`: one script per hook, grouped by event.
 - `hooks/lib/vitest-agent/`: this plugin's own helpers. `common.sh` holds
-  `va_cli`, `va_is_tdd_agent`, `va_mcp_op`, the test-run
+  `va_cli`, `va_is_tdd_agent`, `va_tracked_agent`, `va_mcp_op`, the test-run
   detector (`va_test_run_segments` and its wrappers), `va_note_marker`,
   and `va_claim_call`; it sources `server-fingerprint.sh`, a POSIX `sh`
   file the MCP loader also sources, which holds `va_state_dir` and the
@@ -149,11 +155,13 @@ user-invoked skill.[^plugin-claude-md]
   `mcp-version.sh` holds the injection version gate, and
   `safe-mcp-ops.txt` is the MCP auto-allow list.
 - `agents/tdd-task.md`: the TDD orchestrator (Claude Code only).
+- `agents/test-engineer.md`: the free-form test engineer (Claude Code
+  only).
 - `skills/<name>/SKILL.md`: one directory per skill, each a router over
   its own `references/` pages.
 - `package.json`: the scripts, among them `lint:prose` (`pluginfinity lint
-  --max 90`), which runs pluginfinity's sentence rules over the skills and
-  the agent and fails when the finding count rises above the recorded
+  --max 88`), which runs pluginfinity's sentence rules over the skills and
+  the agents and fails when the finding count rises above the recorded
   maximum. It is not part of the pre-push hook.[^package-json]
 - `__test__/`: bats suites, run against both builds.
 - `builds/`: generated, committed, never edited.
@@ -240,12 +248,14 @@ Hooks fall into seven functional groups:
   `<important>` block holding `<vitest_agent_reporter>` (a shell `vitest`
   run and `run_tests` are both recorded and attributed to the session, and
   `run_tests` is offered for its structured result, not required, since
-  issue #812, [Decision 97](../decisions/97-shell-runs-first-class.md); delegate testable work through `/vitest-agent:tdd`) and
+  issue #812, [Decision 97](../decisions/97-shell-runs-first-class.md); delegate testable work through `/vitest-agent:tdd`;
+  dispatch `vitest-agent:test-engineer` for testing work that is not
+  test-first when it is more than a few edits) and
   `<vitest_agent_operating_facts>`, followed by the triage brief. Where
   the MCP server cannot see the project (`hook_supports server-project`
   fails, which is Copilot), it is a short note saying the MCP tools cannot
   see the project's tests yet and tests run through the shell, with no
-  triage brief and no mention of the TDD agent.[^session-start-sh]
+  triage brief and no mention of either agent.[^session-start-sh]
   `post-tool-use/test-run.sh` records the run-trigger and test-case turns
   for a Bash Vitest run (not bats). When the run fails it adds a
   `<test_failure_guidance>` block naming the MCP tools that hold the
@@ -292,7 +302,9 @@ Hooks fall into seven functional groups:
   artifacts. The server has no tool that writes an artifact, so there is
   no artifact call to deny. This is the runtime enforcement layer of the
   TDD discipline; the agent's `tools:` list is documentation, not
-  enforcement.
+  enforcement. None of these gates acts for `test-engineer`: each asks
+  `va_is_tdd_agent`, which matches `tdd-task` alone (see [What the hooks
+  do for each agent](#what-the-hooks-do-for-each-agent)).
 - **Layout advice.** `pre-tool-use/test-location.sh` matches `Write` only
   and acts only when the call creates a new test file. It runs a lexical
   prefilter, then `vitest-agent agent check-test-path`, which judges the
@@ -388,9 +400,9 @@ because how Copilot spells a plugin MCP tool in a hook payload is
 unmeasured. The scripts filter with `va_mcp_op` instead. Copilot has no
 `if`, so the `copilot.hooks` override rebuilds `PreToolUse` and
 `PostToolUse` with one unfiltered entry per script. The two
-`Elicitation` hooks are Claude Code only. The `tdd-task`-scoped hooks
-still ship to Copilot, but no `tdd-task` agent ships there, so they match
-no `agent_type` and stay silent.
+`Elicitation` hooks are Claude Code only. The agent-scoped hooks still
+ship to Copilot, but no agent ships there, so they match no `agent_type`
+and stay silent.
 
 ## Session values
 
@@ -425,9 +437,16 @@ D21](../decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md)).
 
 ## Agent architecture
 
-The plugin ships one agent, `agents/tdd-task.md`, the TDD
-orchestrator.[^tdd-task-agent] It decomposes its goal into goals, and each
-goal into behaviors (one red-green-refactor cycle each). It preloads one
+The plugin ships two agents. `agents/tdd-task.md` is the TDD
+orchestrator, built around phase gates. `agents/test-engineer.md` is a
+free-form agent for testing work that is not test-first. The hooks track
+both and gate only the first ([Decision
+99](../decisions/99-free-form-test-engineer-agent.md)).
+
+### The TDD orchestrator
+
+`tdd-task` decomposes its goal into goals, and each
+goal into behaviors (one red-green-refactor cycle each).[^tdd-task-agent] It preloads one
 skill, `tdd-cycle`, through `skills:`. That skill holds the protocol: the
 three MCP gates, the test-run rule, test naming and shape, and the commit
 rules.[^tdd-cycle-skill] The agent's tool list includes `Skill`, and its
@@ -467,20 +486,85 @@ for the two mitigations behind the contract.
 ride `notifications/message` (logger `vitest-agent/channel`), and a main
 agent that misses them falls back to polling `tdd_task({ action: "get" })`.
 
+### The test engineer
+
+`test-engineer` (issue #833) takes one piece of testing work that has no
+red phase: a review of a suite or a set of tests, tests for code that
+already exists, a failing or flaky test, coverage to raise, or a change to
+the test configuration.[^test-engineer-agent] The session-start context
+tells the main agent to dispatch it when that work is more than a few
+edits, and the `tdd` skill sends such work to it.[^session-start-sh][^tdd-skill]
+
+- **No TDD.** It has no phase gates and opens no TDD task. Its `tools:`
+  list holds none of the TDD lifecycle tools (`tdd_task`, `tdd_goal`,
+  `tdd_behavior`, `tdd_phase_transition_request`, `tdd_progress_push`,
+  `tdd_artifact_list`). It hands a feature, a bug
+  fix in production code or a behavior change back to the main agent for
+  the `tdd` skill, and changes nothing for that part.
+- **Tools.** The file tools, `Bash`, `Skill`, `ToolSearch`, and 18 of the
+  MCP server's read and run tools, among them `run_tests`,
+  `triage_brief`, `test_history`, `test_coverage`, `file_coverage`,
+  `hypothesis` and `note`.
+- **Preload.** `skills:` names `operating-vitest-agent` and
+  `writing-tests`. Their reference pages are not preloaded. The body
+  links the three `operating-vitest-agent` pages by kind of work and
+  tells the agent to load `test-discovery` when it creates, moves or
+  names a test file. Like `tdd-task`, it loads its skills with the
+  `Skill` tool when it was started as a session's main agent.
+- **Model.** `model: inherit`, so it runs on the session's model.
+- **Rules in the body.** A review changes nothing. A config change that
+  reaches every test is proposed in the report and made only when the
+  task says the user agreed. Production code changes only when the task
+  says so. It does not commit, stage or push unless the task says to.
+- **Weakening a test.** The body forbids making a failing test pass by a
+  skip, a looser assertion, an unread snapshot update or an exclusion
+  unless the report names it under "Weakened tests". No hook enforces
+  this. The rule is wording in the agent body, and the body says so.
+- **Host.** Claude Code only (`targets: { copilot: false }`). Copilot's
+  MCP server cannot see the project, which leaves the agent without the
+  record it works from.
+
+### What the hooks do for each agent
+
+`va_tracked_agent` in `common.sh` names the agents `SubagentStart`
+registers: it prints `tdd-task` or `test-engineer` for the matching
+`agent_type` and fails for any other.[^common-sh] `va_is_tdd_agent` still
+gates everything that is TDD. Being tracked grants attribution and
+nothing else.
+
+| Hook behavior | `tdd-task` | `test-engineer` |
+| --- | --- | --- |
+| Registered at `SubagentStart`, with a state file | yes | yes |
+| Vitest runs attributed to it by `attribute-run.ts` | yes | yes |
+| Ended at `SubagentStop`, state file removed | yes | yes |
+| `<tdd_session>` context block at `SubagentStart` | yes | no |
+| `tdd_handoff` note on the parent session at `SubagentStop` | yes | no |
+| `bash-tdd.sh` flag, snapshot and config denies, and the `<run_tests_nudge>` | yes | silent |
+| `tdd-restricted.sh` goal and behavior delete deny | yes | silent |
+| `tdd-artifact.sh` evidence artifacts | yes | silent |
+| `test-quality.sh` `test_weakened` artifact | yes | silent |
+| `test-location.sh` note, the recording hooks, the MCP auto-allow | every agent | every agent |
+
+`__test__/test-engineer-hooks.bats` pins the `test-engineer` column on
+both builds. Each silent case first runs the same payload as `tdd-task`
+and checks that the hook acts there, so a payload the hook ignores for
+every agent cannot pass as silence.[^test-engineer-hooks-bats] A new agent
+that runs tests goes in `va_tracked_agent` only.
+
 ## Skills
 
 Nine skills on Claude Code, seven on Copilot:[^plugin-claude-md]
 
 | Skill | Reached by | Hosts | Holds |
 | --- | --- | --- | --- |
-| `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half only: dispatch `tdd-task` under the contract above, relay its progress, clean up[^tdd-skill] |
+| `tdd` | the model, and `/vitest-agent:tdd <goal>` | Claude Code | The main agent's half only: dispatch `tdd-task` under the contract above, relay its progress, clean up. One paragraph sends work that is not test-first to `test-engineer`[^tdd-skill] |
 | `tdd-cycle` | preload into `tdd-task` (`user-invocable: false`) | Claude Code | The agent's half: the three MCP gates, the test-run rule, test name and shape, commits. Five reference pages: decomposition, test quality, failure interpretation, phase transitions, extended red. Points at `writing-tests` for the features below[^tdd-cycle-skill] |
-| `operating-vitest-agent` | the model | both | Router for driving the MCP tools. Reference pages: running tests, debugging a failure, improving coverage |
+| `operating-vitest-agent` | the model, and preload into `test-engineer` | both | Router for driving the MCP tools. Reference pages: running tests, debugging a failure, improving coverage |
 | `test-discovery` | the model, narrowed by `paths` | both | Suggested practice: the recommended layout, when to tag a file, when to add a project, and how to find out why a test was not collected. Points at the MCP `tag_suggestions` tool (auto-allowed through `safe-mcp-ops.txt`) for which tests belong under `slow` or `flaky` |
 | `ci-caching` | the model | both | Keeping Vitest 5's fs module cache warm in GitHub Actions with a rotating `actions/cache` key (a per-run key plus a restore prefix) |
-| `writing-tests` | the model | both | Router for the Vitest features agents skip. Six reference pages: assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments[^writing-tests-skill] |
+| `writing-tests` | the model, a pointer from `tdd-cycle`, and preload into `test-engineer` | both | Router for the Vitest features agents skip. Six reference pages: assertion helpers, resource cleanup, conditional mocking, isolation, parallelism, environments[^writing-tests-skill] |
 | `setup` | the user (`disable-model-invocation: true`) | both | Verifies Vitest 5.1+, `@vitest-agent/plugin`, and a coverage provider, then emits the canonical config shape: a plain `defineConfig` with `AgentPlugin.TAGS`, `coverageTargets` as numbers, `coverage.enabled` unset |
-| `eject` | the user (`disable-model-invocation: true`) | both | Migrates a Vitest config off the removed `AgentPlugin.discover()` to explicit projects and authored tags[^eject-skill] |
+| `eject` | the user (`disable-model-invocation: true`) | both | Migrates a project from plugin 6 to 7. It rewrites a Vitest config off the removed `AgentPlugin.discover()` to explicit projects and authored tags. Then it makes the other plugin 7 changes: coverage level presets to numbers, opt-in coverage, the `persist` switch, and removal of the sidecar and the sdk dispatch names[^eject-skill] |
 | `configure` | the user (`disable-model-invocation: true`) | both | Display-only view of the resolved configuration; `references/configuration.md` is the `AgentPlugin` option reference |
 
 A skill needs its own moment, invocation, or audience; a topic is a
@@ -495,9 +579,13 @@ skills, and the TDD protocol steps are sections or reference pages of
 | Hook | CLI invocation | Purpose |
 | --- | --- | --- |
 | `session/start.sh` | `agent register-agent` | Registers the main agent (only when the payload has a `transcript_path`, which only Claude Code sends) and sets the session values[^session-start-sh] |
-| `subagent/start-tdd.sh` | `agent register-agent --parent-agent-id ...` | Registers the orchestrator, bootstraps the parent row, writes a per-dispatch state file under `<plugin data>/active-subagents/<chat_id>/`, and answers with the `<tdd_session>` block[^start-tdd-sh] |
+| `subagent/start-tdd.sh` | `agent register-agent --agent-type claude-code-<agent> --parent-agent-id ...` | For `tdd-task` and `test-engineer` (`va_tracked_agent`): registers the subagent, bootstraps the parent row, and writes a per-dispatch state file under `<plugin data>/active-subagents/<chat_id>/`. For `tdd-task` only it answers with the `<tdd_session>` block[^start-tdd-sh] |
 | `session/end-record.sh` → worker | `agent end-agent --host-session-id $session_id` | Ends the main agent, detached on exit-type reasons[^end-record-sh] |
-| `subagent/stop-tdd.sh` | `agent end-agent` (no `--host-session-id`) | Ends the subagent found by state-file pairing[^stop-tdd-sh] |
+| `subagent/stop-tdd.sh` | `agent end-agent` (no `--host-session-id`) | For both tracked agents: ends the subagent found by state-file pairing on its agent type. For `tdd-task` only it then records the `tdd_handoff` wrap-up on the parent session[^stop-tdd-sh] |
+
+Both script names keep their `-tdd` suffix and act for either agent. The
+subagent's session row carries `--agent-type tdd-task` or `--agent-type
+test-engineer`.
 
 On Copilot no agent is registered; see [Limitation: Copilot sessions carry
 no agent
@@ -520,10 +608,12 @@ prefix.[^pluginfinity-config]
   `bun` answers `noop` before any file is read. So does a session whose
   `VITEST_AGENT_CONVERSATION_ID` or `VITEST_AGENT_MAIN_AGENT_ID` is not a
   UUID.
-- **Who it acts for.** A tracked subagent: the payload's `agent_id` matches
+- **Who it acts for.** A tracked subagent, which is a `tdd-task` or a
+  `test-engineer` dispatch: the payload's `agent_id` matches
   the `hostAgentId` in a state file `subagent/start-tdd.sh` wrote under
   `<plugin data>/active-subagents/<chat_id>/`, and the hook prefixes that
-  subagent's agent id with the main agent as its parent. The main agent,
+  subagent's agent id with the main agent as its parent. The hook reads
+  no agent type. The main agent,
   or an untracked subagent, gets no rewrite: its shell already carries the
   session's ids. The source also prefixes the main agent's ids on a host
   whose shell does not see the session values (Copilot), but that branch
@@ -602,10 +692,14 @@ relied on the rule would act on commands it should skip. Each rule set
 is therefore a superset of its script's filter, the two change together,
 and `hook-if.bats` holds them against each other.
 
-**Why the TDD agent and its two skills do not ship to Copilot.** How
+**Why neither agent and neither TDD skill ships to Copilot.** How
 Copilot's hook payloads name the agent is unmeasured, so the hooks that
 enforce the discipline and record its evidence cannot be relied on there,
-and Copilot's MCP server cannot see the project.
+and Copilot's MCP server cannot see the project. The test engineer works
+from the recorded runs, so it has nothing to read there.
+
+**Why a second agent that is tracked and not gated.** See [Decision
+99](../decisions/99-free-form-test-engineer-agent.md).
 
 [^pluginfinity-config]: `../../plugin/pluginfinity.config.ts`
 [^package-json]: `../../plugin/package.json`
@@ -613,7 +707,7 @@ and Copilot's MCP server cannot see the project.
 [^claude-manifest]: `../../plugin/builds/claude/.claude-plugin/plugin.json`
 [^copilot-manifest]: `../../plugin/builds/copilot/plugin.json`
 [^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`
-[^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_cli`, `va_test_run_segments`, `va_claim_call`)
+[^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_cli`, `va_tracked_agent`, `va_test_run_segments`, `va_claim_call`)
 [^install-drift-check-sh]: `../../plugin/hooks/install-drift/check.sh`
 [^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_server_record`, `va_server_record_find`, `va_server_packages`, `va_state_dir`)
 [^hook-if-bats]: `../../plugin/__test__/hook-if.bats`
@@ -629,6 +723,8 @@ and Copilot's MCP server cannot see the project.
 [^test-location-sh]: `../../plugin/hooks/pre-tool-use/test-location.sh`
 [^tdd-artifact-sh]: `../../plugin/hooks/post-tool-use/tdd-artifact.sh`
 [^tdd-task-agent]: `../../plugin/agents/tdd-task.md`
+[^test-engineer-agent]: `../../plugin/agents/test-engineer.md`
+[^test-engineer-hooks-bats]: `../../plugin/__test__/test-engineer-hooks.bats`
 [^tdd-skill]: `../../plugin/skills/tdd/SKILL.md`
 [^tdd-cycle-skill]: `../../plugin/skills/tdd-cycle/SKILL.md`
 [^writing-tests-skill]: `../../plugin/skills/writing-tests/SKILL.md`

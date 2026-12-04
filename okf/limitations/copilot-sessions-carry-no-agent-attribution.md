@@ -9,7 +9,7 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T22:29:10Z
+  at: 2026-12-04T21:45:35Z
 sources:
   - id: session-start-sh
     resource: ../../plugin/hooks/session/start.sh
@@ -21,7 +21,7 @@ sources:
     resource: https://github.com/spencerbeggs/vitest-agent/pull/585
 x-okfit-integrity:
   generated:
-    body: 4fbf9a1c088a3b7b
+    body: 1f1e286def13349c
 ---
 
 # Copilot sessions carry no agent attribution
@@ -36,8 +36,9 @@ whole session, so runs and turns carry no agent id. The `tdd-task` agent
 and the `tdd` and `tdd-cycle` skills do not ship to Copilot (`targets: {
 copilot: false }`), because the evidence-recording and restriction hooks
 could not be relied on to fire inside a dispatch there, and the TDD phase
-gates would then deny transitions for missing evidence. The TDD-scoped
-hooks still ship and stay silent.
+gates would then deny transitions for missing evidence. The
+`test-engineer` agent does not ship there either. The agent-scoped hooks
+still ship and stay silent.
 
 ## Cause
 
@@ -49,11 +50,13 @@ hooks still ship and stay silent.
   `unknown`; it has no `copilot` value to register a Copilot agent
   under.[^identity-schema]
 - The TDD-scoped hooks (`pre-tool-use/tdd-restricted.sh`,
-  `pre-tool-use/bash-tdd.sh`, `post-tool-use/tdd-artifact.sh`,
-  `post-tool-use/test-quality.sh`, and the `SubagentStart` /
-  `SubagentStop` pair) gate on `va_is_tdd_agent "$agent_type"`, matching
-  `vitest-agent:tdd-task`.[^common-sh] Whether Copilot's hook payloads carry
-  `agent_type`, and how they spell it, has not been measured.[^pr-585]
+  `pre-tool-use/bash-tdd.sh`, `post-tool-use/tdd-artifact.sh` and
+  `post-tool-use/test-quality.sh`) gate on `va_is_tdd_agent
+  "$agent_type"`, matching `vitest-agent:tdd-task`. The `SubagentStart` /
+  `SubagentStop` pair gates on `va_tracked_agent "$agent_type"`, matching
+  `vitest-agent:tdd-task` and `vitest-agent:test-engineer`.[^common-sh]
+  Whether Copilot's hook payloads carry `agent_type`, and how they spell
+  it, has not been measured.[^pr-585]
 
 ## Why it is acceptable for now
 
@@ -66,7 +69,7 @@ produces a no-op rather than a blocked tool call.
 Add a `copilot` member to `HostKind`, which is a change to a public SDK
 schema. Teach `register-agent` to register without a transcript path.
 Measure Copilot's `agent_type` in a live session and widen
-`va_is_tdd_agent` to match it.
+`va_is_tdd_agent` and `va_tracked_agent` to match it.
 
 ## Related
 

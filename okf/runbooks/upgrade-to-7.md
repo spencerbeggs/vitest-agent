@@ -7,7 +7,7 @@ resource: ../../plugin/skills/eject/SKILL.md
 tags: [release, compat, dx, testing]
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-04T21:45:35Z
 sources:
   - id: eject-skill
     resource: ../../plugin/skills/eject/SKILL.md
@@ -26,7 +26,7 @@ sources:
     title: vitest-agent coverage check
 x-okfit-integrity:
   generated:
-    body: f938e92f805c9e91
+    body: ca8f6a114d2f59a8
   verified:
     by: human:spencer
     at: 2026-12-04T21:02:51Z
@@ -72,8 +72,12 @@ still does step 3.
    package that has tests, spreads `AgentPlugin.TAGS` into `test.tags`,
    carries over each `additionalTags`, `configure`, `buildProject` and
    `.addProject()` entry, and removes `discoverStrategy` and the imports
-   of removed names. Without the agent plugin, do the same by hand. The
-   result has this shape:
+   of removed names. The skill then covers more of this runbook. It tags
+   the files (step 3), makes the changes in steps 4, 6 and 7, asks the
+   question in step 5, and runs the check in step 9. It does not do
+   step 8. A project that never called `AgentPlugin.discover()` can still
+   run it for those later steps. Without the agent plugin, do the same by
+   hand. The config has this shape:
 
    ```ts
    import { AgentPlugin } from "@vitest-agent/plugin";
