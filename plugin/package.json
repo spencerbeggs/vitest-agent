@@ -18,11 +18,11 @@
 		"@effect/vitest": "catalog:effected",
 		"@effected/env": "catalog:effected",
 		"@effected/shell": "catalog:effected",
-		"@pluginfinity/hooks": "^0.7.4",
+		"@pluginfinity/hooks": "^0.8.0",
 		"@types/node": "catalog:effected",
 		"@vitest-agent/sdk": "workspace:*",
 		"effect": "catalog:effected",
-		"pluginfinity": "^0.7.4",
+		"pluginfinity": "^0.8.0",
 		"typescript": "catalog:effected"
 	}
 }
