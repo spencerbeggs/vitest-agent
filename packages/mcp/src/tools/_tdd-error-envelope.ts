@@ -95,12 +95,16 @@ const TddEnvelopeErrors = [
  * `{ ok: false, error }` envelope carrying one of the five TDD errors.
  * `identifier` names the envelope in the served `$defs`; each tool keeps
  * the name it served before the envelope moved onto `ToolOutcome`.
+ * `successWithoutOk` is set because the `get` members answer `found`, not
+ * `ok: true`, and that served shape predates the kit's check; the audit in
+ * `served-schema-strict.test.ts` names both tools for the same reason.
  *
  * @internal
  */
 export const tddEnvelope = <S extends Schema.Top>(success: S, identifier: string) =>
 	ToolOutcome.envelope(success, TddEnvelopeErrors, {
 		identifier,
+		successWithoutOk: true,
 		description: "Returned instead of a result when a known TDD error is caught: `ok` is `false` and `error` names it.",
 	});
 
