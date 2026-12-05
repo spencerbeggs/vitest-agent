@@ -6,11 +6,11 @@ importers:
   .:
     configDependencies:
       '@effected/pnpm-plugin-effected':
-        specifier: 0.29.2
-        version: 0.29.2
+        specifier: 0.29.3
+        version: 0.29.3
       '@okfit/pnpm-plugin-okfit':
-        specifier: 0.1.3
-        version: 0.1.3
+        specifier: 0.1.4
+        version: 0.1.4
       '@savvy-web/pnpm-plugin-silk':
         specifier: 0.57.3
         version: 0.57.3
@@ -24,11 +24,11 @@ importers:
 
 packages:
 
-  '@effected/pnpm-plugin-effected@0.29.2':
-    resolution: {integrity: sha512-7EhbejwvIQnN01cBuomGvd59aV+unkvP5WCUyYzOIZAdDByoif2fX5zrEpa1CLefGNUjKZtwFP8gw+aQRmWTkg==}
+  '@effected/pnpm-plugin-effected@0.29.3':
+    resolution: {integrity: sha512-/9Ek+A68QIAFgbn0Wko+h8mgbi3Uwad2btDqqImp71dXx+BF/F81zaNhT3yy5PZ8sm0WOGHkSCZSNYKlkF7WKA==}
 
-  '@okfit/pnpm-plugin-okfit@0.1.3':
-    resolution: {integrity: sha512-dPu2bDdDDFWFWV9uFQYuOD14pEBiweecVjbzsIQWKzwe5gOOih7AJOyp/Y3Hk2mn3EsaClqcEfFCydLL/vIIRg==}
+  '@okfit/pnpm-plugin-okfit@0.1.4':
+    resolution: {integrity: sha512-F5tAvM2XDjhm+0pP8PuxuHu5iZH12AiwmZ9brpRXhVVvbhzUI+UqtnlpR1BFEgdreMRmU1QgV0s/jySPcp+8ag==}
 
   '@pnpm/exe.android-arm64@12.26.0':
     resolution: {integrity: sha512-OY1jWzRb3IfN1Z5+IyILgc9LW7M0z5PGGnqrSS3g5f28Eu1g1eKEVlS8wtBfpn4isxtmmYD8xCIfwXZNpdvsbw==}
@@ -131,9 +131,9 @@ packages:
 
 snapshots:
 
-  '@effected/pnpm-plugin-effected@0.29.2': {}
+  '@effected/pnpm-plugin-effected@0.29.3': {}
 
-  '@okfit/pnpm-plugin-okfit@0.1.3': {}
+  '@okfit/pnpm-plugin-okfit@0.1.4': {}
 
   '@pnpm/exe.android-arm64@12.26.0':
     optional: true
@@ -222,29 +222,29 @@ catalogs:
       specifier: 4.2.0
       version: 4.2.0
     '@effected/cli-kit':
-      specifier: ^0.36.0
-      version: 0.36.0
+      specifier: ^0.37.0
+      version: 0.37.0
     '@effected/env':
-      specifier: ^0.14.0
-      version: 0.14.0
+      specifier: ^0.15.0
+      version: 0.15.0
     '@effected/glob':
-      specifier: ^0.24.0
-      version: 0.24.0
+      specifier: ^0.25.0
+      version: 0.25.0
     '@effected/memfs':
-      specifier: ^0.31.0
-      version: 0.31.0
+      specifier: ^0.32.0
+      version: 0.32.0
     '@effected/plugin':
-      specifier: ^0.8.2
-      version: 0.8.2
+      specifier: ^0.8.3
+      version: 0.8.3
     '@effected/shell':
-      specifier: ^0.4.0
-      version: 0.4.0
+      specifier: ^0.5.0
+      version: 0.5.0
     '@effected/walker':
-      specifier: ^0.34.0
-      version: 0.34.0
+      specifier: ^0.35.0
+      version: 0.35.0
     '@effected/workspaces':
-      specifier: ^0.50.0
-      version: 0.50.0
+      specifier: ^0.51.0
+      version: 0.51.0
     '@types/node':
       specifier: ^26.6.11
       version: 26.6.11
@@ -271,66 +271,66 @@ catalogs:
       specifier: 4.2.0
       version: 4.2.0
     '@effected/app':
-      specifier: 0.41.0
-      version: 0.41.0
+      specifier: 0.42.0
+      version: 0.42.0
     '@effected/cli-kit':
-      specifier: 0.36.0
-      version: 0.36.0
+      specifier: 0.37.0
+      version: 0.37.0
     '@effected/commands':
-      specifier: 0.23.0
-      version: 0.23.0
-    '@effected/config-file':
-      specifier: 0.36.0
-      version: 0.36.0
-    '@effected/env':
-      specifier: 0.14.0
-      version: 0.14.0
-    '@effected/git':
-      specifier: 0.40.0
-      version: 0.40.0
-    '@effected/glob':
       specifier: 0.24.0
       version: 0.24.0
+    '@effected/config-file':
+      specifier: 0.37.0
+      version: 0.37.0
+    '@effected/env':
+      specifier: 0.15.0
+      version: 0.15.0
+    '@effected/git':
+      specifier: 0.41.0
+      version: 0.41.0
+    '@effected/glob':
+      specifier: 0.25.0
+      version: 0.25.0
     '@effected/jsonc':
-      specifier: 0.26.0
-      version: 0.26.0
+      specifier: 0.27.0
+      version: 0.27.0
     '@effected/kit':
-      specifier: 0.17.0
-      version: 0.17.0
-    '@effected/mcp-kit':
       specifier: 0.18.0
       version: 0.18.0
+    '@effected/mcp-kit':
+      specifier: 0.19.0
+      version: 0.19.0
     '@effected/memfs':
-      specifier: 0.31.0
-      version: 0.31.0
-    '@effected/package-json':
-      specifier: 0.34.0
-      version: 0.34.0
-    '@effected/store':
-      specifier: 0.26.0
-      version: 0.26.0
-    '@effected/toml':
-      specifier: 0.23.0
-      version: 0.23.0
-    '@effected/walker':
-      specifier: 0.34.0
-      version: 0.34.0
-    '@effected/workspaces':
-      specifier: 0.50.0
-      version: 0.50.0
-    '@effected/xdg':
-      specifier: 0.29.0
-      version: 0.29.0
-    '@effected/yaml':
       specifier: 0.32.0
       version: 0.32.0
+    '@effected/package-json':
+      specifier: 0.35.0
+      version: 0.35.0
+    '@effected/store':
+      specifier: 0.27.0
+      version: 0.27.0
+    '@effected/toml':
+      specifier: 0.24.0
+      version: 0.24.0
+    '@effected/walker':
+      specifier: 0.35.0
+      version: 0.35.0
+    '@effected/workspaces':
+      specifier: 0.51.0
+      version: 0.51.0
+    '@effected/xdg':
+      specifier: 0.30.0
+      version: 0.30.0
+    '@effected/yaml':
+      specifier: 0.33.0
+      version: 0.33.0
     effect:
       specifier: 4.2.0
       version: 4.2.0
   okfit:
     '@okfit/plugin':
-      specifier: ^0.6.7
-      version: 0.6.7
+      specifier: ^0.6.8
+      version: 0.6.8
   rspress:
     '@rspress/core':
       specifier: ^2.1.5
@@ -415,7 +415,7 @@ overrides:
   '@effected/*>@effect/vitest': 4.2.0
   '@effected/*>effect': 4.2.0
 
-pnpmfileChecksum: sha256-ntB7Ai8YuH8PVgGsOM9HUCSFle5vFopGIfuHSDGr2zU=
+pnpmfileChecksum: sha256-ZrRV8IiqBmM/j4S/YbzGGE50HtBLDBB1E9SJ2sJjpzs=
 
 importers:
 
@@ -423,10 +423,10 @@ importers:
     devDependencies:
       '@effected/plugin':
         specifier: catalog:effected
-        version: 0.8.2(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)
+        version: 0.8.3(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)
       '@okfit/plugin':
         specifier: catalog:okfit
-        version: 0.6.7(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)
+        version: 0.6.8(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)
       '@savvy-web/silk':
         specifier: catalog:silk
         version: 5.1.16(@changesets/cli@3.1.0)(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.4)(typescript@7.1.0-beta))(@commitlint/config-conventional@21.3.0)(@types/bun@1.4.5)(@types/node@26.6.11)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/expect@5.1.2)(husky@9.1.7)(lint-staged@17.6.3)(markdownlint-cli2-formatter-codequality@0.0.8(markdownlint-cli2@0.24.2(supports-color@8.1.1)))(markdownlint-cli2@0.24.2(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(tsx@4.23.15)(turbo@2.11.13)(typescript@7.1.0-beta)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
@@ -453,25 +453,25 @@ importers:
         version: 4.2.0(effect@4.2.0)
       '@effected/cli-kit':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/env@0.14.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.37.0(@effected/env@0.15.0(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/config-file':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)
       '@effected/env':
         specifier: catalog:effected:exact
-        version: 0.14.0(effect@4.2.0)
+        version: 0.15.0(effect@4.2.0)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.24.0(effect@4.2.0)
+        version: 0.25.0(effect@4.2.0)
       '@effected/kit':
         specifier: catalog:effected:exact
-        version: 0.17.0(effect@4.2.0)
+        version: 0.18.0(effect@4.2.0)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/workspaces':
         specifier: catalog:effected:exact
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@vitest-agent/engine':
         specifier: workspace:*
         version: link:../engine
@@ -502,52 +502,52 @@ importers:
         version: 4.2.0(effect@4.2.0)
       '@effected/app':
         specifier: catalog:effected:exact
-        version: 0.41.0(283103745c06003c9178b447fc6fc56a)
+        version: 0.42.0(94626d218e9338624eb0e9210e4aadf8)
       '@effected/cli-kit':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/env@0.14.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.37.0(@effected/env@0.15.0(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/config-file':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)
       '@effected/env':
         specifier: catalog:effected:exact
-        version: 0.14.0(effect@4.2.0)
+        version: 0.15.0(effect@4.2.0)
       '@effected/git':
         specifier: catalog:effected:exact
-        version: 0.40.0(effect@4.2.0)
+        version: 0.41.0(effect@4.2.0)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.24.0(effect@4.2.0)
+        version: 0.25.0(effect@4.2.0)
       '@effected/jsonc':
         specifier: catalog:effected:exact
-        version: 0.26.0(effect@4.2.0)
+        version: 0.27.0(effect@4.2.0)
       '@effected/kit':
         specifier: catalog:effected:exact
-        version: 0.17.0(effect@4.2.0)
+        version: 0.18.0(effect@4.2.0)
       '@effected/memfs':
         specifier: catalog:effected:exact
-        version: 0.31.0(effect@4.2.0)
+        version: 0.32.0(effect@4.2.0)
       '@effected/package-json':
         specifier: catalog:effected:exact
-        version: 0.34.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.35.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@effected/store':
         specifier: catalog:effected:exact
-        version: 0.26.0(effect@4.2.0)
+        version: 0.27.0(effect@4.2.0)
       '@effected/toml':
         specifier: catalog:effected:exact
-        version: 0.23.0(effect@4.2.0)
+        version: 0.24.0(effect@4.2.0)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/workspaces':
         specifier: catalog:effected:exact
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@effected/xdg':
         specifier: catalog:effected:exact
-        version: 0.29.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.30.0(@effected/config-file@0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)
       '@effected/yaml':
         specifier: catalog:effected:exact
-        version: 0.32.0(effect@4.2.0)
+        version: 0.33.0(effect@4.2.0)
       '@vitest-agent/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -569,22 +569,22 @@ importers:
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/commands':
         specifier: catalog:effected:exact
-        version: 0.23.0(effect@4.2.0)
+        version: 0.24.0(effect@4.2.0)
       '@effected/git':
         specifier: catalog:effected:exact
-        version: 0.40.0(effect@4.2.0)
+        version: 0.41.0(effect@4.2.0)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.24.0(effect@4.2.0)
+        version: 0.25.0(effect@4.2.0)
       '@effected/kit':
         specifier: catalog:effected:exact
-        version: 0.17.0(effect@4.2.0)
+        version: 0.18.0(effect@4.2.0)
       '@effected/mcp-kit':
         specifier: catalog:effected:exact
-        version: 0.18.0(@effected/kit@0.17.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.19.0(@effected/kit@0.18.0(effect@4.2.0))(effect@4.2.0)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@vitest-agent/engine':
         specifier: workspace:*
         version: link:../engine
@@ -600,10 +600,10 @@ importers:
     devDependencies:
       '@effected/memfs':
         specifier: catalog:effected
-        version: 0.31.0(effect@4.2.0)
+        version: 0.32.0(effect@4.2.0)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -621,19 +621,19 @@ importers:
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/cli-kit':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/env@0.14.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.37.0(@effected/env@0.15.0(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/commands':
         specifier: catalog:effected:exact
-        version: 0.23.0(effect@4.2.0)
+        version: 0.24.0(effect@4.2.0)
       '@effected/env':
         specifier: catalog:effected:exact
-        version: 0.14.0(effect@4.2.0)
+        version: 0.15.0(effect@4.2.0)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.24.0(effect@4.2.0)
+        version: 0.25.0(effect@4.2.0)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@vitest-agent/cli':
         specifier: workspace:*
         version: link:../cli
@@ -655,10 +655,10 @@ importers:
     devDependencies:
       '@effected/memfs':
         specifier: catalog:effected
-        version: 0.31.0(effect@4.2.0)
+        version: 0.32.0(effect@4.2.0)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -682,7 +682,7 @@ importers:
     devDependencies:
       '@effected/plugin':
         specifier: catalog:effected
-        version: 0.8.2(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)
+        version: 0.8.3(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -719,19 +719,19 @@ importers:
     devDependencies:
       '@effected/cli-kit':
         specifier: catalog:effected
-        version: 0.36.0(@effected/env@0.14.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.37.0(@effected/env@0.15.0(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/env':
         specifier: catalog:effected
-        version: 0.14.0(effect@4.2.0)
+        version: 0.15.0(effect@4.2.0)
       '@effected/glob':
         specifier: catalog:effected
-        version: 0.24.0(effect@4.2.0)
+        version: 0.25.0(effect@4.2.0)
       '@effected/walker':
         specifier: catalog:effected
-        version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -774,10 +774,10 @@ importers:
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/plugin':
         specifier: catalog:effected
-        version: 0.8.2(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)
+        version: 0.8.3(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -799,19 +799,19 @@ importers:
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/cli-kit':
         specifier: catalog:effected
-        version: 0.36.0(@effected/env@0.14.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.37.0(@effected/env@0.15.0(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/env':
         specifier: catalog:effected
-        version: 0.14.0(effect@4.2.0)
+        version: 0.15.0(effect@4.2.0)
       '@effected/glob':
         specifier: catalog:effected
-        version: 0.24.0(effect@4.2.0)
+        version: 0.25.0(effect@4.2.0)
       '@effected/walker':
         specifier: catalog:effected
-        version: 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
+        version: 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        version: 0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -853,13 +853,13 @@ importers:
         version: 4.2.0(effect@4.2.0)(vitest@5.1.2)
       '@effected/env':
         specifier: catalog:effected
-        version: 0.14.0(effect@4.2.0)
+        version: 0.15.0(effect@4.2.0)
       '@effected/shell':
         specifier: catalog:effected
-        version: 0.4.0(effect@4.2.0)
+        version: 0.5.0(effect@4.2.0)
       '@pluginfinity/hooks':
-        specifier: ^0.7.4
-        version: 0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+        specifier: ^0.8.0
+        version: 0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -870,8 +870,8 @@ importers:
         specifier: catalog:effected
         version: 4.2.0
       pluginfinity:
-        specifier: ^0.7.4
-        version: 0.7.4(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)
+        specifier: ^0.8.0
+        version: 0.8.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)
       typescript:
         specifier: catalog:effected
         version: 7.1.0-beta
@@ -1199,11 +1199,42 @@ packages:
       '@effected/yaml':
         optional: true
 
+  '@effected/app@0.42.0':
+    resolution: {integrity: sha512-Y8F8bHGHLZOofkDSds58rvVGfvIPmctPh0DzsTs8hJP1m6mXWx8tsT/X4gRrDzc0yTTqd6Eo4FDHjGPvHqnWug==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/config-file': ^0.37.0
+      '@effected/glob': ^0.25.0
+      '@effected/jsonc': ^0.27.0
+      '@effected/memfs': ^0.32.0
+      '@effected/store': ^0.27.0
+      '@effected/toml': ^0.24.0
+      '@effected/walker': ^0.35.0
+      '@effected/xdg': ^0.30.0
+      '@effected/yaml': ^0.33.0
+      effect: 4.2.0
+    peerDependenciesMeta:
+      '@effected/jsonc':
+        optional: true
+      '@effected/memfs':
+        optional: true
+      '@effected/toml':
+        optional: true
+      '@effected/yaml':
+        optional: true
+
   '@effected/bun@0.2.0':
     resolution: {integrity: sha512-Mk3dqIvSDlrAXg2ZOAjnhZ43IWAkSfwO9vQXbar5TJKo6mtuGcEkL/bei14D0cSpTlCxW3pJp5Y6ApLWCUMtww==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       '@effected/semver': ^0.25.0
+      effect: 4.2.0
+
+  '@effected/bun@0.3.0':
+    resolution: {integrity: sha512-A/5IAVIf513gAeQxFzWOHTHZNHpKpsAxtITRdNALTa7VQgCu6VKIgBinj/yphEe/Qkl6Z/MZejJfxSHcWAqXWA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/semver': ^0.26.0
       effect: 4.2.0
 
   '@effected/changesets@0.14.0':
@@ -1239,8 +1270,33 @@ packages:
       react:
         optional: true
 
+  '@effected/cli-kit@0.37.0':
+    resolution: {integrity: sha512-YiGlzzdAJ2rcCjDuZTVZ9MarWTmg+DmWJ/7746FaqzJPhN4aGNc0X0e/bHffXcfz4uK/rL8BdIbtsKKbiVIeiQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/env': ^0.15.0
+      '@effected/glob': ^0.25.0
+      '@effected/walker': ^0.35.0
+      '@types/react': ^19.3.0
+      effect: 4.2.0
+      ink: ^8.0.0
+      react: ^19.3.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      ink:
+        optional: true
+      react:
+        optional: true
+
   '@effected/commands@0.23.0':
     resolution: {integrity: sha512-WuHzF/XS7yUUajiRg5xKqvBpj9LZymwOOKGbtvhDVnQ3mMge8rfvmkcWGoZy60ZqcZTEpd2zmCHI0ngFyVgeAA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/commands@0.24.0':
+    resolution: {integrity: sha512-QX5MJABVy4AmI14w79n/ByV3yfxeAgDnjR4fmF8W+RHOhjMSnc5wqVMkT6KK7G1ssLFYgc50NuYh6IlXjmlThQ==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1263,14 +1319,50 @@ packages:
       '@effected/yaml':
         optional: true
 
+  '@effected/config-file@0.37.0':
+    resolution: {integrity: sha512-hTw9zepjvNnjzL/aQDPo3KmMti1jBjnxpm+iZVC26Qb4/3k+jqddvUHRcgO53AiCiewixTuS9WXhxOUCHtgLPg==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/glob': ^0.25.0
+      '@effected/jsonc': ^0.27.0
+      '@effected/toml': ^0.24.0
+      '@effected/walker': ^0.35.0
+      '@effected/yaml': ^0.33.0
+      effect: 4.2.0
+    peerDependenciesMeta:
+      '@effected/jsonc':
+        optional: true
+      '@effected/toml':
+        optional: true
+      '@effected/yaml':
+        optional: true
+
   '@effected/crypto@0.8.0':
     resolution: {integrity: sha512-RAE/yM5hmt9V7S2Xf5MRV4guyG/7tYXzdjNzoCHzyA8vXz+ZexUMQ63AVR+PLrljXeVo2CJiraUg+RkFkS607A==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
 
+  '@effected/crypto@0.9.0':
+    resolution: {integrity: sha512-ckd9nRtjhDKLMdJO7d4cO+Vy2b2RAOaAd8UgZX0EyWlIXHv/GbVELSsY++oO47BGwN8wC+bu4HQTv8bFlGoV0w==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
   '@effected/env@0.14.0':
     resolution: {integrity: sha512-jY7g3sM+0JNH+0eYJzIBrXXAFlwm+wBA9hwLbussnjDyT2aBD3cnrhWX3l7D18ZO5U7uUgykkUomdtIodkcvGQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/env@0.15.0':
+    resolution: {integrity: sha512-BbOBzyHXcAo2OrIVsBIzl9vmJuT+fjO24I6YEZuPaC3VF3x4rE+3qbcxlHdDYxZJgD8RwKvjETrcm/vJHY4Oig==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/files@0.10.0':
+    resolution: {integrity: sha512-8O1xhe8OXiLzQVhcb/cLck2faMjK5c2Xr7RwXrSgcdBd5EqpDr2Ormo9r/0kbQ7xnmAbZe0daAARTAoz2o/KJw==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1283,6 +1375,12 @@ packages:
 
   '@effected/git@0.40.0':
     resolution: {integrity: sha512-9PwjZebYz9qlM7kfH8uKeduP7m4MyoK35TZOPPRosNJ5wQGE+OudJ2azGO4p9R078/PKrjLvHxoD/HOyapdCwA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/git@0.41.0':
+    resolution: {integrity: sha512-u7VDoPB2VThaSI4f3iB5J43/EcFf4QCgd84R879jx8qaPUTAYrgU9p3lTekbEl61tnF98tw0QX4WBrllTPakQg==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1309,6 +1407,12 @@ packages:
     peerDependencies:
       effect: 4.2.0
 
+  '@effected/glob@0.25.0':
+    resolution: {integrity: sha512-1uNO1vp6JJOFe6jtDtDI2bFfqM+5UZnIfa+3dyuu8Lps1Zra2GfMHKhXRhQhlvc9QE/96Dq8EEAGLi/FJaswJQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
   '@effected/images@0.11.0':
     resolution: {integrity: sha512-p9o+GBzu546SwZveIfO++gojumdKdqAmKg8V6JHzw/Z9jec3qULwk1SGfmbkiprmQboYS/thhAVgUatcrxMv0w==}
     engines: {node: '>=24.11.0'}
@@ -1317,6 +1421,12 @@ packages:
 
   '@effected/jsonc@0.26.0':
     resolution: {integrity: sha512-eQNSlBxekvEBP9+W1OhIytdDu2xg8LJzScgoxsHy5/OKmvev6XmvvhYeE+4fScVlStiR+e/Ho3cb6NIkRaH6nQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/jsonc@0.27.0':
+    resolution: {integrity: sha512-nW0hrMsUDG7nbJriaepMdljLI6virbvU/i0xipycHgbUEVYpltXc2elET1lQ5LVFFaoWXg6jpzHyiK86GHjJmA==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1333,6 +1443,12 @@ packages:
     peerDependencies:
       effect: 4.2.0
 
+  '@effected/kit@0.18.0':
+    resolution: {integrity: sha512-sjN1zYShRLTBPG6gZERolY8Clr3ySPklEHsE7E+AwHEs1WPrm++u7nA5bdZIbCuKt2v1w63ONRWbuJqP/jmNXA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
   '@effected/lockfiles@0.29.0':
     resolution: {integrity: sha512-eaabw5jc1IB5dt39ohMSmeCHHCwd4ykRGpbRfOxga60uaVukjlkmYcN75feteTz1jRUbn95LhFVgFpEWaWp9tw==}
     engines: {node: '>=24.11.0'}
@@ -1342,6 +1458,17 @@ packages:
       '@effected/npm': ^0.36.0
       '@effected/pnpm': ^0.3.0
       '@effected/semver': ^0.25.0
+      effect: 4.2.0
+
+  '@effected/lockfiles@0.30.0':
+    resolution: {integrity: sha512-O6MlhWFsKEGu8gy0w8Y/YD6yZV1zogxyGfmdjeBeO+sMh+r0VBtfHEzCHGPTjc8bVIS8aCzasHjmQ4YUxhDXuw==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/bun': ^0.3.0
+      '@effected/glob': ^0.25.0
+      '@effected/npm': ^0.37.0
+      '@effected/pnpm': ^0.4.0
+      '@effected/semver': ^0.26.0
       effect: 4.2.0
 
   '@effected/lsp@0.11.0':
@@ -1385,8 +1512,21 @@ packages:
       '@effected/kit': ^0.17.0
       effect: 4.2.0
 
+  '@effected/mcp-kit@0.19.0':
+    resolution: {integrity: sha512-/oc6oxj2tM2s1ZjNH2g9alQhArqYbIKnlDGGZjqx8pGsotHveby1sEkqRoToZh/QYHZDHVnKLBKLYoNxucnFBQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/kit': ^0.18.0
+      effect: 4.2.0
+
   '@effected/memfs@0.31.0':
     resolution: {integrity: sha512-JMCZM/fZCAeTGf8afdmPvsv4fzuPMBffqeAWTuS3XZoQQ2VoictksaxAKmzGpRCRMd/b8FZvIKUyaZTdnDHBOQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/memfs@0.32.0':
+    resolution: {integrity: sha512-N4Ej/c9ilJbzEFvnM4LHJPPmGoabb6olzvkEHIREjqdVd60hzQsufeZcf5Zo+UIZ44rXeOgKg8Gs484zbBnwRw==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1397,6 +1537,17 @@ packages:
     peerDependencies:
       '@effect/platform-node': 4.2.0
       '@effected/semver': ^0.25.0
+      effect: 4.2.0
+    peerDependenciesMeta:
+      '@effect/platform-node':
+        optional: true
+
+  '@effected/npm@0.37.0':
+    resolution: {integrity: sha512-1pmEAnrxVz/MVcuq5cedJ6+oMZDfYt1XRORLWIPb0hYbxqMHVlTjSn16sh2tzCWIaDn7vDytCWUJSw70gNh9cA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effect/platform-node': 4.2.0
+      '@effected/semver': ^0.26.0
       effect: 4.2.0
     peerDependenciesMeta:
       '@effect/platform-node':
@@ -1414,8 +1565,14 @@ packages:
     peerDependencies:
       effect: 4.2.0
 
-  '@effected/plugin@0.8.2':
-    resolution: {integrity: sha512-TCw4KsMXgK56aDExQ6vp+YILXBesjEeGr7AdoNiYCMRPSisNbt0/V2EGkJjsWY9sWhKXyWKP7nrCh8G9gABfjA==}
+  '@effected/package-json@0.35.0':
+    resolution: {integrity: sha512-xsp85SIX0CfXNS5T61Qf0tQzdoxbdPJfY8uy/86x8/yHvF/ssZYDKawAKRd2YX+xXaxRE1J4VtAmo0gaj0Bk2Q==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/plugin@0.8.3':
+    resolution: {integrity: sha512-bb4DofFnm8+fUE4e44Hkdyor7bxunBPW6i/xw0fwJywQ8V7+qsaV/DheETNLL10lJUy26R8R9/BM3InehgVB/g==}
     engines: {node: '>=24.11.0'}
     hasBin: true
     peerDependencies:
@@ -1441,6 +1598,14 @@ packages:
       '@effected/semver': ^0.25.0
       effect: 4.2.0
 
+  '@effected/pnpm@0.4.0':
+    resolution: {integrity: sha512-ulKP4pkAWMCFK9t876jNtT+3pivq/RMDtBxdt5qkaWoIp/MrWaSzUOiLuOQlQluCkCYwIvinNcep8JuSIrIKyQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/npm': ^0.37.0
+      '@effected/semver': ^0.26.0
+      effect: 4.2.0
+
   '@effected/schema-org@0.16.0':
     resolution: {integrity: sha512-kkMuR8/fF0sZaHVCpGVktAR0TbyDQedBUlQcZz/fii3IbAnWJ9Ecb9nQgBMYu4VcY3CSewKKWPQEOT87G7FZUg==}
     engines: {node: '>=24.11.0'}
@@ -1459,8 +1624,14 @@ packages:
     peerDependencies:
       effect: 4.2.0
 
-  '@effected/shell@0.4.0':
-    resolution: {integrity: sha512-9o+alDhSF8gMDeGOe/2qYKhb1lejpufTKwDtJMScs+hCfj0uk5p8Rzj9lKVIoKQc8sAhBWTFFxmrcI89+v7Beg==}
+  '@effected/semver@0.26.0':
+    resolution: {integrity: sha512-QX27ou0oJRx2jhl7L4Yu7Ky0D3E7hEuX9zlurGMtDlZraqngTLIDwq/P2/P64FjWORJgfuod0JNy8Lu2dEfoxg==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/shell@0.5.0':
+    resolution: {integrity: sha512-+G84ZlzikT7GTfY36uv/4oCxnU9Xp3qexAhhK54uqt46oYnmFqF9tDDqPTeKkTcRt6P6Uicn9iAM04AWb8rgVA==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1475,8 +1646,20 @@ packages:
     peerDependencies:
       effect: 4.2.0
 
+  '@effected/spdx@0.22.0':
+    resolution: {integrity: sha512-zABH/mCclp2/5seBxoof6siw/3s/GjCMggj9kEIHxbiN0JQKdNSWIN4NMpO1NygtwqnbZvNrJMpbXnBdftKq3w==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
   '@effected/store@0.26.0':
     resolution: {integrity: sha512-YVFuMqGRJb7B2NdyFxaBbUyFzUW9JSXaOvEy4MmeCQ+hXYXDgEx4+ozW6xIUpYDLDqJy+dlLr9ehft/7fgj7hw==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/store@0.27.0':
+    resolution: {integrity: sha512-81uqrB00/EgjrTimzONiWuPANTfUEJbEv3cRJCR2Stkh/VXoNx0u3FtpGb7TvTx0RpGoUD7wk0dBZg58YNxy6Q==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1489,6 +1672,12 @@ packages:
 
   '@effected/toml@0.23.0':
     resolution: {integrity: sha512-59SLThTtV6EqTO1XrelQpudGQc2FUOShbppdyvZ+n52zCBcHnf3EubXXkAOiQDZvwOJs0MC1doCHylWPwa1OLQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/toml@0.24.0':
+    resolution: {integrity: sha512-2zM4X83B8egCrMA8btHplhiKqsxqZzY29tmovQM2stU0UO1Zp3tTrvSoA6pQnd5vMPvYJP5/MQEddh/XnHWo6A==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1509,8 +1698,21 @@ packages:
       '@effected/glob': ^0.24.0
       effect: 4.2.0
 
+  '@effected/walker@0.35.0':
+    resolution: {integrity: sha512-QCEO9hqrUSc5KPWJGRrESKlVgl57O4qXjYBNJkIRHinGridH/x1Ft58yaJy+RMQaLAHl23YSaC6nIIJuKjxV9g==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/glob': ^0.25.0
+      effect: 4.2.0
+
   '@effected/workspaces@0.50.0':
     resolution: {integrity: sha512-JSbmH29HznJZeXqaSZ61qVDAHn/doRhmHgKBB17U0CbEILp4E6e3/itFVl/ncjqe1QZ+qHkzK/lIdRVR6wyv6A==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/workspaces@0.51.0':
+    resolution: {integrity: sha512-FurVy6XNYq1LltoglCLFutpnigdFpkrLc8ymgWlrQNE9JEuhBhspUmtTBacXGY9mupt2tYNWEXSOI325dMUmnA==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1534,8 +1736,33 @@ packages:
       '@effected/yaml':
         optional: true
 
+  '@effected/xdg@0.30.0':
+    resolution: {integrity: sha512-ap+B0EEp6NLtOSbgvKv0MnhdgNKB89KQluMAMUSJ/cV40mmBDLOOZsSIBU6piq0ZOP0Un0cM9ATTFAQMB3kEbw==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/config-file': ^0.37.0
+      '@effected/glob': ^0.25.0
+      '@effected/jsonc': ^0.27.0
+      '@effected/toml': ^0.24.0
+      '@effected/walker': ^0.35.0
+      '@effected/yaml': ^0.33.0
+      effect: 4.2.0
+    peerDependenciesMeta:
+      '@effected/jsonc':
+        optional: true
+      '@effected/toml':
+        optional: true
+      '@effected/yaml':
+        optional: true
+
   '@effected/yaml@0.32.0':
     resolution: {integrity: sha512-ZQuwA9vBUFZecwPguebMwCvsjfKglx3zw8IXa5TuT9cMT6RBIqI61iAkooIa4fFLp3V7hc/b2l0pMDas5hf3JA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.0
+
+  '@effected/yaml@0.33.0':
+    resolution: {integrity: sha512-ZKm5nShpHJdFzyNy8XfKy8op8+A6cR/wRh9XzZR53Jya6E037V5aCWdCfiOMhDqrPo2NLi12vEap2m6XLTDdvA==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.0
@@ -1826,8 +2053,8 @@ packages:
   '@octokit/types@18.0.0':
     resolution: {integrity: sha512-l6bAF43PNxkJp6g+W4PjoUSSkxHomXw2nOum5CTftJz1NlV3vu93NImgOYtLf6CbBUb5j+fiuzW0PPQ5JTSvZA==}
 
-  '@okfit/cli@0.21.0':
-    resolution: {integrity: sha512-e6V9B0zXnxoL4AWQIUnbpBTvB6jb+bLJ65AQwRSZVHd/fPA8iBaAzh8ovZ7+jYM4yY90fFd/dQM5HZMYuFp1rA==}
+  '@okfit/cli@0.21.1':
+    resolution: {integrity: sha512-8+sQrWtwHdqQyRKvxfQm4tr/CddLp7uSkE3wZ9uFwiyCBh+GFH8oNsisPwYFmN/O73PuRiYbAuW75KHXk/mDMw==}
     engines: {node: '>=24.11.0'}
     hasBin: true
 
@@ -1848,22 +2075,22 @@ packages:
       '@effected/yaml': ^0.32.0
       effect: ~4.2.0
 
-  '@okfit/engine@0.26.0':
-    resolution: {integrity: sha512-9s7BWIgoYu3i/6NwsoM5xkJPQjvUhAz6zNjozWof1nsC4E1zoD7/DLNS4Dxwc0EJE5JfyAkAIVnd/y3N6KkIhw==}
+  '@okfit/engine@0.27.0':
+    resolution: {integrity: sha512-KW8EohmpPBprLekYPRDxz6mYy5c4eaRwKIgoxqTBWl9S4+Ut+wuXjtC46fVSzMhxARi7GsxKhvHeTbYho6obWg==}
     engines: {node: '>=24.11.0'}
 
-  '@okfit/lsp@0.9.5':
-    resolution: {integrity: sha512-uaqRUyFJXrVhxE49/TQ2KgNFGhKSRLuHP+L5LqgijwuGyQbMikmCgUXUTr28dDZPOJMRFnwtiFA1H718/P2AJw==}
-    engines: {node: '>=24.11.0'}
-    hasBin: true
-
-  '@okfit/mcp@0.14.6':
-    resolution: {integrity: sha512-Rgp639MEICABCDLcxUUlRBTbh1VmJGgfnGoMGsJl+QaaghWyAJNtSPreB1qvd4aEiqYNA8rxY5i4Ul25P50qjQ==}
+  '@okfit/lsp@0.9.6':
+    resolution: {integrity: sha512-fYiCr5PQu3vtUi9VkGCwM7DkHmgcn5TzjRCMaJ7HkTjfaCuqgrRrgec1Ihpo23lv8LyVf88tMrHJH4C3in0uQg==}
     engines: {node: '>=24.11.0'}
     hasBin: true
 
-  '@okfit/plugin@0.6.7':
-    resolution: {integrity: sha512-CFWkznYKRA+BuxrrEaqwj9hBjb3oCPa8I4hBdW5ZILj+5RPAvXlS0a1qClqXUzulb812u7X6o3LB0xqy/KdbZw==}
+  '@okfit/mcp@0.15.0':
+    resolution: {integrity: sha512-yhS+4ueQJTjSdxb/On8gXxNTuuV3yH7GiWy3M/cRt3tqhU12Gtjq9wgVWoLg61qNGTms+B9+2pJtKzy3/0L+jw==}
+    engines: {node: '>=24.11.0'}
+    hasBin: true
+
+  '@okfit/plugin@0.6.8':
+    resolution: {integrity: sha512-XQMk2s7fG1dCYHvgbkz2+nrLinry47ShTLHB7ys+MkbOijSl1KYj5PdrLaMsL0f600JLbiyk1cQ1s+xhxOvhXQ==}
     engines: {node: '>=24.11.0'}
     hasBin: true
 
@@ -2008,32 +2235,32 @@ packages:
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
-  '@pluginfinity/cli@0.7.4':
-    resolution: {integrity: sha512-PTZ058ETiMg3fbfNcgMAXG7BatdVUTkVh1kDKOX36bOuTBaMD2XRetCylJhoXNUIqmIumeAsGl/+ppKJ5kpxkg==}
+  '@pluginfinity/cli@0.8.0':
+    resolution: {integrity: sha512-o1OuGaP8Ptf8ptpEkLTRRSrVUMgicrqTwq+uLftHGMZewNpDW12vr64FgORuPReGul8Wcx7KdPkESMow32uSvQ==}
     engines: {node: '>=24.11.0'}
 
-  '@pluginfinity/core@0.5.4':
-    resolution: {integrity: sha512-VEdRiPbH/Xp/sT1THxlN5EZyhQslFWGx4qM7I5PY01B7r9oK1/UDEoWxHKTbQakv2uRNneSbIBqh0SXcCZFG8A==}
+  '@pluginfinity/core@0.6.0':
+    resolution: {integrity: sha512-sm9ePR5PB5RlbJtUrMAgimLc9+rEtalF4L6Iz2l9dNggiCnmE3Tq09QocdWVX1BLebv0y0decknZD3huvNZF3Q==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: ~4.2.0
 
-  '@pluginfinity/engine@0.7.4':
-    resolution: {integrity: sha512-yo0iKHn/tevD4I5OHZ6dpETVgGWKPfSBo/rC3uWRPzC/3x5gpghiaSuhAVRMIilA+CR7fc2nk1035ltA6i0Dug==}
+  '@pluginfinity/engine@0.8.0':
+    resolution: {integrity: sha512-sqAa188TLzHO9OwXThAfU+NAZ5/u852/9Kxq/bx3CAfqtjmzgDRmHKVIlDxa9pFDfsm7U9AUhfgRCV8x7qgwBw==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       '@effect/platform-node': ~4.2.0
       effect: ~4.2.0
 
-  '@pluginfinity/hooks@0.7.4':
-    resolution: {integrity: sha512-qhSclYfw5zyx/qn0TJYwy0L5yTDxnRynGBkcYTgmluNgzBE/eCXsxRK0KjVsnxVh6I6KZhIzVaUQ7Zj0XZAe/Q==}
+  '@pluginfinity/hooks@0.8.0':
+    resolution: {integrity: sha512-oxt81NiB7yUdVTQ3lYnJGltSP6ErZ9lu59gDQp6pA6mfKpV/xB5y8oITSK/8NQdgbAzM4VTh02BZ4IGpp8p8sg==}
     engines: {node: '>=26.0.0'}
     peerDependencies:
       '@effect/platform-node': ~4.2.0
       effect: ~4.2.0
 
-  '@pluginfinity/targets@0.5.5':
-    resolution: {integrity: sha512-qvj79bv1Hg6Dnf7vQxf0h3YeFGJQPPG9obsSNeMcCPldW1eXYERmSwAbAZagli5Th2D1dX4ZFdTF8PLRoiWevw==}
+  '@pluginfinity/targets@0.5.6':
+    resolution: {integrity: sha512-CPTWBM/o6OXauehNBUa1znfv8xdZ+T0x6JlGxn30mbs/C3RWXYgzNLW7I+1LshAXamC18FrqSvRtEPW/nmx8ZA==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: ~4.2.0
@@ -4425,8 +4652,8 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  pluginfinity@0.7.4:
-    resolution: {integrity: sha512-iQWwNIgR8aog01xGLfcC1s9VS8jTziZ4tkNR7Kp4mZtOCEPxu58Z3CtbO1JBH9/suqHcXt6pZzknOZ5514aE/w==}
+  pluginfinity@0.8.0:
+    resolution: {integrity: sha512-x9QkHPM2XqeuEOnrUXC6R6dERDaJG5jy6PvYBvINbSwV0iYe5sD4o15mL9yAN4oIWVkjNh8VzWOPvhUHZSaMGw==}
     engines: {node: '>=24.11.0'}
     hasBin: true
 
@@ -5540,11 +5767,34 @@ snapshots:
       '@effected/toml': 0.23.0(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
 
+  '@effected/app@0.42.0(94626d218e9338624eb0e9210e4aadf8)':
+    dependencies:
+      '@effected/config-file': 0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/store': 0.27.0(effect@4.2.0)
+      '@effected/walker': 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/xdg': 0.30.0(@effected/config-file@0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)
+      effect: 4.2.0
+    optionalDependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.0)
+      '@effected/memfs': 0.32.0(effect@4.2.0)
+      '@effected/toml': 0.24.0(effect@4.2.0)
+      '@effected/yaml': 0.33.0(effect@4.2.0)
+
   '@effected/bun@0.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)':
     dependencies:
       '@effected/jsonc': 0.26.0(effect@4.2.0)
       '@effected/npm': 0.36.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/semver': 0.25.0(effect@4.2.0)
+      effect: 4.2.0
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
+  '@effected/bun@0.3.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.0)
+      '@effected/npm': 0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/semver': 0.26.0(effect@4.2.0)
       effect: 4.2.0
     transitivePeerDependencies:
       - '@effect/platform-node'
@@ -5579,7 +5829,26 @@ snapshots:
       ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
+  '@effected/cli-kit@0.37.0(@effected/env@0.15.0(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@effected/commands': 0.24.0(effect@4.2.0)
+      '@effected/env': 0.15.0(effect@4.2.0)
+      '@effected/github-commands': 0.10.0
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/kit': 0.18.0(effect@4.2.0)
+      '@effected/source': 0.5.0
+      '@effected/walker': 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
+      effect: 4.2.0
+    optionalDependencies:
+      '@types/react': 19.3.3
+      ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
+      react: 19.3.1
+
   '@effected/commands@0.23.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
+  '@effected/commands@0.24.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
@@ -5594,11 +5863,34 @@ snapshots:
       '@effected/toml': 0.23.0(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
 
+  '@effected/config-file@0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/files': 0.10.0(effect@4.2.0)
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/walker': 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
+      effect: 4.2.0
+    optionalDependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.0)
+      '@effected/toml': 0.24.0(effect@4.2.0)
+      '@effected/yaml': 0.33.0(effect@4.2.0)
+
   '@effected/crypto@0.8.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
+  '@effected/crypto@0.9.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
   '@effected/env@0.14.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
+  '@effected/env@0.15.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
+  '@effected/files@0.10.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
@@ -5609,6 +5901,11 @@ snapshots:
   '@effected/git@0.40.0(effect@4.2.0)':
     dependencies:
       '@effected/files': 0.9.0(effect@4.2.0)
+      effect: 4.2.0
+
+  '@effected/git@0.41.0(effect@4.2.0)':
+    dependencies:
+      '@effected/files': 0.10.0(effect@4.2.0)
       effect: 4.2.0
 
   '@effected/github-commands@0.10.0': {}
@@ -5633,11 +5930,20 @@ snapshots:
     dependencies:
       effect: 4.2.0
 
+  '@effected/glob@0.25.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
   '@effected/images@0.11.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
   '@effected/jsonc@0.26.0(effect@4.2.0)':
+    dependencies:
+      '@effected/source': 0.5.0
+      effect: 4.2.0
+
+  '@effected/jsonc@0.27.0(effect@4.2.0)':
     dependencies:
       '@effected/source': 0.5.0
       effect: 4.2.0
@@ -5651,6 +5957,10 @@ snapshots:
     dependencies:
       effect: 4.2.0
 
+  '@effected/kit@0.18.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
   '@effected/lockfiles@0.29.0(@effected/bun@0.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/npm@0.36.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/pnpm@0.3.0(@effected/npm@0.36.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)':
     dependencies:
       '@effected/bun': 0.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)
@@ -5658,6 +5968,15 @@ snapshots:
       '@effected/npm': 0.36.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/pnpm': 0.3.0(@effected/npm@0.36.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)
       '@effected/semver': 0.25.0(effect@4.2.0)
+      effect: 4.2.0
+
+  '@effected/lockfiles@0.30.0(@effected/bun@0.3.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/pnpm@0.4.0(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/bun': 0.3.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/npm': 0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/pnpm': 0.4.0(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/semver': 0.26.0(effect@4.2.0)
       effect: 4.2.0
 
   '@effected/lsp@0.11.0(effect@4.2.0)':
@@ -5691,7 +6010,16 @@ snapshots:
       '@effected/kit': 0.17.0(effect@4.2.0)
       effect: 4.2.0
 
+  '@effected/mcp-kit@0.19.0(@effected/kit@0.18.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/kit': 0.18.0(effect@4.2.0)
+      effect: 4.2.0
+
   '@effected/memfs@0.31.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
+  '@effected/memfs@0.32.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
@@ -5701,6 +6029,16 @@ snapshots:
       '@effected/crypto': 0.8.0(effect@4.2.0)
       '@effected/glob': 0.24.0(effect@4.2.0)
       '@effected/semver': 0.25.0(effect@4.2.0)
+      effect: 4.2.0
+    optionalDependencies:
+      '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
+
+  '@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/commands': 0.24.0(effect@4.2.0)
+      '@effected/crypto': 0.9.0(effect@4.2.0)
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/semver': 0.26.0(effect@4.2.0)
       effect: 4.2.0
     optionalDependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
@@ -5721,7 +6059,18 @@ snapshots:
     transitivePeerDependencies:
       - '@effect/platform-node'
 
-  '@effected/plugin@0.8.2(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)':
+  '@effected/package-json@0.35.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/files': 0.10.0(effect@4.2.0)
+      '@effected/jsonc': 0.27.0(effect@4.2.0)
+      '@effected/npm': 0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/semver': 0.26.0(effect@4.2.0)
+      '@effected/spdx': 0.22.0(effect@4.2.0)
+      effect: 4.2.0
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
+  '@effected/plugin@0.8.3(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.0)(tsx@4.23.15)(typescript@7.1.0-beta)':
     dependencies:
       '@effect/tsgo': 0.74.4
       '@microsoft/api-extractor': 7.60.2(@types/node@26.6.11)
@@ -5764,6 +6113,15 @@ snapshots:
       '@effected/yaml': 0.32.0(effect@4.2.0)
       effect: 4.2.0
 
+  '@effected/pnpm@0.4.0(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/npm': 0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/semver': 0.26.0(effect@4.2.0)
+      '@effected/walker': 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/yaml': 0.33.0(effect@4.2.0)
+      effect: 4.2.0
+
   '@effected/schema-org@0.16.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
@@ -5778,7 +6136,11 @@ snapshots:
     dependencies:
       effect: 4.2.0
 
-  '@effected/shell@0.4.0(effect@4.2.0)':
+  '@effected/semver@0.26.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
+  '@effected/shell@0.5.0(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
@@ -5788,7 +6150,16 @@ snapshots:
     dependencies:
       effect: 4.2.0
 
+  '@effected/spdx@0.22.0(effect@4.2.0)':
+    dependencies:
+      effect: 4.2.0
+
   '@effected/store@0.26.0(effect@4.2.0)':
+    dependencies:
+      '@effect/sql-sqlite-node': 4.2.0(effect@4.2.0)
+      effect: 4.2.0
+
+  '@effected/store@0.27.0(effect@4.2.0)':
     dependencies:
       '@effect/sql-sqlite-node': 4.2.0(effect@4.2.0)
       effect: 4.2.0
@@ -5803,6 +6174,11 @@ snapshots:
       '@effected/source': 0.5.0
       effect: 4.2.0
 
+  '@effected/toml@0.24.0(effect@4.2.0)':
+    dependencies:
+      '@effected/source': 0.5.0
+      effect: 4.2.0
+
   '@effected/tsconfig-json@0.27.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(effect@4.2.0)':
     dependencies:
       '@effected/glob': 0.24.0(effect@4.2.0)
@@ -5813,6 +6189,11 @@ snapshots:
   '@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)':
     dependencies:
       '@effected/glob': 0.24.0(effect@4.2.0)
+      effect: 4.2.0
+
+  '@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/glob': 0.25.0(effect@4.2.0)
       effect: 4.2.0
 
   '@effected/workspaces@0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
@@ -5833,6 +6214,24 @@ snapshots:
     transitivePeerDependencies:
       - '@effect/platform-node'
 
+  '@effected/workspaces@0.51.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/bun': 0.3.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/commands': 0.24.0(effect@4.2.0)
+      '@effected/git': 0.41.0(effect@4.2.0)
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/jsonc': 0.27.0(effect@4.2.0)
+      '@effected/lockfiles': 0.30.0(@effected/bun@0.3.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/pnpm@0.4.0(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/npm': 0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/package-json': 0.35.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@effected/pnpm': 0.4.0(@effected/npm@0.37.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0))(@effected/semver@0.26.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/semver': 0.26.0(effect@4.2.0)
+      '@effected/walker': 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/yaml': 0.33.0(effect@4.2.0)
+      effect: 4.2.0
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
   '@effected/xdg@0.29.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)':
     dependencies:
       '@effected/config-file': 0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
@@ -5844,7 +6243,23 @@ snapshots:
       '@effected/toml': 0.23.0(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
 
+  '@effected/xdg@0.30.0(@effected/config-file@0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)':
+    dependencies:
+      '@effected/config-file': 0.37.0(@effected/glob@0.25.0(effect@4.2.0))(@effected/jsonc@0.27.0(effect@4.2.0))(@effected/toml@0.24.0(effect@4.2.0))(@effected/walker@0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.33.0(effect@4.2.0))(effect@4.2.0)
+      '@effected/glob': 0.25.0(effect@4.2.0)
+      '@effected/walker': 0.35.0(@effected/glob@0.25.0(effect@4.2.0))(effect@4.2.0)
+      effect: 4.2.0
+    optionalDependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.0)
+      '@effected/toml': 0.24.0(effect@4.2.0)
+      '@effected/yaml': 0.33.0(effect@4.2.0)
+
   '@effected/yaml@0.32.0(effect@4.2.0)':
+    dependencies:
+      '@effected/source': 0.5.0
+      effect: 4.2.0
+
+  '@effected/yaml@0.33.0(effect@4.2.0)':
     dependencies:
       '@effected/source': 0.5.0
       effect: 4.2.0
@@ -6128,7 +6543,7 @@ snapshots:
     dependencies:
       '@octokit/openapi-types': 29.0.1
 
-  '@okfit/cli@0.21.0(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)':
+  '@okfit/cli@0.21.1(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/cli-kit': 0.36.0(@effected/env@0.14.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@types/react@19.3.3)(effect@4.2.0)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -6145,7 +6560,7 @@ snapshots:
       '@effected/walker': 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
       '@okfit/core': 0.19.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/git@0.40.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/kit@0.17.0(effect@4.2.0))(@effected/markdown@0.36.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/schemastore@0.36.0(effect@4.2.0))(@effected/source@0.5.0)(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
-      '@okfit/engine': 0.26.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
+      '@okfit/engine': 0.27.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
       '@okfit/profiles': 0.16.7(675bec22c553d83c8711ec71d9e252f2)
       effect: 4.2.0
       ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
@@ -6173,7 +6588,7 @@ snapshots:
       '@effected/yaml': 0.32.0(effect@4.2.0)
       effect: 4.2.0
 
-  '@okfit/engine@0.26.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)':
+  '@okfit/engine@0.27.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/app': 0.41.0(283103745c06003c9178b447fc6fc56a)
@@ -6201,7 +6616,7 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@okfit/lsp@0.9.5(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)':
+  '@okfit/lsp@0.9.6(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/config-file': 0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
@@ -6219,7 +6634,7 @@ snapshots:
       '@effected/xdg': 0.29.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
       '@okfit/core': 0.19.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/git@0.40.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/kit@0.17.0(effect@4.2.0))(@effected/markdown@0.36.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/schemastore@0.36.0(effect@4.2.0))(@effected/source@0.5.0)(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
-      '@okfit/engine': 0.26.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
+      '@okfit/engine': 0.27.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
       '@okfit/profiles': 0.16.7(675bec22c553d83c8711ec71d9e252f2)
       effect: 4.2.0
       vscode-languageserver: 11.0.2
@@ -6229,7 +6644,7 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@okfit/mcp@0.14.6(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)':
+  '@okfit/mcp@0.15.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/config-file': 0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
@@ -6246,7 +6661,7 @@ snapshots:
       '@effected/xdg': 0.29.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
       '@okfit/core': 0.19.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/git@0.40.0(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/kit@0.17.0(effect@4.2.0))(@effected/markdown@0.36.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/schemastore@0.36.0(effect@4.2.0))(@effected/source@0.5.0)(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
-      '@okfit/engine': 0.26.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
+      '@okfit/engine': 0.27.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
       '@okfit/profiles': 0.16.7(675bec22c553d83c8711ec71d9e252f2)
       effect: 4.2.0
     transitivePeerDependencies:
@@ -6255,11 +6670,11 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@okfit/plugin@0.6.7(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)':
+  '@okfit/plugin@0.6.8(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)':
     dependencies:
-      '@okfit/cli': 0.21.0(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)
-      '@okfit/lsp': 0.9.5(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
-      '@okfit/mcp': 0.14.6(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
+      '@okfit/cli': 0.21.1(@effected/memfs@0.31.0(effect@4.2.0))(@types/react@19.3.3)(redis@6.4.0)
+      '@okfit/lsp': 0.9.6(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
+      '@okfit/mcp': 0.15.0(@effected/memfs@0.31.0(effect@4.2.0))(redis@6.4.0)
     transitivePeerDependencies:
       - '@effected/memfs'
       - '@types/react'
@@ -6340,7 +6755,7 @@ snapshots:
 
   '@oxc-project/types@0.161.0': {}
 
-  '@pluginfinity/cli@0.7.4(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)':
+  '@pluginfinity/cli@0.8.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/bun': 0.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)
@@ -6355,9 +6770,9 @@ snapshots:
       '@effected/semver': 0.25.0(effect@4.2.0)
       '@effected/walker': 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
       '@effected/xdg': 0.29.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
-      '@pluginfinity/core': 0.5.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
-      '@pluginfinity/engine': 0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(effect@4.2.0)
-      '@pluginfinity/targets': 0.5.5(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@pluginfinity/core': 0.6.0(effect@4.2.0)
+      '@pluginfinity/engine': 0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(effect@4.2.0)
+      '@pluginfinity/targets': 0.5.6(effect@4.2.0)
       effect: 4.2.0
       jiti: 2.7.0
     transitivePeerDependencies:
@@ -6371,14 +6786,11 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@pluginfinity/core@0.5.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
+  '@pluginfinity/core@0.6.0(effect@4.2.0)':
     dependencies:
-      '@pluginfinity/hooks': 0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       effect: 4.2.0
-    transitivePeerDependencies:
-      - '@effect/platform-node'
 
-  '@pluginfinity/engine@0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(effect@4.2.0)':
+  '@pluginfinity/engine@0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(effect@4.2.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/commands': 0.23.0(effect@4.2.0)
@@ -6389,9 +6801,9 @@ snapshots:
       '@effected/walker': 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
       '@effected/workspaces': 0.50.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@effected/yaml': 0.32.0(effect@4.2.0)
-      '@pluginfinity/core': 0.5.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
-      '@pluginfinity/hooks': 0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
-      '@pluginfinity/targets': 0.5.5(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@pluginfinity/core': 0.6.0(effect@4.2.0)
+      '@pluginfinity/hooks': 0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@pluginfinity/targets': 0.5.6(effect@4.2.0)
       effect: 4.2.0
       jiti: 2.7.0
       rolldown: 1.4.0
@@ -6399,17 +6811,16 @@ snapshots:
       - '@effected/jsonc'
       - '@effected/toml'
 
-  '@pluginfinity/hooks@0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
+  '@pluginfinity/hooks@0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@pluginfinity/core': 0.6.0(effect@4.2.0)
       effect: 4.2.0
 
-  '@pluginfinity/targets@0.5.5(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)':
+  '@pluginfinity/targets@0.5.6(effect@4.2.0)':
     dependencies:
-      '@pluginfinity/core': 0.5.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@pluginfinity/core': 0.6.0(effect@4.2.0)
       effect: 4.2.0
-    transitivePeerDependencies:
-      - '@effect/platform-node'
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
@@ -9149,7 +9560,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  pluginfinity@0.7.4(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0):
+  pluginfinity@0.8.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0):
     dependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effected/bun': 0.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/semver@0.25.0(effect@4.2.0))(effect@4.2.0)
@@ -9164,11 +9575,11 @@ snapshots:
       '@effected/semver': 0.25.0(effect@4.2.0)
       '@effected/walker': 0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0)
       '@effected/xdg': 0.29.0(@effected/config-file@0.36.0(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0))(@effected/glob@0.24.0(effect@4.2.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/walker@0.34.0(@effected/glob@0.24.0(effect@4.2.0))(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(effect@4.2.0)
-      '@pluginfinity/cli': 0.7.4(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)
-      '@pluginfinity/core': 0.5.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
-      '@pluginfinity/engine': 0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(effect@4.2.0)
-      '@pluginfinity/hooks': 0.7.4(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
-      '@pluginfinity/targets': 0.5.5(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@pluginfinity/cli': 0.8.0(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(@effected/yaml@0.32.0(effect@4.2.0))(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(redis@6.4.0)
+      '@pluginfinity/core': 0.6.0(effect@4.2.0)
+      '@pluginfinity/engine': 0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@effected/jsonc@0.26.0(effect@4.2.0))(@effected/toml@0.23.0(effect@4.2.0))(effect@4.2.0)
+      '@pluginfinity/hooks': 0.8.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@pluginfinity/targets': 0.5.6(effect@4.2.0)
       effect: 4.2.0
       jiti: 2.7.0
     transitivePeerDependencies:
