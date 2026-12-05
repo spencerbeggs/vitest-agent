@@ -1,5 +1,32 @@
 # @vitest-agent/mcp
 
+## 7.0.2
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/commands | dependency | updated | 0.24.0 | 0.25.0 |
+| @effected/git | dependency | updated | 0.41.0 | 0.42.0 |
+| @effected/kit | dependency | updated | 0.18.0 | 0.19.0 |
+| @effected/mcp-kit | dependency | updated | 0.19.0 | 0.20.0 |
+| @effected/walker | dependency | updated | 0.35.0 | 0.36.0 |
+| @vitest-agent/engine | dependency | updated | 4.2.1 | 4.2.2 |
+
+[#837][#837]
+
+### Maintenance
+
+#### The TDD goal and behavior envelopes declare their success shape to the current kit
+
+- The `tdd_goal` and `tdd_behavior` result schemas now pass the kit's `successWithoutOk` option, because their `get` members answer `found` rather than `ok: true`. The current `@effected/mcp-kit` rejects such an envelope unless it says so. The served output schemas and every tool result are unchanged. [#837][#837]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#837]: https://github.com/spencerbeggs/vitest-agent/pull/837
+
 ## 7.0.1
 
 ### Dependencies
