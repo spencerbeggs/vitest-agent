@@ -2,7 +2,7 @@
 // own trend series, baseline and per-file rows, and the whole-workspace
 // series is what every read answers from unless it names another scope.
 
-import { makeRunScope } from "@vitest-agent/sdk";
+import { RunRetentionPolicy, makeRunScope } from "@vitest-agent/sdk";
 import { Effect, Option } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 import { describe, expect, it } from "vitest";
@@ -160,7 +160,7 @@ describe("coverage per scope", () => {
 				// Plain runs push every coverage run out of a one-run window.
 				yield* store.writeRun(runInput("plain-1", "2026-01-05T00:00:00.000Z"));
 				yield* store.writeRun(runInput("plain-2", "2026-01-06T00:00:00.000Z"));
-				yield* store.pruneRuns({ keepRuns: 1 });
+				yield* store.pruneRuns(RunRetentionPolicy.make({ keepRuns: 1 }));
 				return yield* sql<{ invocation_id: string }>`SELECT invocation_id FROM test_runs ORDER BY id`;
 			}),
 		);
