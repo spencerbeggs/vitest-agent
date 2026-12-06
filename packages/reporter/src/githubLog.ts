@@ -20,9 +20,8 @@
  * @internal
  */
 
-import { relative, sep } from "node:path";
 import type { Block } from "@effected/cli-kit";
-import { Doc, Fmt, Render, Status } from "@effected/cli-kit";
+import { CliPath, Doc, Fmt, Render, Status } from "@effected/cli-kit";
 import type {
 	AgentReport,
 	RenderedOutput,
@@ -47,17 +46,15 @@ export const strayOutputOf = (reports: ReadonlyArray<AgentReport>): StrayOutput 
 
 /**
  * Renders a coverage-target file path relative to `process.cwd()` for
- * display. Falls back to the original string unchanged when the relative
- * path is empty or escapes the root (is `..` or starts with a `..`
- * segment) rather than printing a `../../..` chain. An in-tree name that
- * merely begins with two dots (`..foo.ts`) stays relative.
+ * display, through the kit's `CliPath.shown`: relative and `/`-joined when
+ * the file lies under the working directory, as given (never a `../../..`
+ * chain) when it does not, and always one terminal-safe line. An in-tree
+ * name that merely begins with two dots (`..foo.ts`) stays relative. The
+ * working directory itself shows as the path given, not `.`.
  */
 export function toDisplayPath(file: string): string {
-	const rel = relative(process.cwd(), file);
-	if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`)) {
-		return file;
-	}
-	return rel;
+	const shown = CliPath.shown(process.cwd(), file);
+	return shown === "." ? file : shown;
 }
 
 const NON_STABLE_CLASSIFICATIONS: ReadonlyArray<TestClassification> = [

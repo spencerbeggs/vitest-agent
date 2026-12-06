@@ -226,7 +226,7 @@ describe("renderGithubLog", () => {
 describe("toDisplayPath", () => {
 	it("keeps an in-tree file whose name starts with `..` relative", () => {
 		expect(toDisplayPath(join(process.cwd(), "..foo.ts"))).toBe("..foo.ts");
-		expect(toDisplayPath(join(process.cwd(), "src", "..bar", "baz.ts"))).toBe(join("src", "..bar", "baz.ts"));
+		expect(toDisplayPath(join(process.cwd(), "src", "..bar", "baz.ts"))).toBe("src/..bar/baz.ts");
 	});
 
 	it("falls back to the absolute path for the parent directory and anything above it", () => {

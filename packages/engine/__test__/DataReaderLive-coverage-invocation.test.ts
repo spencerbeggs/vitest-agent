@@ -11,6 +11,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { layer as sqliteClientLayer } from "@effect/sql-sqlite-node/SqliteClient";
 import * as SqliteMigrator from "@effect/sql-sqlite-node/SqliteMigrator";
+import { RunRetentionPolicy } from "@vitest-agent/sdk";
 import { Effect, Layer, Option } from "effect";
 import type { SqlClient } from "effect/sql/SqlClient";
 import { describe, expect, it } from "vitest";
@@ -253,7 +254,7 @@ describe("DataReaderLive answers coverage from the newest coverage run (#805)", 
 						timestamp: `2026-04-${day}T00:00:00.000Z`,
 					});
 				}
-				yield* store.pruneRuns({ keepRuns: 2 });
+				yield* store.pruneRuns(RunRetentionPolicy.make({ keepRuns: 2 }));
 				const reader = yield* DataReader;
 				return yield* reader.getCoverage("beta");
 			}),
