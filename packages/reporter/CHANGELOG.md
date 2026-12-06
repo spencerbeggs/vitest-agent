@@ -1,5 +1,31 @@
 # @vitest-agent/reporter
 
+## 6.3.2
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/ui | dependency | updated | 6.2.1 | 6.2.2 |
+| @effected/cli-kit | peerDependency | updated | ^0.37.0 | ^0.39.0 |
+| @effected/walker | peerDependency | updated | ^0.35.0 | ^0.36.0 |
+
+[#837][#837]
+
+### Maintenance
+
+#### Coverage paths in the GitHub log are shown through the kit's `CliPath`
+
+- The `::group::vitest-agent` block and the step summary show a coverage file path relative to the working directory through `@effected/cli-kit`'s `CliPath.shown`, in place of a hand-written helper. A path under the working directory prints relative as before, and a path outside it prints as given. The path is now always one terminal-safe line and joined with `/` on every platform. [#841][#841]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#837]: https://github.com/spencerbeggs/vitest-agent/pull/837
+
+[#841]: https://github.com/spencerbeggs/vitest-agent/pull/841
+
 ## 6.3.1
 
 ### Dependencies
