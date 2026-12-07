@@ -1,5 +1,28 @@
 # @vitest-agent/plugin
 
+## 7.0.3
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effect/platform-node | dependency | updated | 4.2.0 | 4.2.1 |
+| @effected/cli-kit | dependency | updated | 0.39.0 | 0.39.1 |
+| @vitest-agent/cli | dependency | updated | 5.0.2 | 5.0.3 |
+| @vitest-agent/engine | dependency | updated | 4.2.2 | 4.2.3 |
+| @vitest-agent/mcp | dependency | updated | 7.0.2 | 7.0.3 |
+| @vitest-agent/reporter | dependency | updated | 6.3.2 | 6.3.3 |
+| @vitest-agent/sdk | dependency | updated | 10.0.0 | 10.0.1 |
+| effect | dependency | updated | 4.2.0 | 4.2.1 |
+
+[#844][#844]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/apps/spencerbeggs) for their contributions!
+
+[#844]: https://github.com/spencerbeggs/vitest-agent/pull/844
+
 ## 7.0.2
 
 ### Dependencies

@@ -1,5 +1,21 @@
 # @vitest-agent/sdk
 
+## 10.0.1
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| effect | dependency | updated | 4.2.0 | 4.2.1 |
+
+[#844][#844]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/apps/spencerbeggs) for their contributions!
+
+[#844]: https://github.com/spencerbeggs/vitest-agent/pull/844
+
 ## 10.0.0
 
 ### Breaking Changes

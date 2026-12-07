@@ -1,6 +1,6 @@
 {
 	"name": "@vitest-agent/pnpm-plugin-vitest-agent",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"private": true,
 	"description": "pnpm config dependency serving the vitest-agent and vitest catalogs.",
 	"keywords": ["pnpm", "pnpm-plugin", "config-dependency", "catalog", "vitest", "vitest-agent"],
