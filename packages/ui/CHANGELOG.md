@@ -1,5 +1,21 @@
 # @vitest-agent/ui
 
+## 6.2.4
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | peerDependency | updated | ^0.39.0 | ^0.40.0 |
+
+[#846][#846]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#846]: https://github.com/spencerbeggs/vitest-agent/pull/846
+
 ## 6.2.3
 
 ### Dependencies
