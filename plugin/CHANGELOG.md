@@ -1,5 +1,19 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.3
+
+### Maintenance
+
+#### The Claude Code attribution hook is rebuilt on the current kit
+
+- The bundled PreToolUse hook `hooks/pre-tool-use/attribute-run.mjs` is rebuilt with the current `@effected` kit release and Effect 4.2.1. The hook behaves the same. [#846][#846]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#846]: https://github.com/spencerbeggs/vitest-agent/pull/846
+
 ## 4.1.2
 
 ### Maintenance
