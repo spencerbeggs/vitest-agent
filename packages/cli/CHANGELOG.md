@@ -1,5 +1,47 @@
 # @vitest-agent/cli
 
+## 5.0.4
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | dependency | updated | 0.39.1 | 0.40.0 |
+| @effected/config-file | dependency | updated | 0.39.0 | 0.40.0 |
+| @effected/kit | dependency | updated | 0.21.0 | 0.22.0 |
+| @effected/workspaces | dependency | updated | 0.51.2 | 0.52.0 |
+| @vitest-agent/engine | dependency | updated | 4.2.3 | 4.2.4 |
+
+[#846][#846]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#846]: https://github.com/spencerbeggs/vitest-agent/pull/846
+
+## 5.0.3
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effect/platform-node | dependency | updated | 4.2.0 | 4.2.1 |
+| @effect/sql-sqlite-node | dependency | updated | 4.2.0 | 4.2.1 |
+| @effected/cli-kit | dependency | updated | 0.39.0 | 0.39.1 |
+| @effected/kit | dependency | updated | 0.20.0 | 0.21.0 |
+| @vitest-agent/engine | dependency | updated | 4.2.2 | 4.2.3 |
+| @vitest-agent/sdk | dependency | updated | 10.0.0 | 10.0.1 |
+| effect | dependency | updated | 4.2.0 | 4.2.1 |
+
+[#844][#844]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/apps/spencerbeggs) for their contributions!
+
+[#844]: https://github.com/spencerbeggs/vitest-agent/pull/844
+
 ## 5.0.2
 
 ### Dependencies

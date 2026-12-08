@@ -27,10 +27,10 @@ catalogs:
     "@vitest-agent/sdk": ^9.3.0
     "@vitest-agent/ui": ^6.1.0
 configDependencies:
-  "@effected/pnpm-plugin-effected": 0.29.5
-  "@okfit/pnpm-plugin-okfit": 0.1.7
-  "@savvy-web/pnpm-plugin-silk": 0.57.5
-  "@tsdoctor/pnpm-plugin-tsdoctor": 0.2.6
+  "@effected/pnpm-plugin-effected": 0.29.7
+  "@okfit/pnpm-plugin-okfit": 0.1.9
+  "@savvy-web/pnpm-plugin-silk": 0.57.7
+  "@tsdoctor/pnpm-plugin-tsdoctor": 0.2.9
 linkWorkspacePackages: deep
 minimumReleaseAgeExclude:
   - "@effected/pnpm-plugin-effected"

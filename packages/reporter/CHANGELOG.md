@@ -1,5 +1,41 @@
 # @vitest-agent/reporter
 
+## 6.3.4
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/ui | dependency | updated | 6.2.3 | 6.2.4 |
+| @effected/cli-kit | peerDependency | updated | ^0.39.0 | ^0.40.0 |
+
+[#846][#846]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#846]: https://github.com/spencerbeggs/vitest-agent/pull/846
+
+## 6.3.3
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effect/platform-node | dependency | updated | 4.2.0 | 4.2.1 |
+| @vitest-agent/sdk | dependency | updated | 10.0.0 | 10.0.1 |
+| @vitest-agent/ui | dependency | updated | 6.2.2 | 6.2.3 |
+| effect | dependency | updated | 4.2.0 | 4.2.1 |
+
+[#844][#844]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/apps/spencerbeggs) for their contributions!
+
+[#844]: https://github.com/spencerbeggs/vitest-agent/pull/844
+
 ## 6.3.2
 
 ### Dependencies
