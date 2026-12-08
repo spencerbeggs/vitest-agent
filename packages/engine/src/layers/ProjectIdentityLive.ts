@@ -1,3 +1,4 @@
+import { AtomicFile } from "@effected/files";
 import { Git } from "@effected/git";
 import { ErrorText } from "@effected/kit";
 import { LenientManifest } from "@effected/package-json";
@@ -45,20 +46,15 @@ const readPackageRepoUrl = (
 	packageJsonPath: string,
 ): Effect.Effect<Option.Option<string>, ProjectIdentitySourceError, FileSystem.FileSystem> =>
 	Effect.gen(function* () {
-		const fs = yield* FileSystem.FileSystem;
-		const raw = yield* fs.readFileString(packageJsonPath).pipe(
-			Effect.map(Option.some),
-			Effect.catchTag("PlatformError", (error) =>
-				error.reason._tag === "NotFound"
-					? Effect.succeed(Option.none<string>())
-					: Effect.fail(
-							new ProjectIdentitySourceError({
-								source: "package-json",
-								path: packageJsonPath,
-								detail: ErrorText.describe(error),
-								cause: error,
-							}),
-						),
+		const raw = yield* AtomicFile.readFileStringOption(packageJsonPath).pipe(
+			Effect.mapError(
+				(error) =>
+					new ProjectIdentitySourceError({
+						source: "package-json",
+						path: packageJsonPath,
+						detail: ErrorText.describe(error),
+						cause: error,
+					}),
 			),
 		);
 		if (Option.isNone(raw)) return Option.none<string>();
