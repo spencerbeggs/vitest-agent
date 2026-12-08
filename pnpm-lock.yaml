@@ -15,8 +15,8 @@ importers:
         specifier: 0.57.7
         version: 0.57.7
       '@tsdoctor/pnpm-plugin-tsdoctor':
-        specifier: 0.2.9
-        version: 0.2.9
+        specifier: 0.2.10
+        version: 0.2.10
     packageManagerDependencies:
       pnpm:
         specifier: 12.28.0
@@ -121,8 +121,8 @@ packages:
   '@savvy-web/pnpm-plugin-silk@0.57.7':
     resolution: {integrity: sha512-c4HLpW/u0X3NCCdGuvUuoP5PqvgmMwoG5qaS4sLUo7VrG2h8FxTmUrUN3R/lcu36zAE+/W9xjWQw8qlvFiaTOQ==}
 
-  '@tsdoctor/pnpm-plugin-tsdoctor@0.2.9':
-    resolution: {integrity: sha512-MKB9WERAg+6tX3QuaqfJ/oilXmdnrW3NWMecFe5lsV2nEG45qtkIrurYkAVGj8EalFXOgkqexnez2BZunuEmYw==}
+  '@tsdoctor/pnpm-plugin-tsdoctor@0.2.10':
+    resolution: {integrity: sha512-L/M2moDrsbAgTmFr+9yuI3da8db4Cnw87V0VTOazyYXHri9hlTfvEpsjBS4x8ZDSej8xuRClDF9gCNCu1W9MMg==}
 
   pnpm@12.28.0:
     resolution: {integrity: sha512-Hb5zvDuXWpKAPLWLXmXnYawi5gmQ5rxbXYm3PfYW7sdKruX4MpDd1ij+wpiP6Gn7+4gRf2iiyGxdElvatzITaQ==}
@@ -185,7 +185,7 @@ snapshots:
 
   '@savvy-web/pnpm-plugin-silk@0.57.7': {}
 
-  '@tsdoctor/pnpm-plugin-tsdoctor@0.2.9': {}
+  '@tsdoctor/pnpm-plugin-tsdoctor@0.2.10': {}
 
   pnpm@12.28.0:
     optionalDependencies:
@@ -357,8 +357,8 @@ catalogs:
       specifier: ^19.3.1
       version: 19.3.1
     rspress-plugin-api-extractor:
-      specifier: ^0.21.21
-      version: 0.21.21
+      specifier: ^0.21.22
+      version: 0.21.22
     rspress-plugin-mermaid:
       specifier: ^2.0.0
       version: 2.0.0
@@ -418,7 +418,7 @@ overrides:
   '@effected/*>@effect/vitest': 4.2.1
   '@effected/*>effect': 4.2.1
 
-pnpmfileChecksum: sha256-ufGTsjCSc3LcICRjikv6Eqo+jnIrVeU+tiHa6HW0MCM=
+pnpmfileChecksum: sha256-0nyug3RoAAUvZFFrYE3+OSZVDpHkVlixbhye5OrUHzs=
 
 importers:
 
@@ -907,7 +907,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       rspress-plugin-api-extractor:
         specifier: catalog:rspress
-        version: 0.21.21(@effected/toml@0.24.0(effect@4.2.1))(@rspress/core@2.1.6(@rspack/core@2.3.7(@swc/helpers@0.5.24))(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(supports-color@8.1.1))(@types/node@26.6.11)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(supports-color@8.1.1)
+        version: 0.21.22(@effected/toml@0.24.0(effect@4.2.1))(@rspress/core@2.1.6(@rspack/core@2.3.7(@swc/helpers@0.5.24))(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(supports-color@8.1.1))(@types/node@26.6.11)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(supports-color@8.1.1)
       rspress-plugin-mermaid:
         specifier: catalog:rspress
         version: 2.0.0(@rspress/core@2.1.6(@rspack/core@2.3.7(@swc/helpers@0.5.24))(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(supports-color@8.1.1))(supports-color@8.1.1)
@@ -4685,8 +4685,8 @@ packages:
   roughjs@4.6.6:
     resolution: {integrity: sha512-ZUz/69+SYpFN/g/lUlo2FXcIjRkSu3nDarreVdGGndHEBJ6cXPdKguS8JGxwj5HA5xIbVKSmLgr5b3AWxtRfvQ==}
 
-  rspress-plugin-api-extractor@0.21.21:
-    resolution: {integrity: sha512-NafGI2bkudxAag0ZLUyxRQeipScL0Bx8ZInYjqTo5XHiZ2L8OeDFI4Jo9SGh3754S7jL20vppgQ65YWlWBmRPA==}
+  rspress-plugin-api-extractor@0.21.22:
+    resolution: {integrity: sha512-wjkO0Tt+Z/MXuwdWKg4k7/4o5yQ2mqKiW2P12PtT+9HY5KYVnX5vGNqamOsMgfsnyOQQO7JzPo1t8L3kc9xP1Q==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       '@rspress/core': ^2.1.0
@@ -9560,7 +9560,7 @@ snapshots:
       points-on-curve: 0.2.0
       points-on-path: 0.2.1
 
-  rspress-plugin-api-extractor@0.21.21(@effected/toml@0.24.0(effect@4.2.1))(@rspress/core@2.1.6(@rspack/core@2.3.7(@swc/helpers@0.5.24))(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(supports-color@8.1.1))(@types/node@26.6.11)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(supports-color@8.1.1):
+  rspress-plugin-api-extractor@0.21.22(@effected/toml@0.24.0(effect@4.2.1))(@rspress/core@2.1.6(@rspack/core@2.3.7(@swc/helpers@0.5.24))(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(supports-color@8.1.1))(@types/node@26.6.11)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(supports-color@8.1.1):
     dependencies:
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
       '@effected/commands': 0.26.0(effect@4.2.1)
