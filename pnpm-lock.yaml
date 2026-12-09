@@ -6,8 +6,8 @@ importers:
   .:
     configDependencies:
       '@effected/pnpm-plugin-effected':
-        specifier: 0.29.7
-        version: 0.29.7
+        specifier: 0.29.8
+        version: 0.29.8
       '@okfit/pnpm-plugin-okfit':
         specifier: 0.1.9
         version: 0.1.9
@@ -24,8 +24,8 @@ importers:
 
 packages:
 
-  '@effected/pnpm-plugin-effected@0.29.7':
-    resolution: {integrity: sha512-xf9yb4EHcQOBGF8uXPTRUduwZx1IX7a9ygzEYaq8Be+njrgHeN+E4i19EzMob10ZLxHivjnDDKvL8CqVCM/DJQ==}
+  '@effected/pnpm-plugin-effected@0.29.8':
+    resolution: {integrity: sha512-6JqGj9UhgEuWhqd9DGFHCW9w2pXfsSnpE3/SHq7EHzMq+xhJdfNkiK44G1FkyHB3J68rG7NsE1ZTcWDNCskzwA==}
 
   '@okfit/pnpm-plugin-okfit@0.1.9':
     resolution: {integrity: sha512-aljKVrPbfE/pj6STLgHXQkgiYlvPF9U5MRiddWnW0JIxvC5xEnY8VWna3lGuLbKgkLxTL2DgrxiqHYMihPPmgw==}
@@ -131,7 +131,7 @@ packages:
 
 snapshots:
 
-  '@effected/pnpm-plugin-effected@0.29.7': {}
+  '@effected/pnpm-plugin-effected@0.29.8': {}
 
   '@okfit/pnpm-plugin-okfit@0.1.9': {}
 
@@ -222,29 +222,29 @@ catalogs:
       specifier: 4.2.1
       version: 4.2.1
     '@effected/cli-kit':
-      specifier: ^0.40.0
-      version: 0.40.0
+      specifier: ^0.41.0
+      version: 0.41.0
     '@effected/env':
       specifier: ^0.15.0
       version: 0.15.0
     '@effected/glob':
-      specifier: ^0.25.0
-      version: 0.25.0
+      specifier: ^0.26.0
+      version: 0.26.0
     '@effected/memfs':
       specifier: ^0.33.0
       version: 0.33.0
     '@effected/plugin':
-      specifier: ^0.9.2
-      version: 0.9.2
+      specifier: ^0.10.0
+      version: 0.10.0
     '@effected/shell':
       specifier: ^0.5.0
       version: 0.5.0
     '@effected/walker':
-      specifier: ^0.36.0
-      version: 0.36.0
+      specifier: ^0.37.0
+      version: 0.37.0
     '@effected/workspaces':
-      specifier: ^0.52.0
-      version: 0.52.0
+      specifier: ^0.52.1
+      version: 0.52.1
     '@types/node':
       specifier: ^26.6.11
       version: 26.6.11
@@ -271,17 +271,17 @@ catalogs:
       specifier: 4.2.1
       version: 4.2.1
     '@effected/app':
-      specifier: 0.45.0
-      version: 0.45.0
+      specifier: 0.46.0
+      version: 0.46.0
     '@effected/cli-kit':
-      specifier: 0.40.0
-      version: 0.40.0
+      specifier: 0.41.0
+      version: 0.41.0
     '@effected/commands':
       specifier: 0.26.0
       version: 0.26.0
     '@effected/config-file':
-      specifier: 0.40.0
-      version: 0.40.0
+      specifier: 0.41.0
+      version: 0.41.0
     '@effected/env':
       specifier: 0.15.0
       version: 0.15.0
@@ -289,11 +289,11 @@ catalogs:
       specifier: 0.13.0
       version: 0.13.0
     '@effected/git':
-      specifier: 0.44.0
-      version: 0.44.0
+      specifier: 0.45.0
+      version: 0.45.0
     '@effected/glob':
-      specifier: 0.25.0
-      version: 0.25.0
+      specifier: 0.26.0
+      version: 0.26.0
     '@effected/jsonc':
       specifier: 0.27.0
       version: 0.27.0
@@ -316,14 +316,14 @@ catalogs:
       specifier: 0.24.0
       version: 0.24.0
     '@effected/walker':
-      specifier: 0.36.0
-      version: 0.36.0
+      specifier: 0.37.0
+      version: 0.37.0
     '@effected/workspaces':
-      specifier: 0.52.0
-      version: 0.52.0
+      specifier: 0.52.1
+      version: 0.52.1
     '@effected/xdg':
-      specifier: 0.33.0
-      version: 0.33.0
+      specifier: 0.34.0
+      version: 0.34.0
     '@effected/yaml':
       specifier: 0.34.0
       version: 0.34.0
@@ -417,8 +417,10 @@ overrides:
   '@effected/*>@effect/sql-sqlite-wasm': 4.2.1
   '@effected/*>@effect/vitest': 4.2.1
   '@effected/*>effect': 4.2.1
+  '@effected/bun>@effected/npm': 0.38.1
+  '@effected/package-json>@effected/npm': 0.38.1
 
-pnpmfileChecksum: sha256-0nyug3RoAAUvZFFrYE3+OSZVDpHkVlixbhye5OrUHzs=
+pnpmfileChecksum: sha256-WP0QmHlhJsdY8BBjU85glHBYHYCAlvZhuqhBWRyWAqA=
 
 importers:
 
@@ -426,13 +428,13 @@ importers:
     devDependencies:
       '@effected/plugin':
         specifier: catalog:effected
-        version: 0.9.2(@effect/tsgo@0.74.2)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)
+        version: 0.10.0(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)
       '@okfit/plugin':
         specifier: catalog:okfit
         version: 0.6.13(@effected/memfs@0.33.0(effect@4.2.1))(@types/react@19.3.3)(redis@6.4.0)
       '@savvy-web/silk':
         specifier: catalog:silk
-        version: 5.1.20(@changesets/cli@3.1.0)(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.4)(typescript@7.1.0-beta))(@commitlint/config-conventional@21.3.0)(@types/bun@1.4.5)(@types/node@26.6.11)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/expect@5.1.2)(husky@9.1.7)(lint-staged@17.7.0)(markdownlint-cli2-formatter-codequality@0.0.8(markdownlint-cli2@0.24.2(supports-color@8.1.1)))(markdownlint-cli2@0.24.2(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(tsx@4.23.15)(turbo@2.11.14)(typescript@7.1.0-beta)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.20(@changesets/cli@3.1.0)(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.5)(typescript@7.1.0-beta))(@commitlint/config-conventional@21.3.0)(@types/bun@1.4.5)(@types/node@26.6.11)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/expect@5.1.2)(husky@9.1.7)(lint-staged@17.7.0)(markdownlint-cli2-formatter-codequality@0.0.8(markdownlint-cli2@0.24.2(supports-color@8.1.1)))(markdownlint-cli2@0.24.2(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(tsx@4.23.15)(turbo@2.11.14)(typescript@7.1.0-beta)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest-agent/plugin':
         specifier: workspace:*
         version: link:packages/plugin
@@ -456,25 +458,25 @@ importers:
         version: 4.2.1(effect@4.2.1)
       '@effected/cli-kit':
         specifier: catalog:effected:exact
-        version: 0.40.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.41.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/config-file':
         specifier: catalog:effected:exact
-        version: 0.40.0(@effected/glob@0.25.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
       '@effected/env':
         specifier: catalog:effected:exact
         version: 0.15.0(effect@4.2.1)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.25.0(effect@4.2.1)
+        version: 0.26.0(effect@4.2.1)
       '@effected/kit':
         specifier: catalog:effected:exact
         version: 0.22.0(effect@4.2.1)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/workspaces':
         specifier: catalog:effected:exact
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@vitest-agent/engine':
         specifier: workspace:*
         version: link:../engine
@@ -505,13 +507,13 @@ importers:
         version: 4.2.1(effect@4.2.1)
       '@effected/app':
         specifier: catalog:effected:exact
-        version: 0.45.0(79427dfb87d13e3c25314524cad1149b)
+        version: 0.46.0(b5bc93745a19ba7cd770a923c8b5e253)
       '@effected/cli-kit':
         specifier: catalog:effected:exact
-        version: 0.40.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.41.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/config-file':
         specifier: catalog:effected:exact
-        version: 0.40.0(@effected/glob@0.25.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
       '@effected/env':
         specifier: catalog:effected:exact
         version: 0.15.0(effect@4.2.1)
@@ -520,10 +522,10 @@ importers:
         version: 0.13.0(effect@4.2.1)
       '@effected/git':
         specifier: catalog:effected:exact
-        version: 0.44.0(effect@4.2.1)
+        version: 0.45.0(effect@4.2.1)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.25.0(effect@4.2.1)
+        version: 0.26.0(effect@4.2.1)
       '@effected/jsonc':
         specifier: catalog:effected:exact
         version: 0.27.0(effect@4.2.1)
@@ -544,13 +546,13 @@ importers:
         version: 0.24.0(effect@4.2.1)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/workspaces':
         specifier: catalog:effected:exact
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@effected/xdg':
         specifier: catalog:effected:exact
-        version: 0.33.0(@effected/config-file@0.40.0(@effected/glob@0.25.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.34.0(@effected/config-file@0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
       '@effected/yaml':
         specifier: catalog:effected:exact
         version: 0.34.0(effect@4.2.1)
@@ -578,10 +580,10 @@ importers:
         version: 0.26.0(effect@4.2.1)
       '@effected/git':
         specifier: catalog:effected:exact
-        version: 0.44.0(effect@4.2.1)
+        version: 0.45.0(effect@4.2.1)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.25.0(effect@4.2.1)
+        version: 0.26.0(effect@4.2.1)
       '@effected/kit':
         specifier: catalog:effected:exact
         version: 0.22.0(effect@4.2.1)
@@ -590,7 +592,7 @@ importers:
         version: 0.23.0(@effected/kit@0.22.0(effect@4.2.1))(effect@4.2.1)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@vitest-agent/engine':
         specifier: workspace:*
         version: link:../engine
@@ -609,7 +611,7 @@ importers:
         version: 0.33.0(effect@4.2.1)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -627,7 +629,7 @@ importers:
         version: 4.2.1(effect@4.2.1)(redis@6.4.0)
       '@effected/cli-kit':
         specifier: catalog:effected:exact
-        version: 0.40.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.41.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/commands':
         specifier: catalog:effected:exact
         version: 0.26.0(effect@4.2.1)
@@ -636,10 +638,10 @@ importers:
         version: 0.15.0(effect@4.2.1)
       '@effected/glob':
         specifier: catalog:effected:exact
-        version: 0.25.0(effect@4.2.1)
+        version: 0.26.0(effect@4.2.1)
       '@effected/walker':
         specifier: catalog:effected:exact
-        version: 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@vitest-agent/cli':
         specifier: workspace:*
         version: link:../cli
@@ -664,7 +666,7 @@ importers:
         version: 0.33.0(effect@4.2.1)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -688,7 +690,7 @@ importers:
     devDependencies:
       '@effected/plugin':
         specifier: catalog:effected
-        version: 0.9.2(@effect/tsgo@0.74.2)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)
+        version: 0.10.0(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -725,19 +727,19 @@ importers:
     devDependencies:
       '@effected/cli-kit':
         specifier: catalog:effected
-        version: 0.40.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.41.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/env':
         specifier: catalog:effected
         version: 0.15.0(effect@4.2.1)
       '@effected/glob':
         specifier: catalog:effected
-        version: 0.25.0(effect@4.2.1)
+        version: 0.26.0(effect@4.2.1)
       '@effected/walker':
         specifier: catalog:effected
-        version: 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -780,10 +782,10 @@ importers:
         version: 4.2.1(effect@4.2.1)(redis@6.4.0)
       '@effected/plugin':
         specifier: catalog:effected
-        version: 0.9.2(@effect/tsgo@0.74.2)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)
+        version: 0.10.0(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -805,19 +807,19 @@ importers:
         version: 4.2.1(effect@4.2.1)(redis@6.4.0)
       '@effected/cli-kit':
         specifier: catalog:effected
-        version: 0.40.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        version: 0.41.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@effected/env':
         specifier: catalog:effected
         version: 0.15.0(effect@4.2.1)
       '@effected/glob':
         specifier: catalog:effected
-        version: 0.25.0(effect@4.2.1)
+        version: 0.26.0(effect@4.2.1)
       '@effected/walker':
         specifier: catalog:effected
-        version: 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+        version: 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/workspaces':
         specifier: catalog:effected
-        version: 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+        version: 0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@types/node':
         specifier: catalog:effected
         version: 26.6.11
@@ -1136,43 +1138,43 @@ packages:
     peerDependencies:
       effect: ^4.2.1
 
-  '@effect/tsgo-darwin-arm64@0.74.2':
-    resolution: {integrity: sha512-N5Bum7S3tOAGOY6mASmOepa1ULoc3Q8QgvWAuYImQMyqGDzruVHVHPMC2gxdG6o9gJ70A92j6LVQ6uIde6Vz/A==}
+  '@effect/tsgo-darwin-arm64@0.74.4':
+    resolution: {integrity: sha512-oQ4Y8v+LuJuEg0FcYqyIPgQpWRX4a/IwWn7Qzc6ZsHysGpbyu/X0q4RRAnSEee6Ayys+Vq5/YrW9xqzyJ/fZOg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@effect/tsgo-darwin-x64@0.74.2':
-    resolution: {integrity: sha512-v9twjfCIb0OkOnEXbVIz+NOIJJ+R0tx4/1RBhWwVEmSUb6NWECBAV0l4kOH719Pa2FxmGCRiEbdDiFWrLO6+mQ==}
+  '@effect/tsgo-darwin-x64@0.74.4':
+    resolution: {integrity: sha512-eiBrnrnNdhNgnbOvGUJVw2jF6eooMEXNQ82E9tmDnXXIBOrU8eOlaE6motKGj25OmjvWCKu2kE5Hs7P5FJym/Q==}
     cpu: [x64]
     os: [darwin]
 
-  '@effect/tsgo-linux-arm64@0.74.2':
-    resolution: {integrity: sha512-q6Tsx8e6iyT53WMVAdE70aKHi0sH4guSjNKHdgBds5wi5GcGb4DuL+NXVwJZ6mQEcR7rVwfQPW7BprWx/LeOvg==}
+  '@effect/tsgo-linux-arm64@0.74.4':
+    resolution: {integrity: sha512-RrYJ5zquWqjj9QTTPvFPVjcMbBJwmFfkyqbFmDHNHjpZVNUhZZyUeyLFu29nlszHHU6gr43i5P+0GIKPoHEHaA==}
     cpu: [arm64]
     os: [linux]
 
-  '@effect/tsgo-linux-arm@0.74.2':
-    resolution: {integrity: sha512-Uy4hFJrl7mIBGVeMRCpT3doXeKpbZPBiXCZf2FyQ9pMmbnwrpWcugVH9IcjsmZWHHGy/4JjpIJvNzyQX5rYQIQ==}
+  '@effect/tsgo-linux-arm@0.74.4':
+    resolution: {integrity: sha512-U8t2ZhEbkoO1dlUqgzxcuD7g9sc1jvVwLAfo8Xzt1io+I7jR+2zaDRuMT0if2KJG1xTsRs0E2QbpY9Kzl1qE9w==}
     cpu: [arm]
     os: [linux]
 
-  '@effect/tsgo-linux-x64@0.74.2':
-    resolution: {integrity: sha512-aWKD9HBhgYEp0gRC6i9CwSL6vi1z04F+x0uMooDVEBPKLQeMcveu8WgNFm6akmWQM9MRb6Ahy7+mbm4Zk04/VQ==}
+  '@effect/tsgo-linux-x64@0.74.4':
+    resolution: {integrity: sha512-Gpl2Lnx6TSdcZXPkgFLQW7TQd66tzLf8AEBMS/H/uA6YIxSWFRFYpQnDAhhcxaTLkLY478T+ZBC+c5ULhXiHVw==}
     cpu: [x64]
     os: [linux]
 
-  '@effect/tsgo-win32-arm64@0.74.2':
-    resolution: {integrity: sha512-qnR4pcw/sE5eMPUWyfa/eBjId0VTRob7Pii/An3nfvrecWv5IjHsLbLugdSIFYJTb+UP3jJ6IPX693tC3FGNwA==}
+  '@effect/tsgo-win32-arm64@0.74.4':
+    resolution: {integrity: sha512-Owm1ISwB5qx7qitzXcuMOuoOgUGsYfzTiuK+eS0Z3OCRmdW/YICKYdF7CDmh4RzA3kjYuaf1xK2gnepdOKWTzg==}
     cpu: [arm64]
     os: [win32]
 
-  '@effect/tsgo-win32-x64@0.74.2':
-    resolution: {integrity: sha512-/jCVCK9TWjm79bxRTxEuc0H3s4Hp0jyO809famUFEP0XnZ274lrK8ejUKbYwDcn+EZaVsKTeq+SDpsj+jjqY/A==}
+  '@effect/tsgo-win32-x64@0.74.4':
+    resolution: {integrity: sha512-tvHVEwAV73h2w3DcRx6J3Lov40NZ5Vv1azeebU8jIVCa0mf/yO2w7PdSDr5Wv6biWsmZfkXiu7z5QKEY1mY6uA==}
     cpu: [x64]
     os: [win32]
 
-  '@effect/tsgo@0.74.2':
-    resolution: {integrity: sha512-ywb00ksyRWXlWKF0TxCuhZ1eHBGB39eZ+PuJLM7jkORWaWsz5wifo8mtDnMOaURs4i7NtmI++vCe6WOpicUb9w==}
+  '@effect/tsgo@0.74.4':
+    resolution: {integrity: sha512-9z1FnAE+opu3XRHOF0f79/4ajdUTdXGimOfKS18YJnEMfXngykp5tZpBkS3T4JcDIO8Jt0ouoZ4ZFlbuLrlqog==}
     hasBin: true
 
   '@effect/vitest@4.2.1':
@@ -1193,6 +1195,30 @@ packages:
       '@effected/toml': ^0.24.0
       '@effected/walker': ^0.36.0
       '@effected/xdg': ^0.33.0
+      '@effected/yaml': ^0.34.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effected/jsonc':
+        optional: true
+      '@effected/memfs':
+        optional: true
+      '@effected/toml':
+        optional: true
+      '@effected/yaml':
+        optional: true
+
+  '@effected/app@0.46.0':
+    resolution: {integrity: sha512-/PIIrFZjdUppshqepdI6gClYjfAM5JyQCM0xYm6EFJ8AvOCHmxEWSu6S5PrtygmuVijxvTGnEUIVLL2ZaExBrg==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/config-file': ^0.41.0
+      '@effected/glob': ^0.26.0
+      '@effected/jsonc': ^0.27.0
+      '@effected/memfs': ^0.33.0
+      '@effected/store': ^0.27.0
+      '@effected/toml': ^0.24.0
+      '@effected/walker': ^0.37.0
+      '@effected/xdg': ^0.34.0
       '@effected/yaml': ^0.34.0
       effect: 4.2.1
     peerDependenciesMeta:
@@ -1245,6 +1271,25 @@ packages:
       react:
         optional: true
 
+  '@effected/cli-kit@0.41.0':
+    resolution: {integrity: sha512-XI1mDAMM8kTXUJ1oDeYUDkpVruWVfcEMJz6u+i9Kue8FlSN8aYfK3UfuT+BRmHI9SGTbFHIULhrcn4yW47O2PA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/env': ^0.15.0
+      '@effected/glob': ^0.26.0
+      '@effected/walker': ^0.37.0
+      '@types/react': ^19.3.0
+      effect: 4.2.1
+      ink: ^8.0.0
+      react: ^19.3.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      ink:
+        optional: true
+      react:
+        optional: true
+
   '@effected/commands@0.26.0':
     resolution: {integrity: sha512-MqEmsk/0Lj3QQzhRDjsloLghT2ZLVCwd+MCCW4S5yLq/gXMgM792Rjj9+qkVr71fdSbXohE78EFdOIKHKHML4w==}
     engines: {node: '>=24.11.0'}
@@ -1259,6 +1304,24 @@ packages:
       '@effected/jsonc': ^0.27.0
       '@effected/toml': ^0.24.0
       '@effected/walker': ^0.36.0
+      '@effected/yaml': ^0.34.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effected/jsonc':
+        optional: true
+      '@effected/toml':
+        optional: true
+      '@effected/yaml':
+        optional: true
+
+  '@effected/config-file@0.41.0':
+    resolution: {integrity: sha512-pMM+3cn4K6EH1qszLgx4gDxbS+fcra4Ahrabbj2t4wuk8O8GEQDzs1ULD6XsVmG+/slI7UG612tZhVWY+oLXiA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/glob': ^0.26.0
+      '@effected/jsonc': ^0.27.0
+      '@effected/toml': ^0.24.0
+      '@effected/walker': ^0.37.0
       '@effected/yaml': ^0.34.0
       effect: 4.2.1
     peerDependenciesMeta:
@@ -1293,6 +1356,12 @@ packages:
     peerDependencies:
       effect: 4.2.1
 
+  '@effected/git@0.45.0':
+    resolution: {integrity: sha512-tImgR5KFzrd4mOt1YbKT1x2hyfgUj6dojWiEHyJoVaHY+dG63SmImhWs6Hff4M93Eosv0/54XKhtbMkXh8xlOg==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.1
+
   '@effected/github-commands@0.10.0':
     resolution: {integrity: sha512-gXPXaxLyfimx6nR8r5Sq6SptpTjyMDbGKWEGE2I9lqDe5p/GJXT1IsRNI2ln5zTaLlr0YvYmf+TCzixG2cxESg==}
     engines: {node: '>=24.11.0'}
@@ -1311,6 +1380,12 @@ packages:
 
   '@effected/glob@0.25.0':
     resolution: {integrity: sha512-1uNO1vp6JJOFe6jtDtDI2bFfqM+5UZnIfa+3dyuu8Lps1Zra2GfMHKhXRhQhlvc9QE/96Dq8EEAGLi/FJaswJQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.1
+
+  '@effected/glob@0.26.0':
+    resolution: {integrity: sha512-QdzYxPydWJdy4Bo+9jCQI+VtoWtxchd2gS3ljTPv+4wVf6Rh38buCcz9u5eNYuczn8VWLsv5J0AiQYZtG5z1bg==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.1
@@ -1347,6 +1422,17 @@ packages:
       '@effected/glob': ^0.25.0
       '@effected/npm': ^0.38.0
       '@effected/pnpm': ^0.5.0
+      '@effected/semver': ^0.26.0
+      effect: 4.2.1
+
+  '@effected/lockfiles@0.32.0':
+    resolution: {integrity: sha512-kjNk3g7nzQEmtvfuFDUEIq31FmJSBhn2C/YO7qCjYmm7GMH/O1GJV9GPTmjIE3QNOwdODltVL7gfZZfIhOnL3w==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/bun': ^0.3.1
+      '@effected/glob': ^0.26.0
+      '@effected/npm': ^0.38.1
+      '@effected/pnpm': ^0.5.1
       '@effected/semver': ^0.26.0
       effect: 4.2.1
 
@@ -1408,6 +1494,17 @@ packages:
       '@effect/platform-node':
         optional: true
 
+  '@effected/npm@0.38.1':
+    resolution: {integrity: sha512-8F2TtNcHcdm5NEyAaHntcMKDpA5tr9+lTlBX4zkTd9P1u5fJVzk9KSmQvxXaHeIJE/dia/6WCLEN93dcSH2Zdg==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effect/platform-node': 4.2.1
+      '@effected/semver': ^0.26.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effect/platform-node':
+        optional: true
+
   '@effected/oidc@0.7.0':
     resolution: {integrity: sha512-JAXvF+jIy9nFmF0Za6c3hcyf9AwmH16L3BJLNr8VPwk9hoBEd120CrtFliqI4Z5IyqcAeYqbo4ALWyVcKwpwUQ==}
     engines: {node: '>=24.11.0'}
@@ -1420,8 +1517,8 @@ packages:
     peerDependencies:
       effect: 4.2.1
 
-  '@effected/plugin@0.9.2':
-    resolution: {integrity: sha512-4nEdhEGjPqhJr+JlXwaChE7ElYqdlfayREP3VwwQGp+IJFac7yz7p1rAtORYCWx4lOYfr78REsRDT2pFsLWYuw==}
+  '@effected/plugin@0.10.0':
+    resolution: {integrity: sha512-Itn3XurdGJwQLaSVOUOnWdE76XXy9AFi6kQq1k6k/5UsJFoOZm8Gz9t/jp/nKy5E/jrdRsdft+9vcnPR/XH4Zg==}
     engines: {node: '>=24.11.0'}
     hasBin: true
     peerDependencies:
@@ -1444,6 +1541,14 @@ packages:
     engines: {node: '>=24.11.0'}
     peerDependencies:
       '@effected/npm': ^0.38.0
+      '@effected/semver': ^0.26.0
+      effect: 4.2.1
+
+  '@effected/pnpm@0.5.1':
+    resolution: {integrity: sha512-bKRwINUvgkDy9kO0iyrDNe0Frvas5fmxMSAue09LgOppGzeMc0RnRYJaeDqTuKAeGC1WQfTirfPAaOy8gHmHBw==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/npm': ^0.38.1
       '@effected/semver': ^0.26.0
       effect: 4.2.1
 
@@ -1515,8 +1620,21 @@ packages:
       '@effected/glob': ^0.25.0
       effect: 4.2.1
 
+  '@effected/walker@0.37.0':
+    resolution: {integrity: sha512-Cfe4449/2+g0Z3ZiOgcz7JHlrhMXtDYu22p16mRJolbfxzeZo4Ltfp37EaeDNyM+qpC5rhBtxtQOBoO/zTxsUA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/glob': ^0.26.0
+      effect: 4.2.1
+
   '@effected/workspaces@0.52.0':
     resolution: {integrity: sha512-ZFMKH5LczhgnuZBxuRkCBaK264T/UHha43VnIWlsZCaV/WmjVgiKt/nhBMxlGMU6ha5EzkSscY+iludW7cLltQ==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      effect: 4.2.1
+
+  '@effected/workspaces@0.52.1':
+    resolution: {integrity: sha512-0Zr4HRoh532a5AaYFa0GhhLzSvSoxFrGKYOXJjZtcfocoKN4DQ6QUnOJiTJFcRowAKUAK0bLvGzSyXpkiwacFg==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       effect: 4.2.1
@@ -1530,6 +1648,25 @@ packages:
       '@effected/jsonc': ^0.27.0
       '@effected/toml': ^0.24.0
       '@effected/walker': ^0.36.0
+      '@effected/yaml': ^0.34.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effected/jsonc':
+        optional: true
+      '@effected/toml':
+        optional: true
+      '@effected/yaml':
+        optional: true
+
+  '@effected/xdg@0.34.0':
+    resolution: {integrity: sha512-sIQWJKNcfN7UHathz5ssrlku4CpD26XDlWV07yc37cj/ik7qDNPbBoZpCu96lC+orUnDCt6n/hHwBgQcjhUXVA==}
+    engines: {node: '>=24.11.0'}
+    peerDependencies:
+      '@effected/config-file': ^0.41.0
+      '@effected/glob': ^0.26.0
+      '@effected/jsonc': ^0.27.0
+      '@effected/toml': ^0.24.0
+      '@effected/walker': ^0.37.0
       '@effected/yaml': ^0.34.0
       effect: 4.2.1
     peerDependenciesMeta:
@@ -2008,9 +2145,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@oxc-project/types@0.160.0':
-    resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
-
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
@@ -2090,22 +2224,10 @@ packages:
     peerDependencies:
       '@redis/client': ^6.4.0
 
-  '@rolldown/binding-android-arm-eabi@1.3.4':
-    resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm]
-    os: [android]
-
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
-    os: [android]
-
-  '@rolldown/binding-android-arm64@1.3.4':
-    resolution: {integrity: sha512-5lifIO+b/prcM9sx/bkPN4w6UEToEfQ3gjhx0+0neuL+dkYskI792CfAq03T51jc8JFcaYXs2hi3l8RjiH/VWQ==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
     os: [android]
 
   '@rolldown/binding-android-arm64@1.4.0':
@@ -2114,22 +2236,10 @@ packages:
     cpu: [arm64]
     os: [android]
 
-  '@rolldown/binding-darwin-arm64@1.3.4':
-    resolution: {integrity: sha512-RCgxTI4AJQxhVF//BI3ImQOsXTHrF4Eg+f99jBy8WoETA2kSEGFxpnrVmW0leQq/2aBR4R5AC6csmy3rc66e3Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [darwin]
-
   '@rolldown/binding-darwin-arm64@1.4.0':
     resolution: {integrity: sha512-vROGxLbehwpEJznzoVmAt6unArrRCBVTXAaBnldxHCASDhenMULoPjqZzkWwnQ3/20C/pERj/adTTr9PQynl6w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
-    os: [darwin]
-
-  '@rolldown/binding-darwin-x64@1.3.4':
-    resolution: {integrity: sha512-zNPJVVPUaDEj+L0lImoK3rFv2b+Z5gNijI6DWu/fcD3/1TfmRXKb9ZyxbSN+2AhlctqjbNzUvCsMa+EBhnEM4Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
     os: [darwin]
 
   '@rolldown/binding-darwin-x64@1.4.0':
@@ -2138,36 +2248,17 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@rolldown/binding-freebsd-x64@1.3.4':
-    resolution: {integrity: sha512-upP6g7ZIRy5by1RDQ/EphHIdJ5xK0eUD7sUgfZFWJ49s4XdbYsIvIlAPtrFpayR70Hhf9J22lb4Pm8/9FhrZmg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
-    os: [freebsd]
-
   '@rolldown/binding-freebsd-x64@1.4.0':
     resolution: {integrity: sha512-JQEGbCIyh3JiOZwWd4R4AJUSo0g6f4jdsJIkgFizVqw/57rc8j4a3VAw8gJUehSXTH0ZDPSUJWTvuexqZj63lQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [freebsd]
 
-  '@rolldown/binding-linux-arm-gnueabihf@1.3.4':
-    resolution: {integrity: sha512-SAX5C5+poMLCxu8dkPF6h5yst40rkzs+9Y3cbPn2OFSydmHjAEprrGi64zGgnYyPIVZfdGUFqJ2fJbfbnHI+mA==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm]
-    os: [linux]
-
   '@rolldown/binding-linux-arm-gnueabihf@1.4.0':
     resolution: {integrity: sha512-uIqIOaVL+fXepn9456vCfc6kd1Vej9juCiQHP55tifjtKOvl6k4zVTeEUNcJUHXCSSmDgcTuvMtQU8o9SaDQrQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
-
-  '@rolldown/binding-linux-arm64-gnu@1.3.4':
-    resolution: {integrity: sha512-nwHqdlRZS6GWBef3dG5/pMY6RNTBBUjj7s0Da+m6xsFpe7jx6IC46SLZcCu8f46JOfCovZmwnrz51EzGE+7Fyw==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
 
   '@rolldown/binding-linux-arm64-gnu@1.4.0':
     resolution: {integrity: sha512-OLLIjbthXdV25tvt0t/Jg1lOQb3BIIBRd3FwBpIR8w5pLJW5RkWwEEU6izcmh8kTBFOz79MKukqNrt5BNuYLCw==}
@@ -2176,13 +2267,6 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-arm64-musl@1.3.4':
-    resolution: {integrity: sha512-Gr78X2ur/AgLCkmZgHffk/FerIX8S5zb/eII4bCcvJo0ANzeXhTShahdNbpnY6bpiszIAgIfiuKS9ziziWsamw==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
   '@rolldown/binding-linux-arm64-musl@1.4.0':
     resolution: {integrity: sha512-m82cq/8eVjEwNHiqY50PWlMUH7H41PJVuj4B5i6oHjRLvst5uelqfE4ssd+pOcRW0bFn4cyzZ50gXimZghlwSg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2190,24 +2274,10 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rolldown/binding-linux-ppc64-gnu@1.3.4':
-    resolution: {integrity: sha512-o9Wcn8nWrsQasaBRYM4d//FwhlBsTJYWkPVlhlt6FwzpwEoovY4IopRZjk5Fq3+ntRuSDORJjF/nA8sFeF2q6w==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
   '@rolldown/binding-linux-ppc64-gnu@1.4.0':
     resolution: {integrity: sha512-PE0c4F0YSFEu8Ce0QnCoI63gtFQqT2WrJM2PGN3lcR0iXL6CNLMx9h2NrGf4nOWurIvjKBUx8SJ0ol11jNvj+Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
-  '@rolldown/binding-linux-s390x-gnu@1.3.4':
-    resolution: {integrity: sha512-UDWu4jkVcx2kiBKm3Ec//4lVCbeTWj8gmJ9SyLWCdLWtTlyq7fQVeVV/14nXvRtSLErvJ2+yA/Ux5taS31Y17Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
@@ -2218,26 +2288,12 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rolldown/binding-linux-x64-gnu@1.3.4':
-    resolution: {integrity: sha512-W9mGtTa0w4fWh8RLMNPyaEhhcuqUfO07Q4I1bBc4PDMNg7gQSw0yPQNQ3D0qwbkXwxbyL4YrIzc8n6k1vuFExQ==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
   '@rolldown/binding-linux-x64-gnu@1.4.0':
     resolution: {integrity: sha512-ORhO42q6+vHmpu9jns2WB3WoBYGLJLJYqtFJLRow0J+WqdGls0W6WTfYIPS6U0/j4JRzkcdH/KEAi1Pa83mcjQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
-
-  '@rolldown/binding-linux-x64-musl@1.3.4':
-    resolution: {integrity: sha512-8B+ofyQZ7/aCmkqnyMonPr5zKLqMVNczhRGFNtdIuItiwNn8iQWJawMq2E58r7bxD1XEbtRRsULY/eCWwZQ01Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
 
   '@rolldown/binding-linux-x64-musl@1.4.0':
     resolution: {integrity: sha512-7vfFdVAExGFf2Kh9RDJKtID/M/p/BDohXjWXHonANmFu+cPgYqpTFjsm7KgBkKnBo1LYcz4yTn1QISl+W9GGzw==}
@@ -2246,44 +2302,21 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rolldown/binding-openharmony-arm64@1.3.4':
-    resolution: {integrity: sha512-TlD0FSZaC7o2B4NCe9V5N11ugTnhzTM9ksj4sgRLvrKosDzjEkvlsTX3ehkw4ZlPv8AADimZZTvJGEa16pfXug==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [openharmony]
-
   '@rolldown/binding-openharmony-arm64@1.4.0':
     resolution: {integrity: sha512-xR9cPk5OrPYlvVfbnI9VdomeeGweeuVAlcZ+KepplkhRkmG3+ySWW7tAvdPCfH0qXprZUSYUrK5zeGH8/YsyEw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [openharmony]
 
-  '@rolldown/binding-wasm32-wasi@1.3.4':
-    resolution: {integrity: sha512-jwO8P3o53ygo7b5061B7BeaJ1BGv3BKZ6jroFdw/01qWry7Z+qNBlDvulzbTle5s/A0Fc1FRgsTxrke9DvsSbA==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
-    cpu: [wasm32]
-
   '@rolldown/binding-wasm32-wasi@1.4.0':
     resolution: {integrity: sha512-Bi7qc/VJz4duyeXTJ1nI0HO/D+maonNcInrCFx3llXWWVJvZWRWpWUPNnGcdmf9X+cZtX0vJaFWC7dVUKFGpvw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [wasm32]
 
-  '@rolldown/binding-win32-arm64-msvc@1.3.4':
-    resolution: {integrity: sha512-8adGMrNtrdzi2WD1ozhYapER59gD8Q/DV6SCKJlyG2HqULPdeQUBvMa33lTsiEYwIqTZUaIU2MmvPp5f1wbtXA==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [arm64]
-    os: [win32]
-
   '@rolldown/binding-win32-arm64-msvc@1.4.0':
     resolution: {integrity: sha512-/MMbq8Mi+juPmbS28EBuGF9ehP3iN2ExyxuZFae8msWHV0bOsxGD4/9GS/awOTy351CakTPUMBWRHFXdKYjFgw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
-    os: [win32]
-
-  '@rolldown/binding-win32-x64-msvc@1.3.4':
-    resolution: {integrity: sha512-rIMjtESdXJCIoOiUTroQ1Y1rjVDZkuUVRUxs3APX2vNv175D7TDWvzdELiIhzGq9cUNUFat+co+PTmPHPqSREg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    cpu: [x64]
     os: [win32]
 
   '@rolldown/binding-win32-x64-msvc@1.4.0':
@@ -2292,11 +2325,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/pluginutils@1.1.1':
-    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+  '@rolldown/pluginutils@1.1.2':
+    resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@rsbuild/core@2.3.8':
-    resolution: {integrity: sha512-kLTdIPTa1ZRXYFvT6Qeuu8uUACcVUjQvVHNTq/2LddMkcW826y7wV3gHhn689RnKSYZP4BXYgDQA8C/JXwDT2w==}
+  '@rsbuild/core@2.3.9':
+    resolution: {integrity: sha512-lEgUWcZi7vGOKQZx+eqAM3Y5Cm6gAp7i80Bu6r73EoQgslH7cd6GGUnPwK5aPeYn7mjG0XKnZJ0pd6YEHQKIzw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -2673,11 +2706,11 @@ packages:
       typescript:
         optional: true
 
-  '@tsdown/exe@0.23.8':
-    resolution: {integrity: sha512-DNqe3fHPkp9xoRuO2t3ONqqUNlruYY/C/ZhJwA+//i0nNQaVqeEi7++aRHvQAs0Py4xwkp1t/pcvjcXCmAJS2Q==}
+  '@tsdown/exe@0.23.9':
+    resolution: {integrity: sha512-18Knox7yxnKUcrGSXG0xPDhXQmpBc7H1VyR6vVp2vc2rqcntiVu29QIKsHD5HsGtpPKpAWuacWo6llSFv9HLmA==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
-      tsdown: 0.23.8
+      tsdown: 0.23.9
 
   '@turbo/darwin-64@2.11.14':
     resolution: {integrity: sha512-ti7YYdhZf2RemBVwDAl1fp3GfpnmSX/mT6tfMzAroFhg6r/b4fB+bTUGLCH8sHDe4Bg2uy91mM4ASsrc84NDRg==}
@@ -3062,33 +3095,33 @@ packages:
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
 
-  '@yuku-toolchain/darwin-arm64@0.30.0':
-    resolution: {integrity: sha512-JTS4zLO21uiVRmGIsCyZsD/w63CvCtnVTCvgdThnN/ZZzO0JjLGbpUMkx7yyJY0W2tJi9n/wl0ZPkP26qcoyZg==}
+  '@yuku-toolchain/darwin-arm64@0.30.1':
+    resolution: {integrity: sha512-Z5HPRP/iE8PX60dhwCchXBrlX8uHEVKQoBGt9kpJhy0e0iuA00B4vvMabbiL3/DH17wVJoasEFnXGdH30T0/Qw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@yuku-toolchain/darwin-x64@0.30.0':
-    resolution: {integrity: sha512-0Uz0y/5mylULTp7bGUv0nerFwjcZ1vMkysxe25+CfBIjURCdApZN7Df5lZRDCu1NDVGW41eroOWBvIp0uOapdw==}
+  '@yuku-toolchain/darwin-x64@0.30.1':
+    resolution: {integrity: sha512-qs2pFbIkhfaGdeCdkZPFBJDH4grc0YM9xnudkfkl0bV4La3/C1Q1nCZcVp3xTauS09rhyf1pb8Xwepw+ExXmAQ==}
     cpu: [x64]
     os: [darwin]
 
-  '@yuku-toolchain/linux-arm64@0.30.0':
-    resolution: {integrity: sha512-pbkuJ4EJGvkJlN7hqNVgl1f8k339/9DaZ3yNHQYpikUmRIz3Op9dkvQr3vAW6o4KrZdVuIb7boKxkKNgPh8PIw==}
+  '@yuku-toolchain/linux-arm64@0.30.1':
+    resolution: {integrity: sha512-T43uzyYx5D+6/6n8DKHsk+X9rjNPY1hI/K3Rekq7Z/qO/wcOxYetNXDJ7M6CRq9EbDzQ/O304hPkLAe5m7Jyqw==}
     cpu: [arm64]
     os: [linux]
 
-  '@yuku-toolchain/linux-x64@0.30.0':
-    resolution: {integrity: sha512-RqjURUyCVOBQpz1TGCrzc6jTQAkKW8ZvF9pMA1X6Nv2IzAw3ROvDjEg8q8UVNYYvmsXBRjYpE/i4PPAuPbytsQ==}
+  '@yuku-toolchain/linux-x64@0.30.1':
+    resolution: {integrity: sha512-2kNICrZhijgyA2ms2rqwEErpH2QDy8XRMHKElsb5eev5y06JXo/PfOUZLfMzdgLxDRpvXxpOO07+Vqw3FVOM4w==}
     cpu: [x64]
     os: [linux]
 
-  '@yuku-toolchain/win32-arm64@0.30.0':
-    resolution: {integrity: sha512-VO3Cmfzisj0yoKohszmVTg5sDlD+1wDNfxk/wifWpsNAE38vbpW6hioF8bMBAEI/I3rha0gdO5cbgkm1yokElg==}
+  '@yuku-toolchain/win32-arm64@0.30.1':
+    resolution: {integrity: sha512-U5Zht4InuGgfCq3YUvJuEYg3oR6DdM8+vid3VkdS7ucR4Are24IRaqNZ++fQBwH9Zm/Xeq2r0slanMcnrZpPwg==}
     cpu: [arm64]
     os: [win32]
 
-  '@yuku-toolchain/win32-x64@0.30.0':
-    resolution: {integrity: sha512-ANT/PI4HfRYk6P9fJRTkfdBJwuW4xi2QCuSN+gwGpKJQuVMdgGfgN7A1kpB8HbYDUlPhHBUojjTUep1Japu3KA==}
+  '@yuku-toolchain/win32-x64@0.30.1':
+    resolution: {integrity: sha512-jdpqcFEhvwdUEdHxxN80wBLjKpYDtIs3RzFb9vwOeLImKpGKrEvvDIybiziTtVXqFmccmIwVjz0hoM+mQiY2ng==}
     cpu: [x64]
     os: [win32]
 
@@ -3288,16 +3321,16 @@ packages:
     resolution: {integrity: sha512-GW4qUsfFo59d0HbUibDlWv5wPz+vAAcaTWbKIuKCf0JkC7wWkSyf8f13IpXn5JkeMlB2P8iTSSIjwXljorg2vA==}
     engines: {node: '>=22'}
 
-  conventional-changelog-angular@9.4.0:
-    resolution: {integrity: sha512-HdxRxuS8bBXVIuo4V82gvSwAXT0vYQUizrjs/izmPg5JdDstr8v8I5hduGL3iQbG+o310dUDxC4+LetuS5hu9w==}
+  conventional-changelog-angular@9.4.1:
+    resolution: {integrity: sha512-sV9p9DTo6dC5dnzNaJfdGr+bn6FhIh2DDQJo5gEV8kgSnPNcKERrQj3hmx5lru37bANn3twXT+6qlAF9mUQ49Q==}
     engines: {node: '>=22'}
 
   conventional-changelog-conventionalcommits@10.4.1:
     resolution: {integrity: sha512-jS1LRFSbRoAr6JbhhRy1JYfNNUj5LM3+v49hRE03CgccsiYqgdVj/RTmrw4J1rylrqijHwdOlJWiJa61JHOgHg==}
     engines: {node: '>=22'}
 
-  conventional-commits-parser@7.1.4:
-    resolution: {integrity: sha512-TW3PZHi6hwF4cyu7KKc4kNqD1cgg8AkkK5ge9+zsEfpjaSXOeeIQyNWBr7kx5hR2wFuKVmr0be37RzcpmACQIA==}
+  conventional-commits-parser@7.1.5:
+    resolution: {integrity: sha512-k+KGBaz5+kLad1LGWR2QbmOnFAX66AmKYfsmm4fXUjpVSFI6c6WgL9Vr8P71OXZyXpWPXS0yxKvrSPGNDCFchw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3709,8 +3742,8 @@ packages:
     resolution: {integrity: sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q==}
     engines: {node: '>=18'}
 
-  get-tsconfig@5.0.0-beta.6:
-    resolution: {integrity: sha512-X6fBC0pmImC70gvX2zm56go9hx0MyoGVdG0tUCkg/D+Xnh5TJsOZ7iDbOdI3PvmtrDxnu1YdDufpK2QJX1Meqw==}
+  get-tsconfig@5.0.0-beta.7:
+    resolution: {integrity: sha512-GJFyXMzBJ0PsoY25fwFlo/M8emO5n0w5U6GO3bCFD/5mwuxxOwptAacGM4seBPEe3A7pATofYDbdjB/xNtXTFw==}
     engines: {node: '>=20.20.0'}
 
   glob-parent@5.1.2:
@@ -4640,16 +4673,16 @@ packages:
   robust-predicates@3.0.3:
     resolution: {integrity: sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==}
 
-  rolldown-plugin-dts@0.30.4:
-    resolution: {integrity: sha512-JCZj34O8DiDeudF/S+XQsXYW0/02CFR7FpEu12i6tezDZY/6/Nog6XiZp8zKWl+Ux7Z6CtR0Aw6bBAUoTRYURw==}
+  rolldown-plugin-dts@0.30.5:
+    resolution: {integrity: sha512-mG66KL/fHhHhzBjRgz7Qu15KIT+7jUpUAd3Mk0bGFNVAmQGjwXFTGgk1VmHXM/MnOiAkL6PdFuOV8cKj3Qy4zw==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
       '@volar/typescript': ~2.4.0
-      '@vue/language-core': ~3.2.0 || ~3.3.0
+      '@vue/language-core': ^3.2.0
       rolldown: ^1.2.0
       tsrs: '*'
       typescript: ^5.0.0 || ^6.0.0 || ~7.0.0 || ~7.1.0-0
-      vue-tsc: ~3.2.0 || ~3.3.0
+      vue-tsc: ^3.2.0
     peerDependenciesMeta:
       '@volar/typescript':
         optional: true
@@ -4671,11 +4704,6 @@ packages:
     peerDependenciesMeta:
       rolldown:
         optional: true
-
-  rolldown@1.3.4:
-    resolution: {integrity: sha512-p2rq4bfBmF0M6yaR8+A89fbkBQynZI2fxUW4G07eq9kpctAkpo7q5BZ4X4Mo4XZ7HHROu33cX9PeopUFN6u+2Q==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    hasBin: true
 
   rolldown@1.4.0:
     resolution: {integrity: sha512-Ta8smLdthVphb6Zmlyv4YisqDiIYDEbBq1YredOKKeZ2BiA20iQNdXH2Ox6k8y0g+sqH3JOu46rvnaU2MmO8nQ==}
@@ -4878,14 +4906,14 @@ packages:
   ts-morph@27.0.2:
     resolution: {integrity: sha512-fhUhgeljcrdZ+9DZND1De1029PrE+cMkIP7ooqkLRTrRLTqcki2AstsyJm0vRNbTbVCNJ0idGlbBrfqc7/nA8w==}
 
-  tsdown@0.23.8:
-    resolution: {integrity: sha512-f8KCYyJhd1fV2tPVGbPCbWGOLtnOiAntgfQoK1e7nWnuY4MpudJB4JTPzQ4mA7ANcDs/vTCQfQXJWieZ5MVxeQ==}
+  tsdown@0.23.9:
+    resolution: {integrity: sha512-pbihVDEv/VoOfe1U1ub1/MA7ha42F1D5Q4HjQyGPRlmqp7Y6QuWDYzr/7DNg4h20M1DFVHsOQ5JBWjZ2mt/S4Q==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
       '@arethetypeswrong/core': ^0.18.1
-      '@tsdown/css': 0.23.8
-      '@tsdown/exe': 0.23.8
+      '@tsdown/css': 0.23.9
+      '@tsdown/exe': 0.23.9
       '@vitejs/devtools': '*'
       publint: ^0.3.8
       tsx: '*'
@@ -5163,18 +5191,18 @@ packages:
     resolution: {integrity: sha512-rwu/ClNdSMpkSrUb+d6BRsSkLUq1fmfsY6TOpYzTwvwkg1/NRG85KBy3kq++A8LKQwX6lsu+aWad+2khvuXrqw==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
-  yargs@18.2.0:
-    resolution: {integrity: sha512-9OpKOLeaoNFecEp7P6iYbzze/5CqWoH7N3SMs/6y1XF4nMvFMspEGZzJ6uFi9MmQwXhyzqYoSEKO3tvA3Z/o2w==}
+  yargs@18.2.1:
+    resolution: {integrity: sha512-0jkW1G4tKoGBS83KX29iv8yjnnfWi2mpl/llURSvX+ldzzowcb7yfhGNWtoInymcYjRSqh1n/ZfcuJZoc/fZfQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
   yoga-layout@3.2.1:
     resolution: {integrity: sha512-0LPOt3AxKqMdFBZA3HBAt/t/8vIKq7VaQYbuA8WxCgung+p9TVyKRYdpvCb80HcdTN2NkbIKbhNwKUfm3tQywQ==}
 
-  yuku@0.30.0:
-    resolution: {integrity: sha512-Ju0YO76JwjXPLh2/EQVjnavs3cAzJk2MkB71D+KPw51yRuqLJioczIAW9cnrjjq8Th7BEGgNeF4hATI5j0m4+w==}
+  yuku@0.30.1:
+    resolution: {integrity: sha512-qOjSCZGybW2hHsUJCXIaPl7L9nzg1ZOhZ4aedL5AqvXNCHe1jlvqYdoOCajoKhDvUy92NE8p28bV+U99w0rk2A==}
     engines: {node: '>=16.4.0'}
     peerDependencies:
-      '@yuku-toolchain/wasm': 0.30.0
+      '@yuku-toolchain/wasm': 0.30.1
     peerDependenciesMeta:
       '@yuku-toolchain/wasm':
         optional: true
@@ -5350,16 +5378,16 @@ snapshots:
       fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
-  '@commitlint/cli@21.3.0(conventional-commits-parser@7.1.4)(typescript@7.1.0-beta)':
+  '@commitlint/cli@21.3.0(conventional-commits-parser@7.1.5)(typescript@7.1.0-beta)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@commitlint/format': 21.3.0
       '@commitlint/lint': 21.3.0
       '@commitlint/load': 21.3.0(typescript@7.1.0-beta)
-      '@commitlint/read': 21.3.0(conventional-commits-parser@7.1.4)
+      '@commitlint/read': 21.3.0(conventional-commits-parser@7.1.5)
       '@commitlint/types': 21.3.0
       tinyexec: 1.5.1
-      yargs: 18.2.0
+      yargs: 18.2.1
     transitivePeerDependencies:
       - conventional-commits-filter
       - conventional-commits-parser
@@ -5418,14 +5446,14 @@ snapshots:
   '@commitlint/parse@21.3.0':
     dependencies:
       '@commitlint/types': 21.3.0
-      conventional-changelog-angular: 9.4.0
-      conventional-commits-parser: 7.1.4
+      conventional-changelog-angular: 9.4.1
+      conventional-commits-parser: 7.1.5
 
-  '@commitlint/read@21.3.0(conventional-commits-parser@7.1.4)':
+  '@commitlint/read@21.3.0(conventional-commits-parser@7.1.5)':
     dependencies:
       '@commitlint/top-level': 21.2.0
       '@commitlint/types': 21.3.0
-      '@conventional-changelog/git-client': 3.2.0(conventional-commits-parser@7.1.4)
+      '@conventional-changelog/git-client': 3.2.0(conventional-commits-parser@7.1.5)
       tinyexec: 1.5.1
     transitivePeerDependencies:
       - conventional-commits-filter
@@ -5454,16 +5482,16 @@ snapshots:
 
   '@commitlint/types@21.3.0':
     dependencies:
-      conventional-commits-parser: 7.1.4
+      conventional-commits-parser: 7.1.5
       picocolors: 1.1.1
 
-  '@conventional-changelog/git-client@3.2.0(conventional-commits-parser@7.1.4)':
+  '@conventional-changelog/git-client@3.2.0(conventional-commits-parser@7.1.5)':
     dependencies:
       '@simple-libs/child-process-utils': 2.0.0
       '@simple-libs/stream-utils': 2.0.0
       verkit: 0.5.0
     optionalDependencies:
-      conventional-commits-parser: 7.1.4
+      conventional-commits-parser: 7.1.5
 
   '@conventional-changelog/template@1.4.1': {}
 
@@ -5490,36 +5518,36 @@ snapshots:
     dependencies:
       effect: 4.2.1
 
-  '@effect/tsgo-darwin-arm64@0.74.2':
+  '@effect/tsgo-darwin-arm64@0.74.4':
     optional: true
 
-  '@effect/tsgo-darwin-x64@0.74.2':
+  '@effect/tsgo-darwin-x64@0.74.4':
     optional: true
 
-  '@effect/tsgo-linux-arm64@0.74.2':
+  '@effect/tsgo-linux-arm64@0.74.4':
     optional: true
 
-  '@effect/tsgo-linux-arm@0.74.2':
+  '@effect/tsgo-linux-arm@0.74.4':
     optional: true
 
-  '@effect/tsgo-linux-x64@0.74.2':
+  '@effect/tsgo-linux-x64@0.74.4':
     optional: true
 
-  '@effect/tsgo-win32-arm64@0.74.2':
+  '@effect/tsgo-win32-arm64@0.74.4':
     optional: true
 
-  '@effect/tsgo-win32-x64@0.74.2':
+  '@effect/tsgo-win32-x64@0.74.4':
     optional: true
 
-  '@effect/tsgo@0.74.2':
+  '@effect/tsgo@0.74.4':
     optionalDependencies:
-      '@effect/tsgo-darwin-arm64': 0.74.2
-      '@effect/tsgo-darwin-x64': 0.74.2
-      '@effect/tsgo-linux-arm': 0.74.2
-      '@effect/tsgo-linux-arm64': 0.74.2
-      '@effect/tsgo-linux-x64': 0.74.2
-      '@effect/tsgo-win32-arm64': 0.74.2
-      '@effect/tsgo-win32-x64': 0.74.2
+      '@effect/tsgo-darwin-arm64': 0.74.4
+      '@effect/tsgo-darwin-x64': 0.74.4
+      '@effect/tsgo-linux-arm': 0.74.4
+      '@effect/tsgo-linux-arm64': 0.74.4
+      '@effect/tsgo-linux-x64': 0.74.4
+      '@effect/tsgo-win32-arm64': 0.74.4
+      '@effect/tsgo-win32-x64': 0.74.4
 
   '@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.2)':
     dependencies:
@@ -5540,10 +5568,24 @@ snapshots:
       '@effected/toml': 0.24.0(effect@4.2.1)
       '@effected/yaml': 0.34.0(effect@4.2.1)
 
+  '@effected/app@0.46.0(b5bc93745a19ba7cd770a923c8b5e253)':
+    dependencies:
+      '@effected/config-file': 0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/store': 0.27.0(effect@4.2.1)
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/xdg': 0.34.0(@effected/config-file@0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
+      effect: 4.2.1
+    optionalDependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.1)
+      '@effected/memfs': 0.33.0(effect@4.2.1)
+      '@effected/toml': 0.24.0(effect@4.2.1)
+      '@effected/yaml': 0.34.0(effect@4.2.1)
+
   '@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
     dependencies:
       '@effected/jsonc': 0.27.0(effect@4.2.1)
-      '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/npm': 0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/semver': 0.26.0(effect@4.2.1)
       effect: 4.2.1
     transitivePeerDependencies:
@@ -5553,7 +5595,7 @@ snapshots:
     dependencies:
       '@effected/glob': 0.25.0(effect@4.2.1)
       '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
-      '@effected/pnpm': 0.5.0(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/pnpm': 0.5.1(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/semver': 0.26.0(effect@4.2.1)
       '@effected/workspaces': 0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@effected/yaml': 0.34.0(effect@4.2.1)
@@ -5579,6 +5621,21 @@ snapshots:
       ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
+  '@effected/cli-kit@0.41.0(@effected/env@0.15.0(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@types/react@19.3.3)(effect@4.2.1)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@effected/commands': 0.26.0(effect@4.2.1)
+      '@effected/env': 0.15.0(effect@4.2.1)
+      '@effected/github-commands': 0.10.0
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/kit': 0.22.0(effect@4.2.1)
+      '@effected/source': 0.5.1
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
+      effect: 4.2.1
+    optionalDependencies:
+      '@types/react': 19.3.3
+      ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
+      react: 19.3.1
+
   '@effected/commands@0.26.0(effect@4.2.1)':
     dependencies:
       effect: 4.2.1
@@ -5589,6 +5646,18 @@ snapshots:
       '@effected/glob': 0.25.0(effect@4.2.1)
       '@effected/source': 0.5.1
       '@effected/walker': 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+      effect: 4.2.1
+    optionalDependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.1)
+      '@effected/toml': 0.24.0(effect@4.2.1)
+      '@effected/yaml': 0.34.0(effect@4.2.1)
+
+  '@effected/config-file@0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/files': 0.13.0(effect@4.2.1)
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/source': 0.5.1
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       effect: 4.2.1
     optionalDependencies:
       '@effected/jsonc': 0.27.0(effect@4.2.1)
@@ -5608,6 +5677,11 @@ snapshots:
       effect: 4.2.1
 
   '@effected/git@0.44.0(effect@4.2.1)':
+    dependencies:
+      '@effected/files': 0.13.0(effect@4.2.1)
+      effect: 4.2.1
+
+  '@effected/git@0.45.0(effect@4.2.1)':
     dependencies:
       '@effected/files': 0.13.0(effect@4.2.1)
       effect: 4.2.1
@@ -5634,6 +5708,10 @@ snapshots:
     dependencies:
       effect: 4.2.1
 
+  '@effected/glob@0.26.0(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
+
   '@effected/images@0.12.0(effect@4.2.1)':
     dependencies:
       effect: 4.2.1
@@ -5652,12 +5730,21 @@ snapshots:
     dependencies:
       effect: 4.2.1
 
-  '@effected/lockfiles@0.31.0(@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/pnpm@0.5.0(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
+  '@effected/lockfiles@0.31.0(@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/pnpm@0.5.1(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
     dependencies:
       '@effected/bun': 0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/glob': 0.25.0(effect@4.2.1)
       '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
-      '@effected/pnpm': 0.5.0(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/pnpm': 0.5.1(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/semver': 0.26.0(effect@4.2.1)
+      effect: 4.2.1
+
+  '@effected/lockfiles@0.32.0(@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/pnpm@0.5.1(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/bun': 0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/npm': 0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/pnpm': 0.5.1(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/semver': 0.26.0(effect@4.2.1)
       effect: 4.2.1
 
@@ -5706,6 +5793,16 @@ snapshots:
     optionalDependencies:
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
 
+  '@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/commands': 0.26.0(effect@4.2.1)
+      '@effected/crypto': 0.9.0(effect@4.2.1)
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/semver': 0.26.0(effect@4.2.1)
+      effect: 4.2.1
+    optionalDependencies:
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
+
   '@effected/oidc@0.7.0(effect@4.2.1)':
     dependencies:
       '@effected/jwt': 0.13.0(effect@4.2.1)
@@ -5715,27 +5812,27 @@ snapshots:
     dependencies:
       '@effected/files': 0.13.0(effect@4.2.1)
       '@effected/jsonc': 0.27.0(effect@4.2.1)
-      '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/npm': 0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/semver': 0.26.0(effect@4.2.1)
       '@effected/spdx': 0.22.0(effect@4.2.1)
       effect: 4.2.1
     transitivePeerDependencies:
       - '@effect/platform-node'
 
-  '@effected/plugin@0.9.2(@effect/tsgo@0.74.2)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)':
+  '@effected/plugin@0.10.0(@effect/tsgo@0.74.4)(@types/node@26.6.11)(@types/react@19.3.3)(effect@4.2.1)(tsx@4.23.15)(typescript@7.1.0-beta)':
     dependencies:
-      '@effect/tsgo': 0.74.2
+      '@effect/tsgo': 0.74.4
       '@microsoft/api-extractor': 7.60.2(@types/node@26.6.11)
       '@microsoft/tsdoc': 0.17.1
       '@microsoft/tsdoc-config': 0.18.3
-      '@tsdown/exe': 0.23.8(tsdown@0.23.8)
+      '@tsdown/exe': 0.23.9(tsdown@0.23.9)
       '@types/node': 26.6.11
       ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
       jiti: 2.7.0
       react: 19.3.1
       rolldown: 1.4.0
-      rolldown-plugin-dts: 0.30.4(rolldown@1.4.0)(typescript@7.1.0-beta)
-      tsdown: 0.23.8(@tsdown/exe@0.23.8)(tsx@4.23.15)(typescript@7.1.0-beta)
+      rolldown-plugin-dts: 0.30.5(rolldown@1.4.0)(typescript@7.1.0-beta)
+      tsdown: 0.23.9(@tsdown/exe@0.23.9)(tsx@4.23.15)(typescript@7.1.0-beta)
       typescript: 7.1.0-beta
     optionalDependencies:
       effect: 4.2.1
@@ -5762,6 +5859,24 @@ snapshots:
       '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/semver': 0.26.0(effect@4.2.1)
       '@effected/walker': 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/yaml': 0.34.0(effect@4.2.1)
+      effect: 4.2.1
+
+  '@effected/pnpm@0.5.1(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/semver': 0.26.0(effect@4.2.1)
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/yaml': 0.34.0(effect@4.2.1)
+      effect: 4.2.1
+
+  '@effected/pnpm@0.5.1(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/npm': 0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/semver': 0.26.0(effect@4.2.1)
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/yaml': 0.34.0(effect@4.2.1)
       effect: 4.2.1
 
@@ -5816,6 +5931,11 @@ snapshots:
       '@effected/glob': 0.25.0(effect@4.2.1)
       effect: 4.2.1
 
+  '@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      effect: 4.2.1
+
   '@effected/workspaces@0.52.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)':
     dependencies:
       '@effected/bun': 0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
@@ -5823,12 +5943,30 @@ snapshots:
       '@effected/git': 0.44.0(effect@4.2.1)
       '@effected/glob': 0.25.0(effect@4.2.1)
       '@effected/jsonc': 0.27.0(effect@4.2.1)
-      '@effected/lockfiles': 0.31.0(@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/pnpm@0.5.0(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/lockfiles': 0.31.0(@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.25.0(effect@4.2.1))(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/pnpm@0.5.1(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/npm': 0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/package-json': 0.35.3(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
-      '@effected/pnpm': 0.5.0(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/pnpm': 0.5.1(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/semver': 0.26.0(effect@4.2.1)
       '@effected/walker': 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/yaml': 0.34.0(effect@4.2.1)
+      effect: 4.2.1
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
+  '@effected/workspaces@0.52.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)':
+    dependencies:
+      '@effected/bun': 0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/commands': 0.26.0(effect@4.2.1)
+      '@effected/git': 0.45.0(effect@4.2.1)
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/jsonc': 0.27.0(effect@4.2.1)
+      '@effected/lockfiles': 0.32.0(@effected/bun@0.3.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/pnpm@0.5.1(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/npm': 0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/package-json': 0.35.3(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
+      '@effected/pnpm': 0.5.1(@effected/npm@0.38.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/semver': 0.26.0(effect@4.2.1)
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       '@effected/yaml': 0.34.0(effect@4.2.1)
       effect: 4.2.1
     transitivePeerDependencies:
@@ -5839,6 +5977,17 @@ snapshots:
       '@effected/config-file': 0.40.0(@effected/glob@0.25.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
       '@effected/glob': 0.25.0(effect@4.2.1)
       '@effected/walker': 0.36.0(@effected/glob@0.25.0(effect@4.2.1))(effect@4.2.1)
+      effect: 4.2.1
+    optionalDependencies:
+      '@effected/jsonc': 0.27.0(effect@4.2.1)
+      '@effected/toml': 0.24.0(effect@4.2.1)
+      '@effected/yaml': 0.34.0(effect@4.2.1)
+
+  '@effected/xdg@0.34.0(@effected/config-file@0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1))(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@effected/config-file': 0.41.0(@effected/glob@0.26.0(effect@4.2.1))(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/walker@0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1)
+      '@effected/glob': 0.26.0(effect@4.2.1)
+      '@effected/walker': 0.37.0(@effected/glob@0.26.0(effect@4.2.1))(effect@4.2.1)
       effect: 4.2.1
     optionalDependencies:
       '@effected/jsonc': 0.27.0(effect@4.2.1)
@@ -6337,8 +6486,6 @@ snapshots:
   '@oxc-parser/binding-win32-x64-msvc@0.162.0':
     optional: true
 
-  '@oxc-project/types@0.160.0': {}
-
   '@oxc-project/types@0.161.0': {}
 
   '@oxc-project/types@0.162.0': {}
@@ -6434,87 +6581,43 @@ snapshots:
     dependencies:
       '@redis/client': 6.4.0
 
-  '@rolldown/binding-android-arm-eabi@1.3.4':
-    optional: true
-
   '@rolldown/binding-android-arm-eabi@1.4.0':
-    optional: true
-
-  '@rolldown/binding-android-arm64@1.3.4':
     optional: true
 
   '@rolldown/binding-android-arm64@1.4.0':
     optional: true
 
-  '@rolldown/binding-darwin-arm64@1.3.4':
-    optional: true
-
   '@rolldown/binding-darwin-arm64@1.4.0':
-    optional: true
-
-  '@rolldown/binding-darwin-x64@1.3.4':
     optional: true
 
   '@rolldown/binding-darwin-x64@1.4.0':
     optional: true
 
-  '@rolldown/binding-freebsd-x64@1.3.4':
-    optional: true
-
   '@rolldown/binding-freebsd-x64@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-arm-gnueabihf@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-arm-gnueabihf@1.4.0':
     optional: true
 
-  '@rolldown/binding-linux-arm64-gnu@1.3.4':
-    optional: true
-
   '@rolldown/binding-linux-arm64-gnu@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-arm64-musl@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-arm64-musl@1.4.0':
     optional: true
 
-  '@rolldown/binding-linux-ppc64-gnu@1.3.4':
-    optional: true
-
   '@rolldown/binding-linux-ppc64-gnu@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-s390x-gnu@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-s390x-gnu@1.4.0':
     optional: true
 
-  '@rolldown/binding-linux-x64-gnu@1.3.4':
-    optional: true
-
   '@rolldown/binding-linux-x64-gnu@1.4.0':
-    optional: true
-
-  '@rolldown/binding-linux-x64-musl@1.3.4':
     optional: true
 
   '@rolldown/binding-linux-x64-musl@1.4.0':
     optional: true
 
-  '@rolldown/binding-openharmony-arm64@1.3.4':
-    optional: true
-
   '@rolldown/binding-openharmony-arm64@1.4.0':
-    optional: true
-
-  '@rolldown/binding-wasm32-wasi@1.3.4':
-    dependencies:
-      '@oxc-project/types': 0.160.0
     optional: true
 
   '@rolldown/binding-wasm32-wasi@1.4.0':
@@ -6522,33 +6625,27 @@ snapshots:
       '@oxc-project/types': 0.161.0
     optional: true
 
-  '@rolldown/binding-win32-arm64-msvc@1.3.4':
-    optional: true
-
   '@rolldown/binding-win32-arm64-msvc@1.4.0':
-    optional: true
-
-  '@rolldown/binding-win32-x64-msvc@1.3.4':
     optional: true
 
   '@rolldown/binding-win32-x64-msvc@1.4.0':
     optional: true
 
-  '@rolldown/pluginutils@1.1.1': {}
+  '@rolldown/pluginutils@1.1.2': {}
 
-  '@rsbuild/core@2.3.8':
+  '@rsbuild/core@2.3.9':
     dependencies:
       '@rspack/core': 2.3.7(@swc/helpers@0.5.24)
       '@swc/helpers': 0.5.24
     transitivePeerDependencies:
       - '@module-federation/runtime-tools'
 
-  '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.8)(@rspack/core@2.3.7(@swc/helpers@0.5.24))':
+  '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.9)(@rspack/core@2.3.7(@swc/helpers@0.5.24))':
     dependencies:
       '@rspack/plugin-react-refresh': 2.0.4(@rspack/core@2.3.7(@swc/helpers@0.5.24))(react-refresh@0.19.0)
       react-refresh: 0.19.0
     optionalDependencies:
-      '@rsbuild/core': 2.3.8
+      '@rsbuild/core': 2.3.9
     transitivePeerDependencies:
       - '@rspack/core'
 
@@ -6631,8 +6728,8 @@ snapshots:
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@8.1.1)
       '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@19.3.1)
-      '@rsbuild/core': 2.3.8
-      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.8)(@rspack/core@2.3.7(@swc/helpers@0.5.24))
+      '@rsbuild/core': 2.3.9
+      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.9)(@rspack/core@2.3.7(@swc/helpers@0.5.24))
       '@rspress/shared': 2.1.6(supports-color@8.1.1)
       '@shikijs/rehype': 4.6.1
       '@shikijs/transformers': 4.6.1
@@ -6684,7 +6781,7 @@ snapshots:
 
   '@rspress/shared@2.1.6(supports-color@8.1.1)':
     dependencies:
-      '@rsbuild/core': 2.3.8
+      '@rsbuild/core': 2.3.9
       '@shikijs/rehype': 4.6.1
       '@types/react': 19.3.3
       mdast-util-mdx-jsx: 3.2.2(supports-color@8.1.1)
@@ -6847,10 +6944,10 @@ snapshots:
     transitivePeerDependencies:
       - '@effect/platform-node'
 
-  '@savvy-web/silk@5.1.20(@changesets/cli@3.1.0)(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.4)(typescript@7.1.0-beta))(@commitlint/config-conventional@21.3.0)(@types/bun@1.4.5)(@types/node@26.6.11)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/expect@5.1.2)(husky@9.1.7)(lint-staged@17.7.0)(markdownlint-cli2-formatter-codequality@0.0.8(markdownlint-cli2@0.24.2(supports-color@8.1.1)))(markdownlint-cli2@0.24.2(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(tsx@4.23.15)(turbo@2.11.14)(typescript@7.1.0-beta)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)':
+  '@savvy-web/silk@5.1.20(@changesets/cli@3.1.0)(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.5)(typescript@7.1.0-beta))(@commitlint/config-conventional@21.3.0)(@types/bun@1.4.5)(@types/node@26.6.11)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/expect@5.1.2)(husky@9.1.7)(lint-staged@17.7.0)(markdownlint-cli2-formatter-codequality@0.0.8(markdownlint-cli2@0.24.2(supports-color@8.1.1)))(markdownlint-cli2@0.24.2(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@6.4.0)(tsx@4.23.15)(turbo@2.11.14)(typescript@7.1.0-beta)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
       '@changesets/cli': 3.1.0
-      '@commitlint/cli': 21.3.0(conventional-commits-parser@7.1.4)(typescript@7.1.0-beta)
+      '@commitlint/cli': 21.3.0(conventional-commits-parser@7.1.5)(typescript@7.1.0-beta)
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
       '@effected/changesets': 0.17.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/markdown-lint@0.5.1(@effected/toml@0.24.0(effect@4.2.1))(effect@4.2.1))(@effected/markdown@0.38.0(@effected/jsonc@0.27.0(effect@4.2.1))(@effected/toml@0.24.0(effect@4.2.1))(@effected/yaml@0.34.0(effect@4.2.1))(effect@4.2.1))(@effected/npm@0.38.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effected/semver@0.26.0(effect@4.2.1))(effect@4.2.1))(effect@4.2.1)
@@ -7067,11 +7164,11 @@ snapshots:
       '@typescript/vfs': 1.6.6(supports-color@8.1.1)(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@tsdown/exe@0.23.8(tsdown@0.23.8)':
+  '@tsdown/exe@0.23.9(tsdown@0.23.9)':
     dependencies:
       obug: 3.0.0
       tinyexec: 1.5.1
-      tsdown: 0.23.8(@tsdown/exe@0.23.8)(tsx@4.23.15)(typescript@7.1.0-beta)
+      tsdown: 0.23.9(@tsdown/exe@0.23.9)(tsx@4.23.15)(typescript@7.1.0-beta)
       verkit: 0.5.0
 
   '@turbo/darwin-64@2.11.14':
@@ -7432,22 +7529,22 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
 
-  '@yuku-toolchain/darwin-arm64@0.30.0':
+  '@yuku-toolchain/darwin-arm64@0.30.1':
     optional: true
 
-  '@yuku-toolchain/darwin-x64@0.30.0':
+  '@yuku-toolchain/darwin-x64@0.30.1':
     optional: true
 
-  '@yuku-toolchain/linux-arm64@0.30.0':
+  '@yuku-toolchain/linux-arm64@0.30.1':
     optional: true
 
-  '@yuku-toolchain/linux-x64@0.30.0':
+  '@yuku-toolchain/linux-x64@0.30.1':
     optional: true
 
-  '@yuku-toolchain/win32-arm64@0.30.0':
+  '@yuku-toolchain/win32-arm64@0.30.1':
     optional: true
 
-  '@yuku-toolchain/win32-x64@0.30.0':
+  '@yuku-toolchain/win32-x64@0.30.1':
     optional: true
 
   acorn-jsx@5.3.2(acorn@8.19.0):
@@ -7604,7 +7701,7 @@ snapshots:
 
   content-type@3.1.1: {}
 
-  conventional-changelog-angular@9.4.0:
+  conventional-changelog-angular@9.4.1:
     dependencies:
       '@conventional-changelog/template': 1.4.1
 
@@ -7612,7 +7709,7 @@ snapshots:
     dependencies:
       '@conventional-changelog/template': 1.4.1
 
-  conventional-commits-parser@7.1.4:
+  conventional-commits-parser@7.1.5:
     dependencies:
       '@simple-libs/stream-utils': 2.0.0
       argue-cli: 3.2.1
@@ -8041,7 +8138,7 @@ snapshots:
 
   get-east-asian-width@1.7.0: {}
 
-  get-tsconfig@5.0.0-beta.6:
+  get-tsconfig@5.0.0-beta.7:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
@@ -9454,26 +9551,13 @@ snapshots:
 
   robust-predicates@3.0.3: {}
 
-  rolldown-plugin-dts@0.30.4(rolldown@1.3.4)(typescript@7.1.0-beta):
+  rolldown-plugin-dts@0.30.5(rolldown@1.4.0)(typescript@7.1.0-beta):
     dependencies:
       dts-resolver: 3.0.0
-      get-tsconfig: 5.0.0-beta.6
-      obug: 3.0.0
-      rolldown: 1.3.4
-      yuku: 0.30.0
-    optionalDependencies:
-      typescript: 7.1.0-beta
-    transitivePeerDependencies:
-      - '@yuku-toolchain/wasm'
-      - oxc-resolver
-
-  rolldown-plugin-dts@0.30.4(rolldown@1.4.0)(typescript@7.1.0-beta):
-    dependencies:
-      dts-resolver: 3.0.0
-      get-tsconfig: 5.0.0-beta.6
+      get-tsconfig: 5.0.0-beta.7
       obug: 3.0.0
       rolldown: 1.4.0
-      yuku: 0.30.0
+      yuku: 0.30.1
     optionalDependencies:
       typescript: 7.1.0-beta
     transitivePeerDependencies:
@@ -9509,32 +9593,10 @@ snapshots:
       - redis
       - utf-8-validate
 
-  rolldown@1.3.4:
-    dependencies:
-      '@oxc-project/types': 0.160.0
-      '@rolldown/pluginutils': 1.1.1
-    optionalDependencies:
-      '@rolldown/binding-android-arm-eabi': 1.3.4
-      '@rolldown/binding-android-arm64': 1.3.4
-      '@rolldown/binding-darwin-arm64': 1.3.4
-      '@rolldown/binding-darwin-x64': 1.3.4
-      '@rolldown/binding-freebsd-x64': 1.3.4
-      '@rolldown/binding-linux-arm-gnueabihf': 1.3.4
-      '@rolldown/binding-linux-arm64-gnu': 1.3.4
-      '@rolldown/binding-linux-arm64-musl': 1.3.4
-      '@rolldown/binding-linux-ppc64-gnu': 1.3.4
-      '@rolldown/binding-linux-s390x-gnu': 1.3.4
-      '@rolldown/binding-linux-x64-gnu': 1.3.4
-      '@rolldown/binding-linux-x64-musl': 1.3.4
-      '@rolldown/binding-openharmony-arm64': 1.3.4
-      '@rolldown/binding-wasm32-wasi': 1.3.4
-      '@rolldown/binding-win32-arm64-msvc': 1.3.4
-      '@rolldown/binding-win32-x64-msvc': 1.3.4
-
   rolldown@1.4.0:
     dependencies:
       '@oxc-project/types': 0.161.0
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.4.0
       '@rolldown/binding-android-arm64': 1.4.0
@@ -9788,7 +9850,7 @@ snapshots:
       '@ts-morph/common': 0.28.1
       code-block-writer: 13.0.3
 
-  tsdown@0.23.8(@tsdown/exe@0.23.8)(tsx@4.23.15)(typescript@7.1.0-beta):
+  tsdown@0.23.9(@tsdown/exe@0.23.9)(tsx@4.23.15)(typescript@7.1.0-beta):
     dependencies:
       cac: 7.1.1
       defu: 6.1.7
@@ -9797,15 +9859,15 @@ snapshots:
       import-without-cache: 0.4.1
       obug: 3.0.0
       picomatch: 4.0.7
-      rolldown: 1.3.4
-      rolldown-plugin-dts: 0.30.4(rolldown@1.3.4)(typescript@7.1.0-beta)
+      rolldown: 1.4.0
+      rolldown-plugin-dts: 0.30.5(rolldown@1.4.0)(typescript@7.1.0-beta)
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
       tinyps: 0.5.2
       unconfig-core: 7.5.0
       verkit: 0.5.0
     optionalDependencies:
-      '@tsdown/exe': 0.23.8(tsdown@0.23.8)
+      '@tsdown/exe': 0.23.9(tsdown@0.23.9)
       tsx: 4.23.15
       typescript: 7.1.0-beta
     transitivePeerDependencies:
@@ -10042,7 +10104,7 @@ snapshots:
 
   yargs-parser@22.0.0: {}
 
-  yargs@18.2.0:
+  yargs@18.2.1:
     dependencies:
       cliui: 9.0.1
       escalade: 3.2.0
@@ -10053,13 +10115,13 @@ snapshots:
 
   yoga-layout@3.2.1: {}
 
-  yuku@0.30.0:
+  yuku@0.30.1:
     optionalDependencies:
-      '@yuku-toolchain/darwin-arm64': 0.30.0
-      '@yuku-toolchain/darwin-x64': 0.30.0
-      '@yuku-toolchain/linux-arm64': 0.30.0
-      '@yuku-toolchain/linux-x64': 0.30.0
-      '@yuku-toolchain/win32-arm64': 0.30.0
-      '@yuku-toolchain/win32-x64': 0.30.0
+      '@yuku-toolchain/darwin-arm64': 0.30.1
+      '@yuku-toolchain/darwin-x64': 0.30.1
+      '@yuku-toolchain/linux-arm64': 0.30.1
+      '@yuku-toolchain/linux-x64': 0.30.1
+      '@yuku-toolchain/win32-arm64': 0.30.1
+      '@yuku-toolchain/win32-x64': 0.30.1
 
   zwitch@2.0.4: {}

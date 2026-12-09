@@ -1,4 +1,4 @@
-import { Git, NotARepositoryError } from "@effected/git";
+import { Git } from "@effected/git";
 import { MemoryFileSystem } from "@effected/memfs";
 import { VitestAgentConfig } from "@vitest-agent/sdk";
 import { Effect, Layer, Path } from "effect";
@@ -102,7 +102,7 @@ describe("ConfigLive", () => {
 		});
 
 		it("walks to the filesystem root outside a repository", async () => {
-			const notARepo = Git.layerTest({ repoRoot: (cwd) => Effect.fail(NotARepositoryError.make({ cwd })) });
+			const notARepo = Git.layerNotARepository();
 			const seed = { ...ABOVE_REPO, "/outer/repo/pkg/index.ts": "" };
 			expect((await loadFrom(seed, notARepo)).projectKey).toBe("leaked");
 		});
