@@ -23,7 +23,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from "@effect/platform-node";
-import { Git, NotARepositoryError } from "@effected/git";
+import { Git } from "@effected/git";
 import type { MemoryFileSystemSeed } from "@effected/memfs";
 import { MemoryFileSystem } from "@effected/memfs";
 import { VITEST_CONFIG_FILES } from "@vitest-agent/sdk";
@@ -34,8 +34,8 @@ import { resolveAnchoredConfigFile, resolveConfigAnchoredRoot } from "../src/too
 
 /** `repoRoot` answers `root` for every cwd — the work-tree root git would report. */
 const inRepo = (root: string) => Git.layerTest({ repoRoot: () => Effect.succeed(root) });
-/** `repoRoot` fails the way live git does outside a work tree. */
-const noRepo = Git.layerTest({ repoRoot: (cwd) => Effect.fail(new NotARepositoryError({ cwd })) });
+/** Every member fails the way live git does outside a work tree. */
+const noRepo = Git.layerNotARepository();
 
 /** Run a walk against a volume holding exactly `seed` — nothing outside it exists — and a `Git` double. */
 const onVolume = <A>(
