@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from "@effect/platform-node";
 import { Git } from "@effected/git";
+import { GitFixture } from "@effected/git/testing";
 import { Effect, Layer } from "effect";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkCallerWorktree as checkCallerWorktreeEffect } from "../src/tools/run-tests.js";
@@ -80,12 +81,16 @@ describe("checkCallerWorktree", () => {
 	});
 
 	it("should proceed for a caller outside any repository", async () => {
-		const outside = realpathSync(mkdtempSync(join(tmpdir(), "va-caller-outside-")));
-		try {
-			expect(await checkCallerWorktree(outside, main)).toEqual({ ok: true, root: main });
-		} finally {
-			rmSync(outside, { recursive: true, force: true });
-		}
+		// GitFixture.outsideRepository sets GIT_CEILING_DIRECTORIES, so git never finds a repository above the
+		// temporary directory, wherever the test runs.
+		const program = Effect.gen(function* () {
+			const { cwd, runOptions } = yield* GitFixture.outsideRepository;
+			return yield* Git.withRunOptions(checkCallerWorktreeEffect(cwd, main), runOptions);
+		});
+		expect(await Effect.runPromise(program.pipe(Effect.scoped, Effect.provide(NodePlatform)))).toEqual({
+			ok: true,
+			root: main,
+		});
 	});
 
 	it.each([
