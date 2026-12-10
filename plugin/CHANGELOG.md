@@ -1,5 +1,18 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.4
+
+### Build System
+
+- Rebuilt the Claude Code `attribute-run` PreToolUse hook on the installed `@pluginfinity/hooks` 0.8.5; the committed bundle still carried 0.8.4. The hook behaves the same.
+- Rebuilt it again on the effected kit 0.29.9 patch release, which the hook bundle inlines. The hook behaves the same. [#852][#852]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#852]: https://github.com/spencerbeggs/vitest-agent/pull/852
+
 ## 4.1.3
 
 ### Maintenance
