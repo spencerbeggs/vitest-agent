@@ -1,5 +1,24 @@
 # @vitest-agent/mcp
 
+## 7.0.6
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/commands | dependency | updated | 0.26.0 | 0.27.0 |
+| @effected/git | dependency | updated | 0.45.0 | 0.46.0 |
+| @effected/mcp-kit | dependency | updated | 0.23.0 | 0.23.1 |
+| @vitest-agent/engine | dependency | updated | 4.2.5 | 4.2.6 |
+
+[#856][#856]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#856]: https://github.com/spencerbeggs/vitest-agent/pull/856
+
 ## 7.0.5
 
 ### Dependencies
