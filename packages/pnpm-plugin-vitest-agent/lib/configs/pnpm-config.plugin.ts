@@ -74,7 +74,7 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 					peer: { value: "^5.1.0", strategy: "lock-minor" },
 				},
 				vite: {
-					dependency: "^8.4.0",
+					dependency: "^8.4.4",
 					peer: { value: "^8.4.0", strategy: "lock-minor" },
 				},
 				vitest: {

@@ -6,9 +6,11 @@
  * `SuggestedActionRecord`s, and the plugin lifecycle — `configureVitest`
  * with a coverage-config mismatch feeds `ReporterRenderInput.suggestedActions`
  * so the default reporter's agent output carries an `Actions:` trailer,
- * while the stderr warning line still prints for a human. UI-only mode
- * (`coverage.enabled: false`) keeps the run DB-free; the target/threshold
- * rules run in both modes.
+ * while the stderr warning line still prints for a human. The plugins here
+ * set `persist: false`: a run without coverage is still recorded (#805), so
+ * without it these tests would write to the workspace's real `data.db`, and
+ * a slow persist under suite load adds a "Post-run work took" action that
+ * the exact-action assertions do not expect.
  */
 
 import { EnvironmentDetectorTest } from "@vitest-agent/engine";
@@ -149,7 +151,7 @@ describe("ConfigValidation warnings reach the rendered agent output (issue #544)
 	async function runWith(vitest: ReturnType<typeof mockVitest>, coverageTargets: never = WARNING_TARGETS) {
 		// agent-shell → executor agent → consoleMode "agent": the default
 		// reporter renders the one-shot agent frame to stdout.
-		const plugin = AgentPlugin({ coverageTargets }, EnvironmentDetectorTest.layer("agent-shell"));
+		const plugin = AgentPlugin({ coverageTargets, persist: false }, EnvironmentDetectorTest.layer("agent-shell"));
 		await callConfigureVitest(plugin, vitest);
 		const reporter = vitest.config.reporters.find((r) => r instanceof AgentReporter) as AgentReporter;
 		expect(reporter).toBeDefined();
@@ -191,7 +193,7 @@ describe("ConfigValidation warnings reach the rendered agent output (issue #544)
 	it("a custom reporter receives the actions on ReporterRenderInput.suggestedActions", async () => {
 		const render = vi.fn(() => []);
 		const plugin = AgentPlugin(
-			{ coverageTargets: WARNING_TARGETS, reporter: () => ({ render }) },
+			{ coverageTargets: WARNING_TARGETS, persist: false, reporter: () => ({ render }) },
 			EnvironmentDetectorTest.layer("agent-shell"),
 		);
 		const vitest = mockVitest();
