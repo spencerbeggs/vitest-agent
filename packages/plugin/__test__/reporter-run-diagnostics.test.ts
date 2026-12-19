@@ -139,7 +139,9 @@ describe("AgentReporter run diagnostics (#544)", () => {
 	});
 
 	it("omits suggestedActions when there are neither config nor diagnostic actions", async () => {
-		const { reporter, inputs } = makeReporter();
+		// persist: false keeps post-run time at zero. A real persist that takes
+		// a second under suite load adds a "Post-run work took" action.
+		const { reporter, inputs } = makeReporter({ persist: false });
 		await reporter.onInit({});
 		reporter.onTestRunStart([]);
 		await reporter.onTestRunEnd([module("a")], [], "passed");
