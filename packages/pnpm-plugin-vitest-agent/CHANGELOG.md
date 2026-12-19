@@ -1,5 +1,24 @@
 # @vitest-agent/pnpm-plugin-vitest-agent
 
+## 1.0.8
+
+### Maintenance
+
+#### Updates 4 catalog:vitest-agent versions
+
+- `@vitest-agent/cli` ^5.0.7 -> ^5.0.8 (peer ^5.0.0)
+- `@vitest-agent/engine` ^4.2.7 -> ^4.2.8 (peer ^4.2.0)
+- `@vitest-agent/mcp` ^7.0.7 -> ^7.0.8 (peer ^7.0.0)
+- `@vitest-agent/plugin` ^7.0.7 -> ^7.0.8 (peer ^7.0.0)
+
+* The `vitest` catalog now serves `vite` at `^8.4.4`, up from `^8.4.0`. The peer range it serves under `catalog:vitest:peers` stays `^8.4.0`. [#866][#866]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) and [@spencerbeggs\[bot\]](<[@spencerbeggs[bot]](https://github.com/spencerbeggs%5Bbot%5D)>) for their contributions!
+
+[#866]: https://github.com/spencerbeggs/vitest-agent/pull/866
+
 ## 1.0.7
 
 ### Maintenance
