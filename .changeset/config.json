@@ -3,7 +3,7 @@
 	"access": "public",
 	"baseBranch": "main",
 	"changelog": [
-		"@savvy-web/changelog",
+		"@savvy-web/silk/changelog",
 		{
 			"packages": {
 				"@vitest-agent/ai-plugins": {
