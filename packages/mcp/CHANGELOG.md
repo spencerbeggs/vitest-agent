@@ -1,5 +1,24 @@
 # @vitest-agent/mcp
 
+## 7.0.9
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/git | dependency | updated | 0.49.2 | 0.49.3 |
+| @effected/glob | dependency | updated | 0.27.0 | 0.27.1 |
+| @effected/walker | dependency | updated | 0.38.0 | 0.38.1 |
+| @vitest-agent/engine | dependency | updated | 4.2.8 | 4.2.9 |
+
+[#868][#868]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#868]: https://github.com/spencerbeggs/vitest-agent/pull/868
+
 ## 7.0.8
 
 ### Dependencies

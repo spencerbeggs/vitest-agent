@@ -1,5 +1,17 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.8
+
+### Maintenance
+
+- Rebuild the Claude Code plugin's PreToolUse Bash hook on the effected kit 0.31.2 release, so the hook bundle ships the kit's current packages. The hook behaves the same. [#868][#868]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#868]: https://github.com/spencerbeggs/vitest-agent/pull/868
+
 ## 4.1.7
 
 ### Maintenance
