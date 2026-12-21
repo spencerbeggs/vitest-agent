@@ -1,21 +1,9 @@
 /** @public */
 export type Phase =
-	| "spike"
-	| "red"
-	| "red.triangulate"
-	| "green"
-	| "green.fake-it"
-	| "refactor"
-	| "extended-red"
-	| "green-without-red";
+	"spike" | "red" | "red.triangulate" | "green" | "green.fake-it" | "refactor" | "extended-red" | "green-without-red";
 /** @public */
 export type ArtifactKind =
-	| "test_written"
-	| "test_failed_run"
-	| "code_written"
-	| "test_passed_run"
-	| "refactor"
-	| "test_weakened";
+	"test_written" | "test_failed_run" | "code_written" | "test_passed_run" | "refactor" | "test_weakened";
 /**
  * Explicit test-runner marker on a `tdd_artifacts` row (issue #363). `vitest`
  * artifacts always carry a `test_case_id` when they anchor a specific test;
