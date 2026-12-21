@@ -1,5 +1,17 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.9
+
+### Maintenance
+
+- The Claude Code build's `attribute-run` PreToolUse hook is rebundled against the @effected kit 0.31.3 patch releases it inlines. The hook's behavior is unchanged. [#871][#871]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#871]: https://github.com/spencerbeggs/vitest-agent/pull/871
+
 ## 4.1.8
 
 ### Maintenance

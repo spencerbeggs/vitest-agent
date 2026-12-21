@@ -1,5 +1,15 @@
 # @vitest-agent/plugin
 
+## 7.0.10
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/cli | dependency | updated | 5.0.9 | 5.0.10 |
+| @vitest-agent/engine | dependency | updated | 4.2.9 | 4.2.10 |
+| @vitest-agent/mcp | dependency | updated | 7.0.9 | 7.0.10 |
+
 ## 7.0.9
 
 ### Dependencies
