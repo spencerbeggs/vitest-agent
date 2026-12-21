@@ -17,15 +17,7 @@ import { statusGlyph, statusToken } from "../theme.js";
  * @public
  */
 export type StatusIconKind =
-	| "passed"
-	| "failed"
-	| "skipped"
-	| "pending"
-	| "running"
-	| "queued"
-	| "finished"
-	| "threshold"
-	| "timed-out";
+	"passed" | "failed" | "skipped" | "pending" | "running" | "queued" | "finished" | "threshold" | "timed-out";
 
 /**
  * Props for the `StatusIcon` component.
