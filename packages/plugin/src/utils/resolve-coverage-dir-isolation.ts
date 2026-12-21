@@ -38,9 +38,7 @@ export interface ResolveCoverageDirIsolationInput {
  * @public
  */
 export type CoverageDirIsolationDecision =
-	| { readonly kind: "keep" }
-	| { readonly kind: "isolate" }
-	| { readonly kind: "explicit"; readonly dir: string };
+	{ readonly kind: "keep" } | { readonly kind: "isolate" } | { readonly kind: "explicit"; readonly dir: string };
 
 /**
  * Pure decision function: should this Vitest run's `coverage.reportsDirectory`
