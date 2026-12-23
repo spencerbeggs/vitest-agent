@@ -52,6 +52,14 @@ const runMigratingDbCommand = (args: ReadonlyArray<string>, env: Readonly<Record
 const REMOVED_COMMANDS = ["status", "overview", "show", "history", "trends", "cache", "_internal"];
 
 describe("vitest-agent CLI surface", () => {
+	it("should refuse a single-dash word as a usage error, not run the short flags inside it", async () => {
+		const result = await runCli(["-verbose"]);
+
+		expect(result.exitCode).toBe(64);
+		expect(result.stdout).toBe("");
+		expect(result.stderr).toContain("Unrecognized flag: -verbose");
+	});
+
 	it("should list doctor, db, coverage and agent at the top level", async () => {
 		const result = await runCli(["--help"]);
 

@@ -11,11 +11,11 @@ import { describe, expect, it } from "vitest";
 import { runCli } from "../utils/cli-test.js";
 
 describe("agent record tdd-artifact --suite flag", () => {
-	it("advertises --suite on --help", async () => {
+	it("advertises --suite and its default on --help", async () => {
 		const result = await runCli(["agent", "record", "tdd-artifact", "--help"]);
 		const output = result.stdout + result.stderr;
 
 		expect(result.exitCode).toBe(0);
-		expect(output).toContain("--suite");
+		expect(output).toMatch(/--suite .*\(default: "vitest"\)/);
 	});
 });
