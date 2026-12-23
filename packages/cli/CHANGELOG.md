@@ -1,5 +1,36 @@
 # @vitest-agent/cli
 
+## 5.0.12
+
+### Bug Fixes
+
+- `--help` shows the default value of each flag that has a fixed one, such as `--tolerance` and `--format`
+- An unknown single-dash word such as `-verbose` is a usage error (exit 64). It used to run the short flag it contained and print the version [#880][#880]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effect/platform-node | dependency | updated | 4.2.1 | 4.2.2 |
+| @effect/sql-sqlite-node | dependency | updated | 4.2.1 | 4.2.2 |
+| @effected/cli-kit | dependency | updated | 0.43.0 | 0.44.0 |
+| @effected/config-file | dependency | updated | 0.44.0 | 0.45.0 |
+| @effected/walker | dependency | updated | 0.39.0 | 0.40.0 |
+| @effected/workspaces | dependency | updated | 0.53.7 | 0.53.8 |
+| @vitest-agent/engine | dependency | updated | 4.2.11 | 4.2.12 |
+| @vitest-agent/sdk | dependency | updated | 10.0.2 | 10.0.3 |
+| effect | dependency | updated | 4.2.1 | 4.2.2 |
+
+[#879][#879]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#879]: https://github.com/spencerbeggs/vitest-agent/pull/879
+
+[#880]: https://github.com/spencerbeggs/vitest-agent/pull/880
+
 ## 5.0.11
 
 ### Bug Fixes
