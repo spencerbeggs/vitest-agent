@@ -377,7 +377,7 @@ catalogs:
       specifier: ^5.1.2
       version: 5.1.2
     vite:
-      specifier: ^8.4.4
+      specifier: ^8.4.5
       version: 8.4.5
     vitest:
       specifier: ^5.1.2
