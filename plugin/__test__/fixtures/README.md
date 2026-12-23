@@ -22,6 +22,7 @@ Hooks run from `builds/`, never from the source, and need the environment the ho
 | `session-start.json` | SessionStart | Fresh session with a transcript path |
 | `session-end.json` | SessionEnd | Session end (`reason` overridden per test) |
 | `user-prompt-submit.json` | UserPromptSubmit | Failure-related prompt |
+| `nudge-prompts.json` | none | Table of prompts and whether each gets the nudge; also read by `packages/engine/__test__/format-wrapup.test.ts` |
 | `pre-tool-use-bash.json` | PreToolUse | Bash `pnpm exec vitest run` |
 | `pre-tool-use-record.json` | PreToolUse | Read of `package.json` |
 | `post-tool-use-*.json` | PostToolUse | Bash test/build/commit/install runs, `run_tests` pass/fail, test and production edits |

@@ -12,7 +12,9 @@ export interface FormatWrapupOptions {
 
 // Anchored alternation with bounded character classes — no `.*` backtracking,
 // linear-time match guaranteed even on adversarial inputs (the userPromptHint
-// flows directly from the Claude Code envelope).
+// flows directly from the Claude Code envelope). The UserPromptSubmit hook
+// (plugin/hooks/user-prompt-submit/record.sh) holds the same pattern in bash, so
+// it starts the CLI only on a match: change both together.
 const FAILURE_PROMPT_PATTERN = /\b(?:test fail|fix\b[^.]*\btest|why\b[^.]*\bfail(?:ing)?|broken test)\b/i;
 /** @public */
 export const formatWrapupEffect = (options: FormatWrapupOptions): Effect.Effect<string, never, DataReader> =>

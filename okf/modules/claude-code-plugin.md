@@ -31,6 +31,8 @@ sources:
     resource: ../../plugin/hooks/session/start.sh
   - id: end-record-sh
     resource: ../../plugin/hooks/session/end-record.sh
+  - id: user-prompt-record-sh
+    resource: ../../plugin/hooks/user-prompt-submit/record.sh
   - id: start-tdd-sh
     resource: ../../plugin/hooks/subagent/start-tdd.sh
   - id: stop-tdd-sh
@@ -73,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T21:45:35Z
+  at: 2026-12-23T17:05:03Z
 x-okfit-integrity:
   generated:
-    body: 273d3ed7a7c6c2ef
+    body: 30655158c7633687
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -240,11 +242,24 @@ Hooks fall into seven functional groups:
   redirected) and returns at once. On `clear` / `resume` it runs the worker
   synchronously. See [Gotcha: SessionEnd hook
   cancelled](../gotchas/sessionend-hook-cancelled.md).
+  `user-prompt-submit/record.sh` also detaches its write, to
+  `record-worker.sh`, because the host holds the prompt until the hook
+  answers and one CLI start can take about 3 s of the 5 s timeout on a
+  loaded machine. The foreground takes the time and passes it as
+  `--occurred-at`, so a slow worker does not shift the
+  turn.[^user-prompt-record-sh]
 - **Context-injection hooks** run `agent triage` / `agent wrapup` on
   `SessionStart`, `UserPromptSubmit`, and `Stop`, and surface the result as
   context or a system message where the host shows one. Copilot shows no
   `UserPromptSubmit` output and no system messages, so those scripts skip
-  the work there. On Claude Code the `SessionStart` context is one
+  the work there. `UserPromptSubmit` starts the CLI in the foreground
+  (`agent wrapup --kind user_prompt_nudge`) only when the prompt matches a
+  bash copy of `FAILURE_PROMPT_PATTERN` from the engine's
+  `format-wrapup.ts`, so most prompts wait for no CLI start.
+  `plugin/__test__/fixtures/nudge-prompts.json`, read by both
+  `user-prompt-submit.bats` and the engine's `format-wrapup.test.ts`, keeps
+  the two patterns in agreement; change them together.[^user-prompt-record-sh]
+  On Claude Code the `SessionStart` context is one
   `<important>` block holding `<vitest_agent_reporter>` (a shell `vitest`
   run and `run_tests` are both recorded and attributed to the session, and
   `run_tests` is offered for its structured result, not required, since
@@ -714,6 +729,7 @@ from the recorded runs, so it has nothing to read there.
 [^safe-mcp-ops]: `../../plugin/hooks/lib/vitest-agent/safe-mcp-ops.txt`
 [^session-start-sh]: `../../plugin/hooks/session/start.sh`
 [^end-record-sh]: `../../plugin/hooks/session/end-record.sh`, `../../plugin/hooks/session/end-record-worker.sh`
+[^user-prompt-record-sh]: `../../plugin/hooks/user-prompt-submit/record.sh`, `../../plugin/hooks/user-prompt-submit/record-worker.sh`
 [^start-tdd-sh]: `../../plugin/hooks/subagent/start-tdd.sh`
 [^stop-tdd-sh]: `../../plugin/hooks/subagent/stop-tdd.sh`
 [^attribute-run-ts]: `../../plugin/hooks/pre-tool-use/attribute-run.ts`

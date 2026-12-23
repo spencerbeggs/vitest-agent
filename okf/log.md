@@ -4,6 +4,7 @@
 
 * Updated @vitest-agent/cli
 * Updated vitest-agent.config.toml
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
 
 ## 2026-12-04
 
