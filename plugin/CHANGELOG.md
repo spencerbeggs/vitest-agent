@@ -1,5 +1,17 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.10
+
+### Maintenance
+
+- The Claude Code build's `attribute-run` hook is rebundled against the @effected kit 0.31.4 and reads only the `scripts` field of the project's `package.json`, with a size limit. Which commands it attributes is unchanged. [#874][#874]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#874]: https://github.com/spencerbeggs/vitest-agent/pull/874
+
 ## 4.1.9
 
 ### Maintenance

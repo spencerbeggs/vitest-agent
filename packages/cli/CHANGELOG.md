@@ -1,5 +1,30 @@
 # @vitest-agent/cli
 
+## 5.0.11
+
+### Bug Fixes
+
+- JSON output from `db query`, `db import`, `doctor`, `coverage check`, `coverage rebaseline`, `agent triage`, `agent wrapup` and `agent check-test-path` writes invisible and text-reordering characters as `\uXXXX`. A parser reads back the same data. [#874][#874]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | dependency | updated | 0.42.3 | 0.43.0 |
+| @effected/config-file | dependency | updated | 0.43.2 | 0.44.0 |
+| @effected/glob | dependency | updated | 0.27.1 | 0.27.2 |
+| @effected/walker | dependency | updated | 0.38.1 | 0.39.0 |
+| @effected/workspaces | dependency | updated | 0.53.6 | 0.53.7 |
+| @vitest-agent/engine | dependency | updated | 4.2.10 | 4.2.11 |
+
+[#874][#874]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#874]: https://github.com/spencerbeggs/vitest-agent/pull/874
+
 ## 5.0.10
 
 ### Dependencies
