@@ -1,5 +1,15 @@
 # @vitest-agent/pnpm-plugin-vitest-agent
 
+## 1.1.0
+
+### Maintenance
+
+- bump vite peer
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
 ## 1.0.11
 
 ### Maintenance
