@@ -140,7 +140,7 @@ const tddTaskIdOpt = Flag.optional(Flag.Int("tdd-task-id")).pipe(
 const suiteOpt = Flag.Literals("suite", ["vitest", "bats"]).pipe(
 	Flag.withDefault("vitest"),
 	Flag.withDescription(
-		"Explicit test-runner marker (issue #363): 'vitest' (default) or 'bats'. Distinguishes a bats run-level artifact (no test_case_id) from a vitest one for the D2 phase-transition validator.",
+		"Explicit test-runner marker (issue #363): 'vitest' or 'bats'. Distinguishes a bats run-level artifact (no test_case_id) from a vitest one for the D2 phase-transition validator.",
 	),
 );
 
