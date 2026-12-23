@@ -32,7 +32,7 @@ jobs:
     with:
       runner: macos-26
       dry-run: ${{ inputs.dry_run || false }}
-      #auto-merge: "squash"
+      auto-merge: "squash"
       skip-claude-review: true
       # The validation build regenerates plugin/builds/ (pluginfinity build), so
       # a source edit committed without its rebuilt output shows up as a diff.
