@@ -1,0 +1,20 @@
+[
+	{ "prompt": "fix the broken test in foo.test.ts", "nudge": true },
+	{ "prompt": "Why is this failing in CI?", "nudge": true },
+	{ "prompt": "WHY DOES IT FAIL", "nudge": true },
+	{ "prompt": "there is a test fail on main", "nudge": true },
+	{ "prompt": "a broken test", "nudge": true },
+	{ "prompt": "please fix test", "nudge": true },
+	{ "prompt": "fix\nthe login test", "nudge": true },
+	{ "prompt": "(fix: that \"test\")", "nudge": true },
+	{ "prompt": "été—fix the test—été", "nudge": true },
+	{ "prompt": "add a feature", "nudge": false },
+	{ "prompt": "The test for sum is failing, can you fix it?", "nudge": false },
+	{ "prompt": "fix the build. Then run a test", "nudge": false },
+	{ "prompt": "prefix the test names", "nudge": false },
+	{ "prompt": "fix_the test", "nudge": false },
+	{ "prompt": "fix the contest page", "nudge": false },
+	{ "prompt": "fix the tests", "nudge": false },
+	{ "prompt": "why did it failover", "nudge": false },
+	{ "prompt": "test failure", "nudge": false }
+]

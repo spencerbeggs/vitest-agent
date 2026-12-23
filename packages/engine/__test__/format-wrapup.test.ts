@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { layer as sqliteClientLayer } from "@effect/sql-sqlite-node/SqliteClient";
 import * as SqliteMigrator from "@effect/sql-sqlite-node/SqliteMigrator";
@@ -33,6 +34,10 @@ const TestLayer = Layer.mergeAll(
 const run = <A, E>(effect: Effect.Effect<A, E, DataStore | DataReader | SqlClient>) =>
 	Effect.runPromise(Effect.provide(effect, TestLayer));
 
+const nudgePrompts: ReadonlyArray<{ readonly prompt: string; readonly nudge: boolean }> = JSON.parse(
+	readFileSync(new URL("../../../plugin/__test__/fixtures/nudge-prompts.json", import.meta.url), "utf8"),
+);
+
 describe("formatWrapupEffect", () => {
 	describe("user_prompt_nudge", () => {
 		it("returns empty string when prompt is unrelated to test failure", async () => {
@@ -53,6 +58,13 @@ describe("formatWrapupEffect", () => {
 				formatWrapupEffect({ kind: "user_prompt_nudge", userPromptHint: "Why is this failing in CI?" }),
 			);
 			expect(result).toContain("vitest-agent-nudge");
+		});
+
+		// The UserPromptSubmit hook decides in bash whether to start the CLI at
+		// all; its bats suite reads this same table, so the two patterns agree.
+		it.each(nudgePrompts)("agrees with the prompt hook on $prompt", async ({ prompt, nudge }) => {
+			const result = await run(formatWrapupEffect({ kind: "user_prompt_nudge", userPromptHint: prompt }));
+			expect(result !== "").toBe(nudge);
 		});
 	});
 

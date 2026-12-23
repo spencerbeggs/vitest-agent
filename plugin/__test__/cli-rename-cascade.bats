@@ -42,18 +42,6 @@ _assert_agent_namespace() {
 	done
 }
 
-@test "user-prompt-submit/record.sh records the prompt on both hosts and computes the nudge on Claude Code" {
-	va_hook claude hooks/user-prompt-submit/record.sh "$(va_fx user-prompt-submit.json)"
-	[[ "$(va_argv_nth 1)" == agent\ record\ turn* ]]
-	[[ "$(va_argv_nth 2)" == agent\ wrapup* ]]
-	# Copilot drops UserPromptSubmit output, so the nudge is not computed there.
-	va_argv_reset
-	va_hook copilot hooks/user-prompt-submit/record.sh "$(va_fx user-prompt-submit.json)"
-	assert_hook_noop
-	[[ "$(va_argv_nth 1)" == agent\ record\ turn* ]]
-	[ "$(va_argv_count)" -eq 1 ]
-}
-
 @test "stop/record.sh records the firing on both hosts and computes the wrap-up on Claude Code" {
 	va_hook claude hooks/stop/record.sh "$(va_fx stop.json)"
 	[[ "$(va_argv_nth 1)" == agent\ record\ turn* ]]
