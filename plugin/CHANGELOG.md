@@ -1,5 +1,17 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.11
+
+### Bug Fixes
+
+- The `UserPromptSubmit` hook no longer times out after 5 seconds on a busy machine. It started the `vitest-agent` CLI twice for every prompt. The prompt is now recorded in the background, and the CLI runs in the foreground only for a prompt that asks about a failing test. [#876][#876]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#876]: https://github.com/spencerbeggs/vitest-agent/pull/876
+
 ## 4.1.10
 
 ### Maintenance
