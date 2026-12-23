@@ -1,5 +1,41 @@
 # @vitest-agent/engine
 
+## 4.2.11
+
+### Bug Fixes
+
+- The search for `vitest-agent.config.toml` now stops at the repository root when `git` is not on `PATH` too. Before, it walked on to the filesystem root and could read a config file from outside the repository.
+
+### Refactoring
+
+- `ConfigLive` finds the repository root on disk and runs no `git`, so it no longer requires `ChildProcessSpawner`. Code that still provides one keeps working.
+- The fallback project name for a recorded session comes from a size-limited read of `package.json`'s `name` field. [#874][#874]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/app | dependency | updated | 0.49.2 | 0.50.0 |
+| @effected/cli-kit | dependency | updated | 0.42.3 | 0.43.0 |
+| @effected/config-file | dependency | updated | 0.43.2 | 0.44.0 |
+| @effected/files | dependency | updated | 0.15.1 | 0.16.0 |
+| @effected/git | dependency | updated | 0.49.4 | 0.50.0 |
+| @effected/glob | dependency | updated | 0.27.1 | 0.27.2 |
+| @effected/memfs | dependency | updated | 0.36.0 | 0.37.0 |
+| @effected/package-json | dependency | updated | 0.35.13 | 0.36.0 |
+| @effected/toml | dependency | updated | 0.24.0 | 0.25.0 |
+| @effected/walker | dependency | updated | 0.38.1 | 0.39.0 |
+| @effected/workspaces | dependency | updated | 0.53.6 | 0.53.7 |
+| @effected/xdg | dependency | updated | 0.36.2 | 0.37.0 |
+
+[#874][#874]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#874]: https://github.com/spencerbeggs/vitest-agent/pull/874
+
 ## 4.2.10
 
 ### Dependencies
