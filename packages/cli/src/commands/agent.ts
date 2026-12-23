@@ -268,7 +268,7 @@ export const checkTestPathSubcommand = Command.make("check-test-path", { path: t
 		// Every null means the same thing: no verdict was rendered, so callers
 		// must fail open. Exit 1 with nothing on stdout.
 		if (classification === null) return yield* CliExit.set(1);
-		yield* CliFormat.printJson(classification, { indent: 0 });
+		yield* CliFormat.printJson(classification, { indent: 0, escape: "invisible" });
 	}),
 ).pipe(
 	Command.withDescription(

@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-23
+
+* Updated @vitest-agent/cli
+* Updated vitest-agent.config.toml
+
 ## 2026-12-04
 
 * Updated @vitest-agent/mcp

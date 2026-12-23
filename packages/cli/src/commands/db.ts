@@ -191,7 +191,9 @@ const queryCommand = Command.make("query", { sql: sqlArg, format: queryFormatOpt
 		yield* Effect.gen(function* () {
 			const client = yield* SqlClient;
 			const rows = yield* client.unsafe<Record<string, unknown>>(sql);
-			yield* Console.log(formatDbQuery(rows, format));
+			yield* format === "json"
+				? CliFormat.printJson(rows, { indent: 0, escape: "invisible" })
+				: Console.log(formatDbQuery(rows));
 		}).pipe(
 			Effect.provide(sqliteClientLayer({ filename: dbPath, readonly: true })),
 			Effect.catch((error) => Console.error(`db query: ${Fmt.errorText(error)}`).pipe(Effect.andThen(CliExit.set(3)))),
@@ -225,7 +227,7 @@ const importCommand = Command.make(
 		Effect.gen(function* () {
 			const result = yield* importRunRecordsEffect({ paths, origin: Option.getOrUndefined(origin) });
 			if (format === "json") {
-				yield* CliFormat.printJson(result);
+				yield* CliFormat.printJson(result, { escape: "invisible" });
 			} else {
 				const already = result.skipped > 0 ? `; ${result.skipped} already imported` : "";
 				const pruned = result.pruned > 0 ? `; dropped ${plural(result.pruned, "older imported run")}` : "";

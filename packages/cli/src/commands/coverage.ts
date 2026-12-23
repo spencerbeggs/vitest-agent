@@ -61,7 +61,9 @@ const checkCommand = Command.make(
 				regression: !allowRegression,
 				targets: !allowMissedTargets,
 			});
-			yield* format === "json" ? CliFormat.printJson(result) : Console.log(formatCoverageCheck(result));
+			yield* format === "json"
+				? CliFormat.printJson(result, { escape: "invisible" })
+				: Console.log(formatCoverageCheck(result));
 			if (!result.ok) yield* CliExit.set(1);
 		}),
 ).pipe(
@@ -88,7 +90,9 @@ const rebaselineCommand = Command.make(
 				{ scope: Option.getOrUndefined(scope), project: Option.getOrUndefined(project) },
 				now,
 			);
-			yield* format === "json" ? CliFormat.printJson(result) : Console.log(formatCoverageRebaseline(result));
+			yield* format === "json"
+				? CliFormat.printJson(result, { escape: "invisible" })
+				: Console.log(formatCoverageRebaseline(result));
 			if (result.status === "no-coverage") yield* CliExit.set(1);
 		}),
 ).pipe(
