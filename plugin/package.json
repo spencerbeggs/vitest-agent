@@ -23,7 +23,7 @@
 		"@types/node": "catalog:effected",
 		"@vitest-agent/sdk": "workspace:*",
 		"effect": "catalog:effected",
-		"pluginfinity": "^0.8.9",
+		"pluginfinity": "^0.8.14",
 		"typescript": "catalog:effected"
 	}
 }
