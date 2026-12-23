@@ -14,6 +14,7 @@
  * The answer replaces the whole tool input, so every other field is carried
  * over.
  */
+import { PackageJsonFile } from "@effected/package-json";
 import { Hook, HookContext } from "@pluginfinity/hooks";
 import { detectVitestScripts } from "@vitest-agent/sdk";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
@@ -28,9 +29,7 @@ const SubagentState = Schema.fromJsonString(
 	Schema.Struct({ agentId: Schema.String, hostAgentId: Schema.optionalKey(Schema.String) }),
 );
 
-const PackageScripts = Schema.fromJsonString(
-	Schema.Struct({ scripts: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)) }),
-);
+const PackageScripts = Schema.Record(Schema.String, Schema.String);
 
 /** The plugin's state directory, as `va_state_dir` in the bash library resolves it. */
 const stateDir = (env: NodeJS.ProcessEnv): string | undefined => {
@@ -68,11 +67,9 @@ const trackedSubagent = (sessionId: string, hostAgentId: string) =>
 
 const vitestScripts = (projectDir: string) =>
 	Effect.gen(function* () {
-		const fs = yield* FileSystem.FileSystem;
 		const path = yield* Path.Path;
-		return yield* fs.readFileString(path.join(projectDir, "package.json")).pipe(
-			Effect.flatMap(Schema.decodeUnknownEffect(PackageScripts)),
-			Effect.map((pkg) => detectVitestScripts(pkg.scripts ?? {})),
+		return yield* PackageJsonFile.readField(path.join(projectDir, "package.json"), ["scripts"], PackageScripts).pipe(
+			Effect.map((scripts) => detectVitestScripts(Option.getOrElse(scripts, () => ({})))),
 			// No package.json, or one that does not parse: the other patterns still match.
 			Effect.orElseSucceed(() => new Set<string>()),
 		);

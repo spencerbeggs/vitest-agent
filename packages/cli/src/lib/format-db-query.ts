@@ -1,11 +1,10 @@
-// Pure formatter for `db query` output.
+// Pure formatter for `db query`'s table output.
 //
-// Renders the row array returned by a read-only SQL query as either
-// whitespace-padded tabular text or a JSON array of row objects.
+// Renders the row array returned by a read-only SQL query as
+// whitespace-padded tabular text. The JSON format is the command's own
+// `CliFormat.printJson` call.
 
 import { Fmt } from "@effected/cli-kit";
-
-export type DbQueryFormat = "table" | "json";
 
 export type DbQueryRow = Record<string, unknown>;
 
@@ -16,18 +15,14 @@ const renderCell = (value: unknown): string => {
 };
 
 /**
- * Render query rows as whitespace-padded tabular text or a JSON array.
+ * Render query rows as whitespace-padded tabular text.
  *
- * Table format: column headers in the first line, one row per line,
+ * Column headers in the first line, one row per line,
  * each cell padded to its column's widest value, measured in terminal
  * columns (`Fmt.width`: a wide character counts two). An empty result set
- * renders as `(0 rows)`. JSON format emits a single array of row
- * objects keyed by column name; an empty result set is `[]`.
+ * renders as `(0 rows)`.
  */
-export const formatDbQuery = (rows: ReadonlyArray<DbQueryRow>, format: DbQueryFormat): string => {
-	if (format === "json") {
-		return JSON.stringify(rows);
-	}
+export const formatDbQuery = (rows: ReadonlyArray<DbQueryRow>): string => {
 	if (rows.length === 0) {
 		return "(0 rows)";
 	}

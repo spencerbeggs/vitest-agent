@@ -6,6 +6,7 @@
  * Tests cover:
  *   - SELECT against a fresh database exits 0 with tabular output
  *   - Schema introspection via sqlite_master exits 0 and lists tables
+ *   - `--format json` prints one line of JSON row objects, invisible characters escaped
  *   - A mutation attempt is rejected by the read-only connection (exit 3)
  *   - A SQL syntax error surfaces to stderr (exit 3)
  *   - Empty / whitespace-only SQL exits 2
@@ -53,6 +54,29 @@ describe("vitest-agent db query", () => {
 		// Then: exit 0, output lists known tables
 		expect(result.exitCode).toBe(0);
 		expect(result.stdout).toContain("turns");
+	});
+
+	it("should print an array of row objects on one line for --format json", async () => {
+		// When: rows holding text, a null and a right-to-left override are queried as JSON
+		const result = await runBin([
+			"db",
+			"query",
+			"--format",
+			"json",
+			"SELECT 1 AS id, NULL AS missing, 'a' || char(8238) || 'b' AS name",
+		]);
+
+		// Then: the data survives a parse, and the invisible character is escaped in the bytes
+		expect(result.exitCode).toBe(0);
+		expect(JSON.parse(result.stdout)).toEqual([{ id: 1, missing: null, name: "a\u202eb" }]);
+		expect(result.stdout).not.toContain("\u202e");
+		expect(result.stdout.trimEnd().split("\n")).toHaveLength(1);
+	});
+
+	it("should print [] for an empty result set with --format json", async () => {
+		const result = await runBin(["db", "query", "--format", "json", "SELECT 1 AS id WHERE 0"]);
+		expect(result.exitCode).toBe(0);
+		expect(result.stdout.trimEnd()).toBe("[]");
 	});
 
 	it("should exit 3 with a readonly-database error when a mutation is attempted", async () => {

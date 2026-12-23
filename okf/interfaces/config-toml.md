@@ -10,7 +10,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-11-29T08:42:03Z
+  at: 2026-12-23T00:30:20Z
 sources:
   - id: config-live
     resource: ../../packages/engine/src/layers/ConfigLive.ts
@@ -24,7 +24,7 @@ sources:
     resource: ../../packages/engine/src/utils/repository-identity.ts
 x-okfit-integrity:
   generated:
-    body: 10612b0a3dffce51
+    body: 23e0abf83e3ee359
 ---
 
 # Interface: `vitest-agent.config.toml`
@@ -85,7 +85,10 @@ order:[^config-live]
 2. `ConfigResolver.gitRoot` — the git repository root, when `projectDir`
    sits inside a git repo.
 3. `ConfigResolver.upwardWalk` — walk upward from `projectDir` until a
-   file is found or the walk is exhausted.
+   file is found, stopping at the nearest directory holding a `.git` entry
+   (`stopAtMarker: [".git"]`, inclusive), so a file above the repository is
+   never read. The bound is found on disk and needs no `git` binary. Outside
+   a repository the walk runs to the filesystem root.
 
 The first resolver to find a `vitest-agent.config.toml` wins; the others
 are never consulted. When none finds a file, downstream callers use

@@ -47,7 +47,8 @@ and env from the `ProjectDir` service (`layers/project-data.ts`, provided
 once by `main.ts` from `resolveProjectDir`) rather than re-reading
 `process`; the exception is the `--cwd` flag defaults (`process.cwd()`, in
 `record` and `commands/flag-defaults.ts`). Output goes through Effect's `Console.log` /
-`Console.error` and cli-kit's `CliFormat.printJson(value, { indent: 0 })`,
+`Console.error` and cli-kit's `CliFormat.printJson(value, { indent: 0 })`
+(plus `escape: "invisible"` when the JSON holds text the CLI did not write),
 never `process.stdout` / `process.stderr` writes.
 
 ## Must-know rules

@@ -125,14 +125,7 @@ const discovery = WorkspaceDiscovery.layerTest({
  * only answers correctly if discovery is anchored per call.
  */
 const live = ProjectIdentityLive.pipe(
-	Layer.provide(
-		Layer.mergeAll(
-			platform,
-			discovery,
-			noGitSpawner,
-			ConfigLive(APP_A).pipe(Layer.provide(Layer.merge(platform, noGitSpawner))),
-		),
-	),
+	Layer.provide(Layer.mergeAll(platform, discovery, noGitSpawner, ConfigLive(APP_A).pipe(Layer.provide(platform)))),
 );
 
 const resolveIn = (workspaceRoot: string) =>
@@ -180,9 +173,7 @@ const scenario = (
 					: Effect.fail(new WorkspaceRootNotFoundError({ searchPath: directory, markers: [] })),
 		});
 	const layer = ProjectIdentityLive.pipe(
-		Layer.provide(
-			Layer.mergeAll(fs, disco, noGitSpawner, ConfigLive(APP).pipe(Layer.provide(Layer.merge(fs, noGitSpawner)))),
-		),
+		Layer.provide(Layer.mergeAll(fs, disco, noGitSpawner, ConfigLive(APP).pipe(Layer.provide(fs)))),
 	);
 	return Effect.gen(function* () {
 		const id = yield* ProjectIdentity;

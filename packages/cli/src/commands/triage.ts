@@ -27,7 +27,7 @@ export const triageCommand = Command.make(
 			if (opts.format === "silent") return;
 
 			if (opts.format === "json") {
-				yield* CliFormat.printJson({ triage: md }, { indent: 0 });
+				yield* CliFormat.printJson({ triage: md }, { indent: 0, escape: "invisible" });
 				return;
 			}
 

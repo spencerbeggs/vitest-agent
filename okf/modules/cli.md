@@ -42,10 +42,10 @@ sources:
     resource: ../../packages/cli/src/lib/format-coverage-check.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-23T00:30:20Z
 x-okfit-integrity:
   generated:
-    body: 66fea4cd8859b2f6
+    body: 09fe65701e5d9698
 ---
 
 # @vitest-agent/cli
@@ -285,9 +285,9 @@ readonly error rather than parse-time SQL validation[^db-ts]. Exit codes:
 and readonly violations alike are grouped here). `describeError` flattens
 the `Error.cause` chain so the driver's `attempt to write a readonly
 database` text surfaces regardless of which layer wrapped it. Output is
-formatted by `lib/format-db-query.ts`: `--format table` (default) renders
+one of two forms. `--format table` (default, `lib/format-db-query.ts`) renders
 column headers plus whitespace-padded rows with `(0 rows)` for an empty
-result set, `--format json` emits a JSON array of row objects keyed by
+result set; `--format json` prints, through `CliFormat.printJson`, a JSON array of row objects keyed by
 column name (`[]` when empty). Schema introspection works out of the box via
 `SELECT name FROM sqlite_master WHERE type='table'`.
 
@@ -361,7 +361,11 @@ writes through Effect's `Console.log` / `Console.error`, and every JSON
 payload (the `record` actions, `register-agent`, `check-test-path`) through
 `CliFormat.printJson(value, { indent: 0 })`; no handler writes
 `process.stdout` / `process.stderr` directly, and the bytes are the same
-single lines the hooks parse. `triage` and
+single lines the hooks parse. JSON that carries text the CLI did not write
+(`db query`, `db import`, `doctor`, the `coverage` commands, `triage`,
+`wrapup`, `check-test-path`) also passes `escape: "invisible"`, so a bidi
+control or a zero-width character prints as `\uXXXX` and parses back to the
+same value. `triage` and
 `wrapup` call `formatTriageEffect` / `formatWrapupEffect` from
 `@vitest-agent/engine`, shared verbatim with the MCP tools `triage_brief`
 and `wrapup_prompt`, so CLI and MCP outputs are byte-identical.

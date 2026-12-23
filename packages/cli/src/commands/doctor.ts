@@ -11,7 +11,7 @@ import { formatDoctor } from "../lib/format-doctor.js";
 const formatOption = Flag.withDefault(Flag.Literals("format", ["markdown", "json"]), "markdown");
 
 const writeOutput = (results: CheckResult[], format: string) =>
-	format === "json" ? CliFormat.printJson(results) : Console.log(formatDoctor(results));
+	format === "json" ? CliFormat.printJson(results, { escape: "invisible" }) : Console.log(formatDoctor(results));
 
 export const doctorCommand = Command.make("doctor", { format: formatOption }, ({ format }) =>
 	Effect.gen(function* () {

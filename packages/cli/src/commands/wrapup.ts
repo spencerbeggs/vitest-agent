@@ -39,7 +39,7 @@ export const wrapupCommand = Command.make(
 			});
 
 			if (opts.format === "json") {
-				yield* CliFormat.printJson({ wrapup: md }, { indent: 0 });
+				yield* CliFormat.printJson({ wrapup: md }, { indent: 0, escape: "invisible" });
 				return;
 			}
 
