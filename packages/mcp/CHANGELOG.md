@@ -1,5 +1,34 @@
 # @vitest-agent/mcp
 
+## 7.0.12
+
+### Bug Fixes
+
+- The server exits 1 when its client closes stdout, instead of retrying the write. Closing stdin still exits 0
+- A request with an invalid `id`, such as `null`, is answered with JSON-RPC error `-32600`, and a line that is not valid UTF-8 with `-32700`. The session continues after either [#880][#880]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effect/platform-node | dependency | updated | 4.2.1 | 4.2.2 |
+| @effected/git | dependency | updated | 0.50.0 | 0.50.1 |
+| @effected/mcp-kit | dependency | updated | 0.26.0 | 0.26.1 |
+| @effected/walker | dependency | updated | 0.39.0 | 0.40.0 |
+| @vitest-agent/engine | dependency | updated | 4.2.11 | 4.2.12 |
+| @vitest-agent/sdk | dependency | updated | 10.0.2 | 10.0.3 |
+| effect | dependency | updated | 4.2.1 | 4.2.2 |
+
+[#879][#879]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#879]: https://github.com/spencerbeggs/vitest-agent/pull/879
+
+[#880]: https://github.com/spencerbeggs/vitest-agent/pull/880
+
 ## 7.0.11
 
 ### Dependencies

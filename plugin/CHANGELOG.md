@@ -1,5 +1,17 @@
 # @vitest-agent/ai-plugins
 
+## 4.1.12
+
+### Maintenance
+
+- The Claude Code build's `attribute-run` hook is rebundled against the @effected kit 0.32.2 and Effect 4.2.2. Which commands it attributes is unchanged. [#879][#879]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#879]: https://github.com/spencerbeggs/vitest-agent/pull/879
+
 ## 4.1.11
 
 ### Bug Fixes
