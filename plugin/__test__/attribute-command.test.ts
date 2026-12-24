@@ -58,6 +58,10 @@ describe("attributeCommand", () => {
 		expect(attributeCommand(command, scripts, main)).toBe(command);
 	});
 
+	it("reads past a named-descriptor redirection to the command", () => {
+		expect(attributeCommand("{fd}</dev/null vitest run", scripts, main)).toBe(`{fd}</dev/null ${prefix} vitest run`);
+	});
+
 	it("leaves an oversized command alone", () => {
 		const command = `vitest run ${"a".repeat(MAX_COMMAND_LENGTH)}`;
 		expect(attributeCommand(command, scripts, main)).toBe(command);
