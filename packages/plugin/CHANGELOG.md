@@ -1,5 +1,33 @@
 # @vitest-agent/plugin
 
+## 7.0.14
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/cli-kit | dependency | updated | 0.44.1 | 0.45.0 |
+| @effected/commands | dependency | updated | 0.30.1 | 0.31.0 |
+| @effected/env | dependency | updated | 0.15.1 | 0.16.0 |
+| @effected/glob | dependency | updated | 0.27.2 | 0.28.0 |
+| @effected/walker | dependency | updated | 0.40.0 | 0.41.0 |
+| @vitest-agent/cli | dependency | updated | 5.0.13 | 5.0.14 |
+| @vitest-agent/engine | dependency | updated | 4.2.13 | 4.2.14 |
+| @vitest-agent/mcp | dependency | updated | 7.0.13 | 7.0.14 |
+| @vitest-agent/reporter | dependency | updated | 6.3.8 | 6.3.9 |
+
+[#885][#885]
+
+### Maintenance
+
+- The missing coverage provider check resolves packages through `ModuleResolver`, the new name of `ModuleResolution` in `@effected/commands` 0.31.0. The diagnostics it reports are unchanged. [#885][#885]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#885]: https://github.com/spencerbeggs/vitest-agent/pull/885
+
 ## 7.0.13
 
 ### Dependencies
