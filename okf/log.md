@@ -5,6 +5,7 @@
 * Updated @vitest-agent/mcp
 * Updated @vitest-agent/plugin
 * Updated Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
+* Updated Upgrade a consumer from the 6.x family to 7.0
 
 ## 2026-12-23
 

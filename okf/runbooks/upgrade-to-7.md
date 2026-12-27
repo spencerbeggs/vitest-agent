@@ -29,11 +29,13 @@ x-okfit-integrity:
     body: ca8f6a114d2f59a8
   verified:
     by: human:spencer
-    at: 2026-12-04T21:02:51Z
-    content: 9aecdb91ad576d83
+    at: 2026-12-27T06:31:26Z
+    content: d7cf8331ccd55cc7
 verified:
   - by: human:spencer
     at: 2026-12-04T21:02:51Z
+  - by: human:spencer
+    at: 2026-12-27T06:31:26Z
 ---
 
 # Upgrade a consumer from the 6.x family to 7.0
