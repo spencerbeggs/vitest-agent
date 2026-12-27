@@ -11,7 +11,7 @@
  * '<file>' is not found", while every non-snapshot assertion still passes.
  *
  * `resolveVitestNodeEntry(root)` fixes this by anchoring resolution at the
- * run's project root (`ModuleResolution.resolve` from `@effected/commands`), so it resolves whatever `vitest`
+ * run's project root (`ModuleResolver.resolve` from `@effected/commands`), so it resolves whatever `vitest`
  * copy IS installed under that root — not whatever copy happens to be
  * hoisted next to `@vitest-agent/mcp`.
  *
@@ -94,7 +94,7 @@ describe("resolveVitestNodeEntry", () => {
 });
 
 // The bare fallback must be imported by this package, which declares the
-// vitest peer. `ModuleResolution.load`'s default importer would resolve it
+// vitest peer. `ModuleResolver.load`'s default importer would resolve it
 // from @effected/commands, which does not, and fails on a non-hoisted install.
 describe("vitestLoader.load", () => {
 	it("is this package's own importer, and loads the bare vitest/node fallback", async () => {

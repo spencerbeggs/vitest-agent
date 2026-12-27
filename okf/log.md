@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-27
+
+* Updated @vitest-agent/mcp
+* Updated @vitest-agent/plugin
+* Updated Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
+
 ## 2026-12-23
 
 * Updated @vitest-agent/cli

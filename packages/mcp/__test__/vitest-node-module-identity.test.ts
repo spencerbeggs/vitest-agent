@@ -27,7 +27,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ModuleResolution } from "@effected/commands/node-sync";
+import { ModuleResolver } from "@effected/commands/node-sync";
 import { describe, expect, it } from "vitest";
 import { resolveVitestNodeEntry } from "../src/tools/run-tests.js";
 
@@ -62,8 +62,8 @@ describe("vitest/node module identity (issue #387)", () => {
 
 	it("loads the same module instance through the server's entry and through a project test file's resolution", async () => {
 		const serverEntry = resolveVitestNodeEntry(repoRoot);
-		// The server imports through `ModuleResolution.load`, which turns the path into a file URL.
-		const viaServer = (await ModuleResolution.load(serverEntry)) as VitestNode;
+		// The server imports through `ModuleResolver.load`, which turns the path into a file URL.
+		const viaServer = (await ModuleResolver.load(serverEntry)) as VitestNode;
 		expect(typeof viaServer.createVitest).toBe("function");
 		for (const testFile of PROJECT_TEST_FILES) {
 			const projectEntry = pathToFileURL(createRequire(testFile).resolve("vitest/node")).href;

@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-27T06:26:53Z
 x-okfit-integrity:
   generated:
-    body: 61419ce98c7aa8e3
+    body: 8f13fdaae029ce03
 ---
 
 # @vitest-agent/plugin
@@ -51,7 +51,7 @@ re-exposes their bins. The plugin has no direct dependency on
 `@vitest-agent/reporter` and nothing else; it carries no `react` or `ink`.
 It does declare `@effected/cli-kit`, `@effected/commands`, `@effected/env`,
 `@effected/glob`, and `@effected/walker` as regular dependencies. It uses
-`@effected/commands` itself (`RunOnce`, `ModuleResolution`). For the other
+`@effected/commands` itself (`RunOnce`, `ModuleResolver`). For the other
 four: the reporter and ui take those
 four as peers, and `@effected/cli-kit` itself requires `env`, `walker`, and
 `glob` as peers, so the carrier is the package that provides them.
@@ -851,7 +851,7 @@ a native threshold for a metric and the target is lower; a target with no
 threshold is the recommended setup and raises nothing),
 `INVALID_TARGET_VALUE` (error, top-level and nested glob entries),
 `UNSUPPORTED_PROVIDER` (error, coverage runs only), `MISSING_PROVIDER_PACKAGE`
-(error via `@effected/commands/node-sync`'s `ModuleResolution.resolve`, which
+(error via `@effected/commands/node-sync`'s `ModuleResolver.resolve`, which
 answers `Option.none()` on a miss, coverage runs only, with an install
 command in `remediation`), `PERFILE_ON_TARGETS` (warn), and
 `GITHUB_JOB_SUMMARY_COLLISION` (warn). Warnings and

@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 
-import { ModuleResolution } from "@effected/commands/node-sync";
+import { ModuleResolver } from "@effected/commands/node-sync";
 import { validateCoverageTargetsShape } from "@vitest-agent/sdk";
 import { Effect, Layer, Option } from "effect";
 import type {
@@ -39,10 +39,10 @@ function resolveMode(vitestConfig: ValidationInput["vitestConfig"]): "full" | "u
 
 /**
  * Whether a package resolves from this module, as `require.resolve` would.
- * `ModuleResolution.resolve` never throws: a miss is `Option.none()`.
+ * `ModuleResolver.resolve` never throws: a miss is `Option.none()`.
  */
 function isPackageInstalled(packageName: string): boolean {
-	return Option.isSome(ModuleResolution.resolve(packageName, { from: import.meta.url }));
+	return Option.isSome(ModuleResolver.resolve(packageName, { from: import.meta.url }));
 }
 
 /**

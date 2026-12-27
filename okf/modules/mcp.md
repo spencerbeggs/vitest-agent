@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-27T06:26:53Z
 x-okfit-integrity:
   generated:
-    body: 15e04fa1d2043a02
+    body: 37c4bf06886a65d6
 ---
 
 # @vitest-agent/mcp
@@ -662,7 +662,7 @@ bound, a no-repository control, a symlinked root, and a walk that dies —
 plus one smoke test on the real tree.
 
 `run_tests` then resolves `vitest/node` with `@effected/commands`'
-`ModuleResolution.resolve("vitest/node", { from: root })`, anchored at the
+`ModuleResolver.resolve("vitest/node", { from: root })`, anchored at the
 run's validated project root rather than the bare specifier,
 because `vitest` is a peer dependency and pnpm routinely materializes more
 than one physical copy of the same version; driving the wrong copy split
@@ -674,7 +674,7 @@ that resolved entry. The entry is re-resolved on every call rather than
 cached from boot — the cheapest self-heal, since an install that merely
 moved vitest resolves to the new path next call — and before any env write
 or temp-dir side effect `staleInstallMessage` checks the resolved entry
-with `ModuleResolution.isStale`, otherwise returning `{ kind: "error", reason:
+with `ModuleResolver.isStale`, otherwise returning `{ kind: "error", reason:
 "stale-install" }` naming the missing path and the remedy — restart the
 MCP server (`/mcp` in Claude Code) or the session (issue 461). A resolved
 path that differs from one loaded earlier is deliberately not refused:
