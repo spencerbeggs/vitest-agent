@@ -17,22 +17,22 @@ const plugin: ReturnType<typeof PnpmConfigPlugin> = PnpmConfigPlugin({
 		"vitest-agent": {
 			packages: {
 				"@vitest-agent/cli": {
-					dependency: "^5.0.14",
+					dependency: "^5.0.15",
 					peer: { value: "^5.0.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/engine": {
-					dependency: "^4.2.14",
+					dependency: "^4.2.15",
 					peer: { value: "^4.2.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/mcp": {
-					dependency: "^7.0.14",
+					dependency: "^7.0.15",
 					peer: { value: "^7.0.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
 				"@vitest-agent/plugin": {
-					dependency: "^7.0.14",
+					dependency: "^7.0.15",
 					peer: { value: "^7.0.0", strategy: "lock-minor" },
 					source: "workspace",
 				},
