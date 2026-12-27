@@ -1,5 +1,31 @@
 # @vitest-agent/mcp
 
+## 7.0.14
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/commands | dependency | updated | 0.30.1 | 0.31.0 |
+| @effected/git | dependency | updated | 0.50.1 | 0.51.0 |
+| @effected/glob | dependency | updated | 0.27.2 | 0.28.0 |
+| @effected/kit | dependency | updated | 0.25.0 | 0.26.0 |
+| @effected/mcp-kit | dependency | updated | 0.26.1 | 0.27.0 |
+| @effected/walker | dependency | updated | 0.40.0 | 0.41.0 |
+| @vitest-agent/engine | dependency | updated | 4.2.13 | 4.2.14 |
+
+[#885][#885]
+
+### Maintenance
+
+- `run_tests` resolves the project's `vitest/node` through `ModuleResolver`, the new name of `ModuleResolution` in `@effected/commands` 0.31.0. What it resolves is unchanged. [#885][#885]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#885]: https://github.com/spencerbeggs/vitest-agent/pull/885
+
 ## 7.0.13
 
 ### Dependencies
