@@ -6,7 +6,7 @@ status: stable
 tags: [architecture, testing]
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-27T06:26:22Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -20,13 +20,17 @@ verified:
     at: 2026-12-04T00:16:50Z
   - by: human:spencer
     at: 2026-12-04T21:02:55Z
+  - by: human:spencer
+    at: 2026-12-27T06:26:09Z
+  - by: human:spencer
+    at: 2026-12-27T06:26:22Z
 x-okfit-integrity:
   generated:
-    body: 5f5461ae490cfe9a
+    body: 8d20248e3791197c
   verified:
     by: human:spencer
-    at: 2026-12-04T21:02:55Z
-    content: 01acf7aebaddaa73
+    at: 2026-12-27T06:26:22Z
+    content: 70ec9fece8f02a15
 ---
 
 # Coverage Policy — Presets, ConfigValidation, Full and UI-only Modes
@@ -112,7 +116,7 @@ arrays; `ValidationError` and `ValidationWarning` carry an optional `path`
 for pinpointed diagnostics (`packages/plugin/src/services/ConfigValidation.ts`).
 The `MISSING_PROVIDER_PACKAGE` rule
 (`packages/plugin/src/layers/ConfigValidationLive.ts`) checks
-installability with `ModuleResolution.resolve(packageName, { from: import.meta.url })`
+installability with `ModuleResolver.resolve(packageName, { from: import.meta.url })`
 from `@effected/commands/node-sync` (the same lookup `require.resolve` makes,
 answering `Option.none()` on a miss instead of throwing)
 (`packages/plugin/src/layers/ConfigValidationLive.ts`) rather than a
