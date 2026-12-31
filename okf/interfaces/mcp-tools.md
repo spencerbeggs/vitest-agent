@@ -11,10 +11,10 @@ tags:
   - compat
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 57fe079143dbc809
+    body: 7187acc86e47047c
 ---
 
 # MCP tool and prompt surface
@@ -93,7 +93,11 @@ The 31 tools group by shape, not by table:
   freshness? }`, where `verdict` is the same `CoverageVerdict` `run_tests`
   returns: coverage judged against `coverageTargets`, apart from the test
   result. `baseline`, `source` and `freshness` are described under
-  *Coverage reads name their run* below.
+  *Coverage reads name their run* below. `project` is optional on
+  `test_errors`, `test_history` and `test_trends` (issue 873): omitted, the
+  tool reads the only recorded project. With several projects it refuses
+  and lists up to ten names, most recently run first; with none it says to
+  run tests first. It never guesses.
 - **Action-keyed consolidated tools.** Each per-CRUD family collapses to
   one tool discriminated on an `action` (or `kind`) literal:
   - `inventory` — `kind: project | module | suite | session | tag`.
@@ -106,7 +110,8 @@ The 31 tools group by shape, not by table:
   - `tdd_task` — `action: start | end | get | resume` (the underlying
     tables retain the `tdd_tasks` naming).
   - `tdd_goal`, `tdd_behavior` — `action: create | update | delete | get |
-    list`.
+    list`. Every success result carries `ok: true`; `get` also answers
+    `found: true | false`.
 - **Standalone TDD tools.** `tdd_phase_transition_request` (the headline
   write — accept/deny is a deterministic function of artifact-log state at
   request time), `tdd_artifact_list` (read-only; every row carries `suite:
@@ -243,9 +248,13 @@ The 31 tools group by shape, not by table:
   budget; the default suits a scoped run, and a full suite of a large repo
   needs a larger one. When it runs out the server cancels the run (Vitest
   ends it `interrupted`, so the plugin reporter saves the tests that
-  finished) and returns `{ kind: "timeout", timeoutSeconds, message }`,
-  where `message` names the `timeout` parameter and says to scope the run
-  or raise the budget. The server's own `NODE_PATH` (set by the
+  finished) and returns `{ kind: "timeout", timeoutSeconds, runningFiles?,
+  message }`, where `message` names the `timeout` parameter and says to
+  scope the run or raise the budget. `runningFiles` lists up to 20 test
+  files that had not finished, relative to the project root, and is absent
+  when unknown: look there first for a test that hangs. A worker stuck in
+  synchronous code is killed after a 5 s grace period, so the call still
+  ends (issue 851). The server's own `NODE_PATH` (set by the
   package-manager shim that launched it) is removed for the run and
   restored afterwards, so tests resolve modules from the project rather
   than from the launching install. The same-repository check on
@@ -414,8 +423,8 @@ resolution of `goalId` / `sessionId`). `run_tests` no longer returns
 - `tools/register-agent.ts` — agent registration.
 - `tools/triage-brief.ts`, `tools/wrapup-prompt.ts` — triage / wrapup.
 - `tools/run-tests.ts` — the mutation tool.
-- `tools/_tdd-error-envelope.ts`, `tools/_project-groups.ts` — private
-  shared helpers, not served tools. The union-tool, object-rooted-output
+- `tools/_tdd-error-envelope.ts`, `tools/_project-groups.ts`,
+  `tools/_resolve-project.ts` — private shared helpers, not served tools. The union-tool, object-rooted-output
   and refusal helpers are `@effected/mcp-kit`'s (`McpToolkit.unionTool` /
   `unionHandler`, `ToolOutputSchema.objectRooted`, `ToolRefusal`); see
   [Decision 73](../decisions/73-adoption-helpers-live-in-the-kit.md).

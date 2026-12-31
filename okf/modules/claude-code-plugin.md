@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-23T17:05:03Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 30655158c7633687
+    body: 22c2dcd406a395ea
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -149,9 +149,11 @@ user-invoked skill.[^plugin-claude-md]
   server library).
 - `hooks/<event>/<name>.sh`: one script per hook, grouped by event.
 - `hooks/lib/vitest-agent/`: this plugin's own helpers. `common.sh` holds
-  `va_cli`, `va_is_tdd_agent`, `va_tracked_agent`, `va_mcp_op`, the test-run
+  `va_is_tdd_agent`, `va_tracked_agent`, `va_mcp_op`, the test-run
   detector (`va_test_run_segments` and its wrappers), `va_note_marker`,
-  and `va_claim_call`; it sources `server-fingerprint.sh`, a POSIX `sh`
+  and `va_claim_call`; it sources `find-cli.sh`, which holds `va_cli` and
+  which `session/end-record-worker.sh` also sources on its own, and
+  `server-fingerprint.sh`, a POSIX `sh`
   file the MCP loader also sources, which holds `va_state_dir` and the
   server-record helpers.
   `mcp-version.sh` holds the injection version gate, and
@@ -209,9 +211,10 @@ See [Limitation: The Copilot MCP server cannot locate the
 project](../limitations/copilot-mcp-server-cannot-locate-the-project.md).
 
 Every hook that shells out to the CLI resolves it through `va_cli` in
-`common.sh`.[^common-sh] The order is: (1) `$VITEST_AGENT_CLI_CMD`
-verbatim; (2) the **relative** `node_modules/.bin/vitest-agent` when it is
-executable under the project; (3) `vitest-agent` on `PATH`; (4) otherwise
+`find-cli.sh`.[^common-sh] The order is: (1) `$VITEST_AGENT_CLI_CMD`
+verbatim; (2) the **relative** path of the nearest executable
+`node_modules/.bin/vitest-agent`, walking up from the hook's cwd to the
+repository root, because the cwd is often a subdirectory (issue 796); (3) `vitest-agent` on `PATH`; (4) otherwise
 return `1`, and the call site answers `hook_noop`. Hooks never dispatch
 through a package manager and never fall back to `npx`. Rung 2 is relative
 because call sites expand the result unquoted, as rung 1 may be multi-word,
@@ -493,7 +496,9 @@ fires no such hook, so the dispatcher must supply `chatId` and `runId`
 itself, and every phase-transition request denies with
 `missing_artifact_evidence` unless a mitigation applies. See [Decision
 D21](../decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md)
-for the two mitigations behind the contract.
+for the two mitigations behind the contract. A test file edited only
+through Bash meets the same denial ([Limitation: Bash-only test
+edits](../limitations/bash-only-test-edits.md)).
 
 **Task tools are optional; narration is primary.** The Task-panel tools and
 `TodoWrite` are host-gated and may be absent. Progress narration keyed to
@@ -722,7 +727,7 @@ from the recorded runs, so it has nothing to read there.
 [^claude-manifest]: `../../plugin/builds/claude/.claude-plugin/plugin.json`
 [^copilot-manifest]: `../../plugin/builds/copilot/plugin.json`
 [^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`
-[^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_cli`, `va_tracked_agent`, `va_test_run_segments`, `va_claim_call`)
+[^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_tracked_agent`, `va_test_run_segments`, `va_claim_call`), `../../plugin/hooks/lib/vitest-agent/find-cli.sh` (`va_cli`)
 [^install-drift-check-sh]: `../../plugin/hooks/install-drift/check.sh`
 [^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_server_record`, `va_server_record_find`, `va_server_packages`, `va_state_dir`)
 [^hook-if-bats]: `../../plugin/__test__/hook-if.bats`

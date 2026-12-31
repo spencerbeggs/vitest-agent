@@ -26,10 +26,10 @@ sources:
     resource: ../../packages/reporter/src/githubLog.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 9ebcf840dabe8405
+    body: 1946c1b25f826cc0
 ---
 
 # @vitest-agent/reporter
@@ -142,7 +142,10 @@ first event arrives[^reporter-default]. Two moments matter:
   its `close` as the reporter's `close`.
 - **At `render(input, kit)`** (`:441`) — called once at run end with a
   second, health-aware `ReporterKit`. For a console mode that owns stdout it
-  folds `input.reports` through the synthesizer and reducer, builds
+  folds each of `input.reports` alone through the synthesizer and reducer
+  and merges the states (`foldReports`), because each report's events open
+  with `RunStarted`, which resets a fold: one fold over all of them kept
+  only the last project's failures. It then builds
   `DispatchInputs`, and dispatches through the matrix for one `stdout`
   `RenderedOutput`. In `stream` mode `render` emits no stdout entry — the
   live view already painted the run; the `Actions:` block (suggested

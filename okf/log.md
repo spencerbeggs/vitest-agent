@@ -1,5 +1,21 @@
 # Log
 
+## 2026-12-31
+
+* Updated @vitest-agent/mcp
+* Updated @vitest-agent/plugin
+* Updated @vitest-agent/reporter
+* Updated @vitest-agent/sdk
+* Updated @vitest-agent/ui
+* Added A TDD test edited only through Bash is not accepted as evidence
+* Updated Agent plugin hook environment contract
+* Updated Dispatcher Matrix
+* Updated MCP tool and prompt surface
+* Updated Plugin MCP Loader Execs the Consumer's node_modules/.bin
+* Updated Plugin/Reporter Split
+* Updated run_tests Timeout as a Typed Effect Error
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
+
 ## 2026-12-27
 
 * Updated @vitest-agent/mcp

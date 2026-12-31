@@ -6,7 +6,7 @@ description: The plugin owns lifecycle, persistence, and coverage analysis while
 tags: [architecture]
 generated:
   by: okfit/claude-code
-  at: 2026-10-10T02:40:34Z
+  at: 2026-12-31T18:48:10Z
 verified:
   - by: human:spencer
     at: 2026-09-29T00:00:00Z
@@ -16,7 +16,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 8f55ebbd2b529dd9
+    body: 5ed6e5486d2cc5af
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -109,7 +109,7 @@ The agent plugin manifests (for Claude Code,
 `plugin/builds/claude/.claude-plugin/plugin.json`) declare the plugin name
 `vitest-agent` — a separate identity from the npm packages.
 Hook scripts resolve and call the CLI bin `vitest-agent`
-(`va_cli` in `plugin/hooks/lib/vitest-agent/common.sh`).
+(`va_cli` in `plugin/hooks/lib/vitest-agent/find-cli.sh`).
 
 ## Alternatives rejected
 

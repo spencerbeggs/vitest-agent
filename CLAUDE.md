@@ -117,7 +117,8 @@ Six primary capabilities:
    line on stderr and falls back to `npx --yes @vitest-agent/mcp@6`, pinned to
    the major the hooks were written for), lifecycle
    hooks on pluginfinity's hook library that resolve the CLI via `va_cli`
-   (`VITEST_AGENT_CLI_CMD` override → relative `node_modules/.bin/vitest-agent`
+   (`VITEST_AGENT_CLI_CMD` override → the nearest `node_modules/.bin/vitest-agent`
+   from the hook's cwd up to the repository root, printed as a relative path
    → `vitest-agent` on `PATH` → fail open with a no-op; never a package-manager
    dispatch or `npx`), the `tdd-task` subagent, the free-form `test-engineer` subagent
    (reviews, tests for existing code, failing or flaky tests, coverage,

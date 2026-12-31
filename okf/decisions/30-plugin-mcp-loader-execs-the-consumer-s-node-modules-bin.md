@@ -8,7 +8,7 @@ tags:
   - mcp
 generated:
   by: okfit/claude-code
-  at: 2026-10-27T13:30:27Z
+  at: 2026-12-31T18:48:10Z
 sources:
   - id: plugin-start-mcp-sh
     resource: ../../plugin/bin/start-mcp.sh
@@ -25,7 +25,7 @@ verified:
     at: 2026-10-27T15:50:37Z
 x-okfit-integrity:
   generated:
-    body: 3523392c589ea41d
+    body: b88b5c09290f1716
   verified:
     by: human:spencer
     at: 2026-10-27T15:50:37Z
@@ -98,9 +98,10 @@ propagate it to MCP server subprocesses, so the loader passes its own
 resolved root through explicitly.
 
 **The hooks use the same `.bin`-first preference.**
-`plugin/hooks/lib/vitest-agent/common.sh`'s `va_cli`
-returns `$VITEST_AGENT_CLI_CMD` when set, else the relative
-`node_modules/.bin/vitest-agent` when present, else `vitest-agent` on
+`plugin/hooks/lib/vitest-agent/find-cli.sh`'s `va_cli`
+returns `$VITEST_AGENT_CLI_CMD` when set, else the relative path of the
+nearest `node_modules/.bin/vitest-agent` from the hook's cwd up to the
+repository root, else `vitest-agent` on
 `PATH`, else fails with no output so the call site emits its own no-op
 and exits 0 — hooks never dispatch through a package manager and never
 fall back to `npx`, because a hook fires far more often than the server

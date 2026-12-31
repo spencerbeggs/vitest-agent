@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-27T06:26:53Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 8f13fdaae029ce03
+    body: ff91dd5a5bdb80e4
 ---
 
 # @vitest-agent/plugin
@@ -627,6 +627,12 @@ a marker that young. A string command runs through `shellCommand`:
 `windowsVerbatimArguments`, which is what Node's `shell` option spawns; an
 argv array runs the executable directly.
 
+On failure `runScript` writes the captured stderr and stdout to the process
+streams, then throws the `CommandFailedError`. Its `message` also ends with
+a tail of both streams (`formatOutputTail` in `utils/output-tail.ts`, ANSI
+escapes removed, at most 80 lines and 4 KiB together), because `run_tests`
+returns the message and never the process streams (issue 775).
+
 ## Test annotations and test artifacts
 
 `packages/plugin/src/reporter.ts` ingests Vitest 5's `context.annotate`
@@ -941,8 +947,9 @@ it into `scope.key` and `scope.repeatable` (issue #802).
   not `silent`), the plugin writes a plain-text, ANSI-free summary to stderr
   (`utils/failure-summary.ts`, stripping with cli-kit's `Fmt.stripAnsi`): a count header such as `vitest-agent: 3 failed
   tests in 2 files, 1 unhandled error`, then `FAIL <file> > <test>` with the
-  first error line, module-level errors, and `ERROR` lines for unhandled
-  errors, capped at 15 lines with a `... N more` line. It is the plugin's last
+  first error line and its assertion or last line (the sdk's
+  `excerptFailureMessage`), module-level errors, and `ERROR` lines for
+  unhandled errors, capped at 15 lines with a `... N more` line. It is the plugin's last
   stderr write of the run (Vitest's coverage reporting can still write after it), so `vitest doctor`, which keeps the last 15 stderr lines
   of each trial run, now shows the real cause. A `silent` config still gives
   doctor "no error output". In `stream` mode the live view is still mounted

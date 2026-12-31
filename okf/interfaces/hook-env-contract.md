@@ -26,6 +26,8 @@ sources:
     resource: ../../plugin/hooks/subagent/start-tdd.sh
   - id: stop-tdd-sh
     resource: ../../plugin/hooks/subagent/stop-tdd.sh
+  - id: find-cli-sh
+    resource: ../../plugin/hooks/lib/vitest-agent/find-cli.sh
   - id: end-record-worker-sh
     resource: ../../plugin/hooks/session/end-record-worker.sh
   - id: server-fingerprint-sh
@@ -36,10 +38,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T21:45:35Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 4f895050260c92a1
+    body: b735199fcaf2a303
 ---
 
 # Agent plugin hook environment contract
@@ -130,13 +132,20 @@ session (`CLAUDE_CODE_SESSION_ID` / `COPILOT_AGENT_SESSION_ID`), else to
 ## `VITEST_AGENT_CLI_CMD` override and CLI resolution order
 
 Every hook that shells out to the CLI resolves it through `va_cli` in
-`hooks/lib/vitest-agent/common.sh`, in this order[^common-sh]:
+`hooks/lib/vitest-agent/find-cli.sh`, the one definition of the lookup.
+`common.sh` sources it for the hooks, and `session/end-record-worker.sh`,
+which cannot source the hook library, sources it alone. The order
+is[^find-cli-sh]:
 
 1. `$VITEST_AGENT_CLI_CMD` verbatim, when non-empty. This is an operator
    or test-harness override, expanded unquoted by call sites.
-2. The **relative** path `node_modules/.bin/vitest-agent`, when
-   `<dir>/node_modules/.bin/vitest-agent` is executable. That is the
-   carrier's bin. The path is relative on purpose: call sites expand it
+2. `node_modules/.bin/vitest-agent` in `<dir>` or the nearest directory
+   above it that has an executable one, no higher than the repository root
+   (the directory that holds `.git`). That is the carrier's bin. `<dir>` is
+   the hook's cwd, which follows the session's `cd`, so it is often a
+   subdirectory of the project (issue 796). The printed path is
+   **relative** to `<dir>` (`../../node_modules/.bin/vitest-agent` from two
+   levels down) on purpose: call sites expand it
    unquoted, which a multi-word rung 1 requires, so an absolute path with a
    space would word-split. Every call site therefore runs behind a
    load-bearing `cd "<dir>" &&`.
@@ -279,7 +288,8 @@ written by a hook; a human (or a hook author debugging) sets them:
 - The four id session values are set by the time any post-`SessionStart`
   hook or Bash tool call runs, on a host that sends `transcript_path`.
   `VITEST_AGENT_MCP_VERSION` may be unset on any host.
-- `va_cli`'s order (override, local `.bin`, `PATH`, fail open) never
+- `va_cli`'s order (override, nearest `.bin` up to the repository root,
+  `PATH`, fail open) never
   changes without every call site changing in the same edit.
 - The allow list grants tool-name-level auto-permission for every action
   except `delete`, which `mcp.sh` always leaves to the prompt.
@@ -303,6 +313,7 @@ consumes it.
 [^pre-tool-use-mcp-sh]: `../../plugin/hooks/pre-tool-use/mcp.sh`
 [^start-tdd-sh]: `../../plugin/hooks/subagent/start-tdd.sh`
 [^stop-tdd-sh]: `../../plugin/hooks/subagent/stop-tdd.sh`
+[^find-cli-sh]: `../../plugin/hooks/lib/vitest-agent/find-cli.sh`
 [^end-record-worker-sh]: `../../plugin/hooks/session/end-record-worker.sh`
 [^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_state_dir`, `va_server_record`, `va_server_record_find`)
 [^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`
