@@ -460,3 +460,37 @@ describe("stream mode Actions block", () => {
 		expect(written.join("")).not.toContain("Actions:");
 	});
 });
+
+// Each report's event stream opens with `RunStarted`, which resets the fold.
+describe("DefaultVitestAgentReporter — a run of several projects", () => {
+	it("should keep the failure and counts of an earlier project when a later one passes", () => {
+		const kit = makeKit("agent");
+		const reporter = asSingle(DefaultVitestAgentReporter(kit));
+		const failing = makeReport({
+			project: "a",
+			reason: "failed",
+			summary: { total: 1, passed: 0, failed: 1, skipped: 0, duration: 10 },
+			failed: [
+				{
+					file: "src/a.test.ts",
+					state: "failed",
+					tests: [
+						{
+							name: "adds",
+							fullName: "adds",
+							state: "failed",
+							errors: [{ message: "expected 2 to equal 1" }],
+						},
+					],
+				},
+			],
+			failedFiles: ["src/a.test.ts"],
+		});
+		const input = makeInput({ reports: [failing, makeReport({ project: "b" })] });
+
+		const content = consoleOutputs(reporter.render(input, kit))[0]?.content ?? "";
+
+		expect(content).toContain("Failures:\n- src/a.test.ts > adds\n  expected 2 to equal 1\n");
+		expect(content).toContain("Total: 1/2 passed, 1 failed");
+	});
+});

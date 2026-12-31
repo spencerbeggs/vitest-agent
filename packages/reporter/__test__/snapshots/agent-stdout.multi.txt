@@ -3,12 +3,18 @@ Projects (3):
   ✓ beta   2 passed (1s)
   ✓ gamma  9 passed (1m 5s)
 
+Failures:
+- src/math.test.ts > math > adds
+  AssertionError: expected 3 to be 4
+  - 4
+  + 3
+- src/math.test.ts > math > waits
+  Test timed out in 5000ms.
+
 Coverage targets: ⚠ missed (lines 82.75% of 90%). 3 files are below target. This does not fail the run.
 Trend: regressing (7 runs)
 
 Total: 15/18 passed, 1 failed, 1 timed out, 1 skipped (1m 7s)
-
-Use `file_coverage` to find uncovered functions.
 
 Stray output: tests wrote 4 lines directly to stdout and stderr, bypassing Vitest's console capture. A child process with inherited stdio is the usual cause; pass `stdio: "pipe"`.
   stderr: Preparing worktree (new branch 'x')
