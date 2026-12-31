@@ -1,5 +1,7 @@
 import type { CellOptions, DispatchInputs } from "@vitest-agent/sdk";
+import { formatUnhandledErrorLines } from "../../errored-run.js";
 import type { Cell } from "../cell-types.js";
+import { withErroredRun } from "../errored-cell.js";
 import { buildFooter } from "../footer.js";
 import {
 	formatCoverageTargetLine,
@@ -22,6 +24,8 @@ const renderAgent = (inputs: DispatchInputs, opts: CellOptions): string => {
 		}
 		sections.push(failureLines);
 	}
+	const unhandled = formatUnhandledErrorLines(inputs.state.unhandledErrors);
+	if (unhandled.length > 0) sections.push([...unhandled]);
 	const summaryLines: string[] = [];
 	const target = formatCoverageTargetLine(inputs.state);
 	if (target !== null) summaryLines.push(target);
@@ -35,5 +39,5 @@ const renderAgent = (inputs: DispatchInputs, opts: CellOptions): string => {
 };
 
 export const renderWorkspaceFail: Cell = {
-	agent: renderAgent,
+	agent: withErroredRun(renderAgent),
 };

@@ -134,6 +134,7 @@ describe("formatFailure", () => {
 		expect(lines).toEqual([
 			"- src/a.test.ts > suite > does it [new-failure]",
 			"  expected 1 to be 2",
+			"  ... 1 more line (use the test_errors MCP tool for the full message)",
 			"  - Expected",
 			"  + Received",
 			"  ",
@@ -153,7 +154,8 @@ describe("formatFailure", () => {
 		);
 		expect(lines[0]).toBe(`- src/a.test.ts > suite > ${"t".repeat(100)}`);
 		expect(lines[1]).toBe(`  ${"m".repeat(37)}…`);
-		expect(lines[2]).toBe(`  + ${"b".repeat(35)}…`);
+		expect(lines[2]).toBe("  ... line cut (use the test_errors MCP tool for the full message)");
+		expect(lines[3]).toBe(`  + ${"b".repeat(35)}…`);
 	});
 
 	it("renders the failed attempt's trace steps as a Trace block under the diff", () => {

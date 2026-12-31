@@ -24,8 +24,9 @@ import type {
 	TestRecord,
 	TrendSummary,
 } from "@vitest-agent/sdk";
-import { coverageVerdictOfState, formatCoverageVerdict } from "@vitest-agent/sdk";
+import { coverageVerdictOfState, excerptFailureMessage, formatCoverageVerdict } from "@vitest-agent/sdk";
 import { formatTotalsLine } from "../counts.js";
+import { isSuiteFailure, suiteErrorLines } from "../errored-run.js";
 import { formatDisplayDuration } from "../format-duration.js";
 import { statusGlyph } from "../theme.js";
 import { formatTraceStepLines } from "../trace-steps.js";
@@ -56,6 +57,7 @@ export const formatTotals = (state: RenderState): string => {
 	return formatTotalsLine({
 		label: "Tests",
 		...state.totals,
+		unhandledErrors: state.unhandledErrors.length,
 		...(modules !== undefined && modules > 0 ? { suffix: `across ${modules} files` } : {}),
 	});
 };
@@ -126,8 +128,18 @@ export const formatFailure = (
 			{ wrap: false },
 		),
 	];
-	if (f.error?.message !== undefined) {
-		parts.push(Doc.line(f.error.message.split("\n", 1)[0] ?? "", { truncate: true }));
+	if (f.error !== undefined && isSuiteFailure(f)) {
+		for (const line of suiteErrorLines(f.error)) parts.push(Doc.line(line, { wrap: false }));
+	} else if (f.error?.message !== undefined) {
+		const { lines, omitted } = excerptFailureMessage(Fmt.stripAnsi(f.error.message));
+		for (const line of lines) parts.push(Doc.line(line, { truncate: true }));
+		const cut = omitted > 0 ? `${Fmt.plural(omitted, "more line")}` : undefined;
+		const clipped = lines.some((line) => Fmt.width(line) > Math.max(20, width - 2));
+		if (cut !== undefined || clipped) {
+			parts.push(
+				Doc.line(`... ${cut ?? "line cut"} (use the test_errors MCP tool for the full message)`, { wrap: false }),
+			);
+		}
 	}
 	if (f.error?.diff !== undefined) parts.push(Doc.diffText(f.error.diff, { truncate: true }));
 	for (const line of formatTraceStepLines(f.error?.traceSteps)) parts.push(Doc.line(line, { truncate: true }));

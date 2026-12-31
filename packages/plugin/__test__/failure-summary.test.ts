@@ -27,9 +27,9 @@ describe("formatFailureSummary", () => {
 		expect(formatFailureSummary([report([], [], "passed")], "passed")).toBeUndefined();
 	});
 
-	it("summarizes one failed test with its first message line", () => {
+	it("summarizes one failed test with its first and last message lines", () => {
 		const out = formatFailureSummary([report([mod("a.test.ts", [{ name: "t1", msg: "boom\nsecond" }])])], "failed");
-		expect(out).toBe("vitest-agent: 1 failed test in 1 file\n  FAIL a.test.ts > t1\n    boom");
+		expect(out).toBe("vitest-agent: 1 failed test in 1 file\n  FAIL a.test.ts > t1\n    boom\n    second");
 	});
 
 	it("includes a module-only error with zero failed tests", () => {
@@ -87,6 +87,33 @@ describe("formatFailureSummary", () => {
 		);
 		expect(out).toContain("    red");
 		expect(out).not.toContain("\u001b");
+	});
+});
+
+// The assertion of a command-wrapping error sits lines below its first.
+describe("formatFailureSummary — multi-line messages", () => {
+	const message = "Command failed: node cli.js\nstdout:\nAssertionError: expected 2 to equal 1\n\nexit 1";
+
+	it("should keep the assertion line of a failed test and an unhandled error", () => {
+		const out = formatFailureSummary([report([mod("a.test.ts", [{ name: "t", msg: message }])], [message])], "failed");
+
+		expect(out?.split("\n").slice(1)).toEqual([
+			"  FAIL a.test.ts > t",
+			"    Command failed: node cli.js",
+			"    AssertionError: expected 2 to equal 1",
+			"  ERROR Command failed: node cli.js",
+			"    AssertionError: expected 2 to equal 1",
+		]);
+	});
+
+	it("should stay within 15 lines when every entry has two message lines", () => {
+		const tests = Array.from({ length: 20 }, (_, i) => ({ name: `t${i}`, msg: message }));
+
+		const lines = formatFailureSummary([report([mod("a.test.ts", tests)])], "failed")?.split("\n") ?? [];
+
+		expect(lines.length).toBeLessThanOrEqual(15);
+		expect(lines.at(-1)).toMatch(/^ {2}\.\.\. \d+ more$/);
+		expect(lines.filter((line) => line.includes("AssertionError"))).toHaveLength(4);
 	});
 });
 

@@ -64,6 +64,7 @@ export * from "./utils/coverage-regression.js";
 export * from "./utils/coverage-verdict.js";
 export * from "./utils/detect-non-default-discover-strategy.js";
 export { isTimeoutError } from "./utils/detect-timeout.js";
+export { excerptFailureMessage } from "./utils/excerpt-failure-message.js";
 export * from "./utils/format-scoped-coverage-note.js";
 export * from "./utils/function-boundary.js";
 export * from "./utils/match-vitest-command.js";

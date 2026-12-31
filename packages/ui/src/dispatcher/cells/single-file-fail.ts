@@ -1,5 +1,7 @@
 import type { CellOptions, DispatchInputs } from "@vitest-agent/sdk";
+import { formatUnhandledErrorLines } from "../../errored-run.js";
 import type { Cell } from "../cell-types.js";
+import { withErroredRun } from "../errored-cell.js";
 import { buildFooter } from "../footer.js";
 import { formatDisplayDuration, formatFailure, soleModulePath } from "../helpers.js";
 
@@ -22,9 +24,10 @@ const renderAgent = (inputs: DispatchInputs, opts: CellOptions): string => {
 			sections.push(...formatFailure(failure, DEFAULT_WIDTH, opts.link));
 		}
 	}
+	sections.push(...formatUnhandledErrorLines(inputs.state.unhandledErrors));
 	return `${sections.join("\n")}\n${buildFooter(inputs)}`;
 };
 
 export const renderSingleFileFail: Cell = {
-	agent: renderAgent,
+	agent: withErroredRun(renderAgent),
 };

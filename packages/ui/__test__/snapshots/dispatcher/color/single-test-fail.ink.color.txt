@@ -1,4 +1,5 @@
 [failure]✗[/failure] math > divides (7ms)
+Tests: 0/1 passed, 1 failed (30ms)
 - src/math.test.ts > math > divides [new-failure]
   expected 0.5 to equal 0.5000001
   - 0.5000001
