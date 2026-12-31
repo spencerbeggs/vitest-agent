@@ -34,6 +34,7 @@ import { publishConfigSuggestedActions, suggestedActionsFromValidation } from ".
 import { ConfigurationError } from "./utils/configuration-error.js";
 import { ensureGithubActionsReporter } from "./utils/ensure-github-reporter.js";
 import { isBenignViteSourceMapWarning } from "./utils/is-benign-vite-source-map-warning.js";
+import { formatOutputTail } from "./utils/output-tail.js";
 import { assertFlatScope } from "./utils/report-writer.js";
 import { resolveCoverageDirIsolation } from "./utils/resolve-coverage-dir-isolation.js";
 import { PERSIST_ENV_VAR, resolvePersistence } from "./utils/resolve-persistence.js";
@@ -736,7 +737,10 @@ export namespace AgentPlugin {
 	 *
 	 * On failure the captured stderr and stdout are written to their respective
 	 * streams before the `CommandFailedError` is thrown, so the error is still
-	 * visible to humans and surfaced in CI logs.
+	 * visible to humans and surfaced in CI logs. The error's `message` also
+	 * ends with a bounded tail of both, ANSI escapes removed, because an
+	 * in-process runner such as the MCP `run_tests` tool reports the message
+	 * alone.
 	 *
 	 * ```ts
 	 * // vitest.setup.ts
@@ -753,6 +757,13 @@ export namespace AgentPlugin {
 		const failure = outcome.failure;
 		if (failure.stderr !== undefined && failure.stderr.length > 0) process.stderr.write(failure.stderr);
 		if (failure.stdout !== undefined && failure.stdout.length > 0) process.stdout.write(failure.stdout);
+		// `run_tests` returns only the message, never the process streams (#775),
+		// so the message carries the tail. An own property shadows the class's
+		// output-free getter; the class, tag and fields stay as they are.
+		Object.defineProperty(failure, "message", {
+			configurable: true,
+			value: `${failure.message}${formatOutputTail(failure.stderr, failure.stdout)}`,
+		});
 		throw failure;
 	}
 }
