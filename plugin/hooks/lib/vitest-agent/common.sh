@@ -6,7 +6,7 @@
 # hook_debug) and the session env. This file holds only what is specific to
 # vitest-agent:
 #
-#   va_cli <dir>            resolve the vitest-agent CLI for a project
+#   va_cli <dir>            resolve the vitest-agent CLI for a directory (find-cli.sh)
 #   va_is_tdd_agent <type>  is this agent_type the tdd-task subagent?
 #   va_tracked_agent <type> the name of a subagent this plugin registers, or fail
 #   va_mcp_op <tool-name>   strip this plugin's MCP prefix from a tool name
@@ -65,42 +65,10 @@ else
 fi
 
 # --- CLI resolution ----------------------------------------------------------
-# House hook-resolution order (never `<pm> exec`, never `npx`): a hook fires
-# far more often than a server starts, so a silent multi-second `npx`
-# download — or a package-manager dispatch whose behavior depends on which PM
-# happens to be installed — is not acceptable on this hot path. Contrast with
-# bin/start-mcp.sh, which starts once per session and may fall back to a
-# major-pinned `npx` as a last resort.
-#
-# Resolution order:
-#   1. $VITEST_AGENT_CLI_CMD override — word-split by the caller, never quoted
-#      as one token. Also the seam every bats test uses to stub the CLI.
-#   2. `<dir>/node_modules/.bin/vitest-agent` — the bin the
-#      `@vitest-agent/plugin` carrier links into every consumer (issue #412) —
-#      printed as a RELATIVE path, because call sites expand it unquoted after
-#      `cd "<dir>"`, so a space in the project path cannot word-split it.
-#   3. `vitest-agent` on PATH.
-#   4. Fail: return 1 and print nothing. Every call site falls back to its own
-#      no-op response — the resolution failing must never block a tool call.
-#
-#   cli=$(va_cli "$cwd") || { hook_noop; exit 0; }
-#   (cd "$cwd" && $cli agent record turn ...)   # unquoted on purpose
-va_cli() {
-	local dir="$1"
-	if [ -n "${VITEST_AGENT_CLI_CMD:-}" ]; then
-		printf '%s\n' "${VITEST_AGENT_CLI_CMD}"
-		return 0
-	fi
-	if [ -x "$dir/node_modules/.bin/vitest-agent" ]; then
-		printf '%s\n' "node_modules/.bin/vitest-agent"
-		return 0
-	fi
-	if command -v vitest-agent >/dev/null 2>&1; then
-		printf '%s\n' "vitest-agent"
-		return 0
-	fi
-	return 1
-}
+# va_cli lives in its own file because session/end-record-worker.sh needs it
+# without the hook library.
+# shellcheck source=find-cli.sh
+. "${BASH_SOURCE[0]%/*}/find-cli.sh"
 
 # --- agent matching ----------------------------------------------------------
 # Claude Code sends `agent_type` as "vitest-agent:tdd-task" in SubagentStart
@@ -551,7 +519,10 @@ va_claim_call() {
 # --- small helpers -----------------------------------------------------------
 va_now() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 
-# The `name` of <dir>/package.json, or "unknown".
+# The `name` of <dir>/package.json, or of the session project's when <dir> is a
+# subdirectory without one, or "unknown".
 va_project_name() {
-	jq -r '.name // "unknown"' <"$1/package.json" 2>/dev/null || printf 'unknown\n'
+	local dir="$1"
+	[ -f "$dir/package.json" ] || dir="${VITEST_AGENT_PROJECT_DIR:-$dir}"
+	jq -r '.name // "unknown"' <"$dir/package.json" 2>/dev/null || printf 'unknown\n'
 }

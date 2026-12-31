@@ -35,17 +35,11 @@ fi
 
 script_debug "chat_id=$chat_id cwd=$cwd reason=$reason"
 
-# The CLI resolution rules live with the hooks; this script cannot source the
-# hook library (it owns stdin and the response), so it repeats the four rungs.
-if [ -n "${VITEST_AGENT_CLI_CMD:-}" ]; then
-	cli="$VITEST_AGENT_CLI_CMD"
-elif [ -x "$cwd/node_modules/.bin/vitest-agent" ]; then
-	cli="node_modules/.bin/vitest-agent"
-elif command -v vitest-agent >/dev/null 2>&1; then
-	cli="vitest-agent"
-else
-	exit 0
-fi
+# This script cannot source the hook library (it owns stdin and the response),
+# so it takes the CLI lookup alone.
+# shellcheck source=/dev/null
+. "$(dirname "$0")/../lib/vitest-agent/find-cli.sh"
+cli=$(va_cli "$cwd") || exit 0
 
 ended_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
