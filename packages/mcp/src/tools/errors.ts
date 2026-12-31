@@ -6,10 +6,12 @@
 //   - is the `Tool.make` `success` schema, so the `outputSchema` served
 //     to MCP stays in lockstep with what the handler actually emits.
 
+import { ToolRefusal } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
 import { TraceStep } from "@vitest-agent/sdk";
 import { Effect, Schema } from "effect";
 import { Tool } from "effect/ai";
+import { OptionalProject, resolveProject } from "./_resolve-project.js";
 
 /** One annotation attached to a failing test, surfaced with its error. */
 export const TestErrorAnnotation = Schema.Struct({
@@ -123,7 +125,7 @@ type TestErrorAnnotationType = Schema.Schema.Type<typeof TestErrorAnnotation>;
  * @public
  */
 export const TestErrorsInput = Schema.Struct({
-	project: Schema.String.annotate({ description: "Project name (required)" }),
+	project: OptionalProject,
 	errorName: Schema.optionalKey(Schema.String).annotate({ description: "Filter to a specific error name" }),
 });
 /**
@@ -138,41 +140,45 @@ export type TestErrorsInputType = Schema.Schema.Type<typeof TestErrorsInput>;
  *
  * @public
  */
-export const handleTestErrors = (input: TestErrorsInputType): Effect.Effect<TestErrorsResultType, never, DataReader> =>
-	Effect.gen(function* () {
-		const reader = yield* DataReader;
-		const errors = yield* reader.getErrors(input.project, input.errorName);
-		// One read per distinct (testFullName, moduleFile) pair: several
-		// errors routinely share a test, and a non-test scope
-		// (`module` / `unhandled`) has no test to annotate at all.
-		const cache = new Map<string, ReadonlyArray<TestErrorAnnotationType>>();
-		const rows: Array<Schema.Schema.Type<typeof TestErrorRow>> = [];
-		for (const error of errors) {
-			if (error.testFullName === null) {
-				rows.push({ ...error, annotations: [] });
-				continue;
+export const handleTestErrors = (
+	input: TestErrorsInputType,
+): Effect.Effect<TestErrorsResultType, ToolRefusal, DataReader> =>
+	Effect.flatMap(resolveProject(input.project), (project) =>
+		Effect.gen(function* () {
+			const reader = yield* DataReader;
+			const errors = yield* reader.getErrors(project, input.errorName);
+			// One read per distinct (testFullName, moduleFile) pair: several
+			// errors routinely share a test, and a non-test scope
+			// (`module` / `unhandled`) has no test to annotate at all.
+			const cache = new Map<string, ReadonlyArray<TestErrorAnnotationType>>();
+			const rows: Array<Schema.Schema.Type<typeof TestErrorRow>> = [];
+			for (const error of errors) {
+				if (error.testFullName === null) {
+					rows.push({ ...error, annotations: [] });
+					continue;
+				}
+				const key = `${error.testFullName}\u0000${error.moduleFile ?? ""}`;
+				let annotations = cache.get(key);
+				if (annotations === undefined) {
+					// Projected down to the declared shape: the reader row also
+					// carries `id` and `attachments`, and an undeclared key would
+					// fail the served structuredContent validation against the
+					// outputSchema derived from `TestErrorRow`.
+					annotations = (yield* reader.getAnnotationsForTest(project, error.testFullName, {
+						...(error.moduleFile !== null && { modulePath: error.moduleFile }),
+					})).map((a) => ({ type: a.type, message: a.message, ...(a.location && { location: a.location }) }));
+					cache.set(key, annotations);
+				}
+				rows.push({ ...error, annotations });
 			}
-			const key = `${error.testFullName}\u0000${error.moduleFile ?? ""}`;
-			let annotations = cache.get(key);
-			if (annotations === undefined) {
-				// Projected down to the declared shape: the reader row also
-				// carries `id` and `attachments`, and an undeclared key would
-				// fail the served structuredContent validation against the
-				// outputSchema derived from `TestErrorRow`.
-				annotations = (yield* reader.getAnnotationsForTest(input.project, error.testFullName, {
-					...(error.moduleFile !== null && { modulePath: error.moduleFile }),
-				})).map((a) => ({ type: a.type, message: a.message, ...(a.location && { location: a.location }) }));
-				cache.set(key, annotations);
-			}
-			rows.push({ ...error, annotations });
-		}
-		return {
-			project: input.project,
-			...(input.errorName !== undefined && { errorName: input.errorName }),
-			count: rows.length,
-			errors: rows,
-		};
-	}).pipe(Effect.orDie);
+			return {
+				project,
+				...(input.errorName !== undefined && { errorName: input.errorName }),
+				count: rows.length,
+				errors: rows,
+			};
+		}).pipe(Effect.orDie),
+	);
 
 /**
  * The Effect-native `test_errors` tool.
@@ -184,6 +190,7 @@ export const testErrorsTool = Tool.make("test_errors", {
 		"Use when a test fails and you need error detail, diffs, and the cite-able test_errors.id / stack_frames.id values needed by hypothesis (action: record). Returns a typed JSON object in structuredContent; read structuredContent.errors[].",
 	parameters: TestErrorsInput,
 	success: TestErrorsResult,
+	failure: ToolRefusal,
 	dependencies: [DataReader],
 })
 	.annotate(Tool.Title, "Test errors")
