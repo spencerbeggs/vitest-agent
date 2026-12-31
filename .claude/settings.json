@@ -3,7 +3,7 @@
 	"enabledPlugins": {
 		"api-docs@spencerbeggs": true,
 		"effected@spencerbeggs": true,
-		"okfit@spencerbeggs": true,
+		"okfit@okfit": true,
 		"pluginfinity@spencerbeggs": true,
 		"silk@savvy-web-systems": true,
 		"superpowers@claude-plugins-official": true,
