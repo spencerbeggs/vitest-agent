@@ -45,12 +45,14 @@ const TddBehaviorDeleteOk = Schema.Struct({
 });
 
 const TddBehaviorGetFound = Schema.Struct({
+	...ToolOutcome.ok,
 	action: Schema.Literal("get"),
 	found: Schema.Literal(true),
 	behavior: BehaviorDetail.annotate({ description: "Behavior with parentGoal + dependencies[]." }),
 });
 
 const TddBehaviorGetMissing = Schema.Struct({
+	...ToolOutcome.ok,
 	action: Schema.Literal("get"),
 	found: Schema.Literal(false),
 	id: Schema.Number,
@@ -238,8 +240,8 @@ export const handleTddBehavior = (
 						const reader = yield* DataReader;
 						const opt = yield* reader.getBehaviorById(variant.id);
 						return Option.isNone(opt)
-							? { action: "get" as const, found: false as const, id: variant.id }
-							: { action: "get" as const, found: true as const, behavior: opt.value };
+							? { ok: true as const, action: "get" as const, found: false as const, id: variant.id }
+							: { ok: true as const, action: "get" as const, found: true as const, behavior: opt.value };
 					}),
 				list_by_goal: (variant) =>
 					Effect.gen(function* () {
