@@ -1,5 +1,11 @@
 # Log
 
+## 2027-01-01
+
+* Updated Plugin MCP Loader Execs the Consumer's node_modules/.bin
+* Updated Plugin/Reporter Split
+* Updated run_tests Timeout as a Typed Effect Error
+
 ## 2026-12-31
 
 * Updated @vitest-agent/mcp
