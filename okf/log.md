@@ -5,6 +5,10 @@
 * Updated Plugin MCP Loader Execs the Consumer's node_modules/.bin
 * Updated Plugin/Reporter Split
 * Updated run_tests Timeout as a Typed Effect Error
+* Updated @vitest-agent/engine
+* Updated @vitest-agent/plugin
+* Updated @vitest-agent/sdk
+* Updated @vitest-agent/ui
 
 ## 2026-12-31
 

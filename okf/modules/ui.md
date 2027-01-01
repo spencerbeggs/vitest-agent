@@ -13,7 +13,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-31T18:48:10Z
+  at: 2027-01-01T03:32:44Z
 sources:
   - id: ui-src
     resource: ../../packages/ui/src/index.ts
@@ -43,7 +43,7 @@ sources:
     resource: ../../packages/ui/__test__/boundaries.test.ts
 x-okfit-integrity:
   generated:
-    body: a4d6612e3c5699ce
+    body: 72a586414cf97c4e
 ---
 
 # @vitest-agent/ui
@@ -220,7 +220,9 @@ place of 0/0 totals (issues 865 and 793); the cells get this from
 `withErroredRun` (`dispatcher/errored-cell.ts`), which wraps all four.
 `formatUnhandledErrorLines` builds the `Unhandled errors:` block: the first
 error with up to 40 message lines, each later one with its first line, and
-each with its location when the stack names one outside dependencies.
+each with its location when the stack names one outside dependencies. Cut
+lines there name no tool, because a run that failed before collection is not
+recorded and `test_errors` would answer about another run.
 
 `NO_COLOR` is still read directly by the renderers; moving that decision
 to the kit is later work.

@@ -6,6 +6,7 @@ import type { AgentReport, DispatchInputs, ProjectSummary, RenderState } from "@
 import { describe, expect, it } from "vitest";
 import { classifyOutcome, classifyRunShape } from "../src/dispatcher/classify.js";
 import { dispatch } from "../src/dispatcher/dispatch.js";
+import { errorLocation } from "../src/errored-run.js";
 import { reduceRenderStateAll } from "../src/reducer.js";
 import { renderAgent } from "../src/render-agent.js";
 import { synthesizeFromAgentReport } from "../src/synthesize.js";
@@ -71,14 +72,39 @@ describe("a run that errored before any test", () => {
 		});
 	}
 
-	it("should bound a long error message and name test_errors for the rest", () => {
+	it("should bound a long error message without naming a tool that has no record of it", () => {
 		const message = ["setup failed", ...Array.from({ length: 200 }, (_, i) => `line ${i + 1}`)].join("\n");
 
 		const output = renderAgent(stateOf(report({ unhandledErrors: [{ message }] })));
 
-		expect(output).toContain("- setup failed\n  ... 161 lines omitted (use the test_errors MCP tool");
+		expect(output).toContain("- setup failed\n  ... 161 lines omitted\n");
 		expect(output).toContain("  line 200");
 		expect(output).not.toContain("line 161\n");
+	});
+});
+
+describe("the location of an error", () => {
+	for (const [frame, expected] of [
+		["at setup (/repo/vitest.setup.ts:5:3)", "/repo/vitest.setup.ts:5:3"],
+		["at /repo/src/a.ts:1:2", "/repo/src/a.ts:1:2"],
+		["    at file:///repo/src/a.ts:10:20  ", "file:///repo/src/a.ts:10:20"],
+		["at run (C:\\repo\\a.ts:3:4)", "C:\\repo\\a.ts:3:4"],
+		["Error: see a.ts:3:4 for details", undefined],
+		["at native", undefined],
+	] as const) {
+		it(`should read ${expected ?? "nothing"} from "${frame.trim()}"`, () => {
+			expect(errorLocation(frame)).toBe(expected);
+		});
+	}
+
+	it("should read a very long stack line in linear time", () => {
+		const startedAt = performance.now();
+
+		const location = errorLocation(`Error: ${"!".repeat(200_000)}\nat /repo/a.ts:1:2`);
+
+		expect(location).toBe("/repo/a.ts:1:2");
+		// The quadratic version takes tens of seconds here.
+		expect(performance.now() - startedAt).toBeLessThan(1000);
 	});
 });
 

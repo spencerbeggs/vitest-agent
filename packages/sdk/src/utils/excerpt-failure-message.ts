@@ -1,4 +1,6 @@
-// An assertion, wherever it sits in a multi-line message.
+const NAMED_ASSERTION = /\bAssertionError\b/;
+// Loose: source lines and command output can read like this too, so a named
+// assertion anywhere in the message wins over it.
 const ASSERTION_LINE = /\bAssertionError\b|\bexpected\b.*\b(to|but|received)\b/i;
 
 /**
@@ -21,7 +23,10 @@ export const excerptFailureMessage = (
 		.filter((line) => line !== "");
 	const [first, ...rest] = all;
 	if (first === undefined) return { lines: [], omitted: 0 };
-	const key = rest.find((line) => ASSERTION_LINE.test(line)) ?? (ASSERTION_LINE.test(first) ? undefined : rest.at(-1));
+	const key =
+		rest.find((line) => NAMED_ASSERTION.test(line)) ??
+		rest.find((line) => ASSERTION_LINE.test(line)) ??
+		(ASSERTION_LINE.test(first) ? undefined : rest.at(-1));
 	const lines = key === undefined ? [first] : [first, key];
 	return { lines, omitted: all.length - lines.length };
 };

@@ -30,7 +30,8 @@ export const isSuiteFailure = (f: FailureRecord): boolean =>
 /** A suite-level error in full: its message lines, then its location when known. */
 export const suiteErrorLines = (error: ReportError): ReadonlyArray<string> => {
 	const location = errorLocation(error.stack);
-	return [...errorLines(error.message), ...(location !== undefined ? [`at ${location}`] : [])];
+	const message = errorLines(error.message, " (use the test_errors MCP tool for the full message)");
+	return [...message, ...(location !== undefined ? [`at ${location}`] : [])];
 };
 
 /**
@@ -46,29 +47,36 @@ export const erroredBeforeTests = (state: RenderState): boolean => {
 
 /**
  * The non-blank lines of a message, escape-free and bounded: a long one keeps
- * its first line and its end, and names how to read the rest.
+ * its first line and its end. `hint` follows the count of omitted lines.
  */
-export const errorLines = (message: string): ReadonlyArray<string> => {
+export const errorLines = (message: string, hint = ""): ReadonlyArray<string> => {
 	const all = Fmt.sanitize(message)
 		.split(/\r?\n/)
 		.filter((line) => line.trim() !== "")
 		.map((line) => Fmt.truncate(line.trimEnd(), MAX_ERROR_WIDTH));
 	if (all.length <= MAX_ERROR_LINES) return all;
-	return [
-		all[0] ?? "",
-		`... ${all.length - MAX_ERROR_LINES} lines omitted (use the test_errors MCP tool for the full message)`,
-		...all.slice(1 - MAX_ERROR_LINES),
-	];
+	return [all[0] ?? "", `... ${all.length - MAX_ERROR_LINES} lines omitted${hint}`, ...all.slice(1 - MAX_ERROR_LINES)];
 };
 
-const FRAME_LOCATION = /([^\s()]+:\d+:\d+)\)?\s*$/;
+const FRAME_LOCATION = /^.+:\d+:\d+$/;
+
+/**
+ * The last token of a stack line, without the parentheses around it. Cut out
+ * before the pattern runs: an unanchored match over the whole line is
+ * quadratic, and a stack opens with the message, which can be any length.
+ */
+const lastToken = (line: string): string => {
+	const trimmed = line.trimEnd();
+	const end = trimmed.endsWith(")") ? trimmed.slice(0, -1) : trimmed;
+	return end.split(/[\s()]/).at(-1) ?? "";
+};
 
 /** `file:line:column` of the first stack frame outside dependencies and Node, when there is one. */
 export const errorLocation = (stack: string | undefined): string | undefined => {
 	for (const line of stack?.split("\n") ?? []) {
 		if (line.includes("/node_modules/") || line.includes("node:")) continue;
-		const location = FRAME_LOCATION.exec(line)?.[1];
-		if (location !== undefined) return location;
+		const location = lastToken(line);
+		if (FRAME_LOCATION.test(location)) return location;
 	}
 	return undefined;
 };
@@ -76,7 +84,8 @@ export const errorLocation = (stack: string | undefined): string | undefined => 
 /**
  * The `Unhandled errors:` block: the first error with its message lines, any
  * later one with its first line, each with its location when known. Empty
- * when there are none.
+ * when there are none. Cut lines name no tool: a run that failed before
+ * collection is not recorded, so `test_errors` would answer about another run.
  */
 export const formatUnhandledErrorLines = (errors: ReadonlyArray<ReportError>): ReadonlyArray<string> => {
 	if (errors.length === 0) return [];
