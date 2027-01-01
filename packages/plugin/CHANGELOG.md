@@ -1,5 +1,29 @@
 # @vitest-agent/plugin
 
+## 7.0.16
+
+### Bug Fixes
+
+- The error thrown by a failing `AgentPlugin.runScript` now ends its message with a bounded tail of the script's stderr and stdout, so `run_tests` reports why global setup failed and not only the exit code
+- The stderr failure summary keeps the assertion line (or, without one, the last line) of a multi-line failure message, not only its first line
+- A `vitest run` whose global setup fails now shows the error on stdout and stderr. Before, it printed `0/0 passed` and dropped the error [#897][#897]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/cli | dependency | updated | 5.0.15 | 5.0.16 |
+| @vitest-agent/engine | dependency | updated | 4.2.15 | 4.3.0 |
+| @vitest-agent/mcp | dependency | updated | 7.0.15 | 7.1.0 |
+| @vitest-agent/reporter | dependency | updated | 6.3.9 | 6.3.10 |
+| @vitest-agent/sdk | dependency | updated | 10.0.3 | 10.1.0 |
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#897]: https://github.com/spencerbeggs/vitest-agent/pull/897
+
 ## 7.0.15
 
 ### Dependencies

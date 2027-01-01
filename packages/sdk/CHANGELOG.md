@@ -1,5 +1,25 @@
 # @vitest-agent/sdk
 
+## 10.1.0
+
+### Features
+
+- New `excerptFailureMessage` export picks the lines of a failure message worth showing in a summary: the first line, then the assertion (or the last line when none reads as one). Pass it a message free of ANSI escapes [#897][#897]
+
+```typescript
+import { excerptFailureMessage } from "@vitest-agent/sdk";
+
+const { lines, omitted } = excerptFailureMessage(message);
+// lines: the trimmed lines to show
+// omitted: how many non-blank lines were left out
+```
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#897]: https://github.com/spencerbeggs/vitest-agent/pull/897
+
 ## 10.0.3
 
 ### Dependencies

@@ -1,5 +1,25 @@
 # @vitest-agent/ui
 
+## 6.2.10
+
+### Bug Fixes
+
+- A run that errors before any test starts now says that no tests ran and shows the first error with its location, instead of `0/0` totals
+- Failing-run output now lists unhandled errors and always includes the counts line
+- Multi-line failure messages keep their assertion line, and point to the `test_errors` MCP tool when lines are cut [#897][#897]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 10.0.3 | 10.1.0 |
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#897]: https://github.com/spencerbeggs/vitest-agent/pull/897
+
 ## 6.2.9
 
 ### Dependencies
