@@ -33,7 +33,7 @@ Read a page when its moment arrives. The body above the table holds what every c
 
 Run tests with `run_tests`. Use Bash only for a `bats` suite, or for a Vitest flag that `run_tests` does not have.
 
-- `run_tests` returns the structured result, and the hooks read the pass or fail from it. A Bash run is judged by the exit code of the whole command, which a pipe such as `| tail` replaces.
+- `run_tests` returns the structured result, and the hooks read the pass or fail from it. From Bash, only the last Vitest run of a command counts as evidence, and a run in the background counts as none.
 - A Bash Vitest run is still recorded by the reporter, and the hooks still record its artifact. It is the fallback, not a violation.
 - In a git worktree, pass `projectRoot` (the worktree's absolute path) on every `run_tests` call.
 - A cycle's runs collect no coverage. Run coverage once, when the goal's last behavior is green: an unfiltered `run_tests` call with `coverage: true`. Do not pass `coverage: true` on a red or green run inside a cycle.

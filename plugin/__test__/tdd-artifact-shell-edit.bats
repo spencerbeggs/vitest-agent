@@ -196,6 +196,46 @@ _stub_run() {
 	done
 }
 
+# The exit code of `vitest run | tail` is tail's, so the stored run decides.
+@test "a failed run whose exit code is hidden is recorded as failed" {
+	_fake_vitest 1
+	_stub_run '{"updated":1,"latestTestCaseId":17,"latestFailedTestCaseId":16,"latestRunAt":"2999-01-01T00:00:00.000Z","latestRunReason":"failed"}'
+	for t in "${VA_TARGETS[@]}"; do
+		_call "$t" 'vitest run | tail -5'
+		[[ "$(_runs)" == *"test_failed_run"*"--test-case-id 16"* ]]
+		[[ "$(_runs)" != *"test_passed_run"* ]]
+	done
+}
+
+@test "an interrupted run behind a zero exit is no evidence" {
+	_fake_vitest 0
+	_stub_run '{"updated":1,"latestTestCaseId":17,"latestFailedTestCaseId":null,"latestRunAt":"2999-01-01T00:00:00.000Z","latestRunReason":"interrupted"}'
+	for t in "${VA_TARGETS[@]}"; do
+		_call "$t" 'vitest run | tail -5'
+		[ -z "$(_runs)" ]
+	done
+}
+
+@test "a run moved to the background records nothing, its result is not known yet" {
+	local c
+	for t in "${VA_TARGETS[@]}"; do
+		for c in 'vitest run' 'bats x.bats'; do
+			va_argv_reset
+			va_hook "$t" "$POST" "$(_payload "$c" "toolu_$RANDOM" '{"tool_response":{"stdout":"","stderr":"","backgroundTaskId":"b1"}}')"
+			assert_hook_noop
+			[ -z "$(_runs)" ]
+		done
+	done
+}
+
+@test "a bats failure behind a zero exit is recorded as failed" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" "$POST" "$(_payload 'bats x.bats | tail' "toolu_$RANDOM" '{"tool_response":{"stdout":"1..1\nnot ok 1 a","stderr":""}}')"
+		[[ "$(_runs)" == *"test_failed_run"*"--suite bats"* ]]
+	done
+}
+
 # A CLI from before these fields cannot say whether the run is new or the test
 # failed, so a failed shell run is recorded with no test.
 @test "with an older CLI a failed shell run names no test" {

@@ -42,6 +42,7 @@ import type {
 	ImportedHistory,
 	ImportedHistoryOptions,
 	ImportedTestFailureSummary,
+	LatestInvocation,
 	MainAgentRef,
 	ModuleCacheHistory,
 	ModuleCacheHistoryOptions,
@@ -3362,11 +3363,21 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
-		const getLatestRunTimestamp = (): Effect.Effect<Option.Option<string>, DataStoreError> =>
+		const getLatestInvocation = (): Effect.Effect<Option.Option<LatestInvocation>, DataStoreError> =>
 			Effect.gen(function* () {
-				yield* Effect.logDebug("getLatestRunTimestamp");
-				const rows = yield* sql<{ timestamp: string }>`SELECT timestamp FROM test_runs ORDER BY id DESC LIMIT 1`;
-				return rows.length === 0 ? Option.none() : Option.some(rows[0].timestamp);
+				yield* Effect.logDebug("getLatestInvocation");
+				const rows = yield* sql<{ timestamp: string; reason: LatestInvocation["reason"] }>`
+					SELECT timestamp, reason
+					FROM test_runs
+					WHERE invocation_id = (SELECT invocation_id FROM test_runs ORDER BY id DESC LIMIT 1)
+					ORDER BY id DESC
+				`;
+				if (rows.length === 0) return Option.none();
+				const has = (reason: LatestInvocation["reason"]) => rows.some((row) => row.reason === reason);
+				return Option.some({
+					recordedAt: rows[0].timestamp,
+					reason: has("failed") ? "failed" : has("interrupted") ? "interrupted" : "passed",
+				} as const);
 			}).pipe(
 				Effect.annotateLogs("service", "DataReader"),
 				Effect.mapError(
@@ -3381,7 +3392,8 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			Effect.gen(function* () {
 				const state = options?.state ?? null;
 				yield* Effect.logDebug("getLatestTestCaseForSession").pipe(Effect.annotateLogs({ chatId }));
-				// Find the most-recently-added test case (from the latest run) whose
+				// Find the most-recently-added test case (from the latest invocation,
+				// which stores one run per project) whose
 				// module file was edited in the given session. Uses LIKE suffix-matching
 				// because the reporter stores relative paths while hooks store absolute.
 				const rows = yield* sql<{ id: number }>`
@@ -3389,7 +3401,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					FROM test_cases tc
 					JOIN test_modules tm ON tc.module_id = tm.id
 					JOIN files f_mod ON f_mod.id = tm.file_id
-					WHERE tm.run_id = (SELECT id FROM test_runs ORDER BY id DESC LIMIT 1)
+					WHERE tm.run_id IN (SELECT id FROM test_runs WHERE invocation_id = (SELECT invocation_id FROM test_runs ORDER BY id DESC LIMIT 1))
 					  AND (${state} IS NULL OR tc.state = ${state})
 					  AND EXISTS (
 						SELECT 1
@@ -3720,7 +3732,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			listTddArtifactsForTask,
 			listHypotheses,
 			findIdempotentResponse,
-			getLatestRunTimestamp,
+			getLatestInvocation,
 			getLatestTestCaseForSession,
 			listTagInventory,
 			listTestsForTag,

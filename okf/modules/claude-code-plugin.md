@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T21:10:15Z
+  at: 2027-01-01T21:59:25Z
 x-okfit-integrity:
   generated:
-    body: cc6518e1fbf4827e
+    body: 7f86fcb4cebf988a
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -314,8 +314,9 @@ Hooks fall into seven functional groups:
   `edits[].new_string`. A Vitest run through the shell is allowed and
   still recorded by the reporter; the hook adds a `<run_tests_nudge>`
   context block (Claude Code only) pointing the next run at
-  `run_tests`, because phase evidence from a shell run is the exit code of
-  the whole command, which a pipe such as `| tail` replaces. Outside
+  `run_tests`, because a shell run's exit code is that of the whole command,
+  which a pipe such as `| tail` replaces (the evidence hook then reads the
+  stored run, see [Evidence binding](#evidence-binding)). Outside
   `tdd-task` the hook does nothing, so a shell Vitest run draws no
   corrective context.[^bash-tdd-sh] `pre-tool-use/tdd-restricted.sh` denies goal
   and behavior deletes, and the PostToolUse hooks record evidence
@@ -463,25 +464,36 @@ registered on both (matcher `Bash` on the failure event, 20 s
 timeout).[^pluginfinity-config] That payload has no exit-code field: the
 hook reads the code from an `error` that starts `Exit code <n>`. Codes 126,
 127 and 128 and up, an interrupt, and any other `error` text record no run,
-because none of them is a test result.[^tdd-artifact-sh] It is the only
+because none of them is a test result. Neither does a call moved to the
+background (`tool_response.backgroundTaskId`), which returns before its
+command has ended.[^tdd-artifact-sh] It is the only
 script on that event.
 
-**A run artifact needs proof that the tests ran.** A non-zero exit alone is
-no proof: a mistyped file name, or `tsc && vitest run` stopping at `tsc`,
-runs no test, and `agent record test-case-turns` answers for the latest
-stored run whichever call made it. So `find_test_case` applies two
+**The exit code alone does not decide a run artifact.** A mistyped file
+name, or `tsc && vitest run` stopping at `tsc`, exits non-zero and runs no
+test, and `vitest run | tail` exits zero on a failure. So `find_test_case`
+asks `agent record test-case-turns` about the latest stored invocation (one
+run per project), whichever call made it, and applies three
 rules:[^tdd-artifact-sh]
 
-- When the latest stored run is older than the Bash call's start mark, no
+- When that invocation is older than the Bash call's start mark, no
   artifact is recorded. The check is for any run in the database, so a run
   that another process stores during the call also satisfies it.
+- A shell call that exits zero is recorded as failed when the stored
+  invocation failed, and not at all when it was interrupted.
 - A failed run, from the shell or `run_tests`, cites only a test that
   failed, and no test when none did. A CLI too old to report failed tests
   gets no test cited for a failed shell run.
 
 A bats run stores no run and never looks up a Vitest test case. The gate
-accepts its artifact without one, so a failed bats call counts only when its
-output has bats' own failure line (`not ok` or `✗`).
+accepts its artifact without one, so the output decides: a call that shows
+bats' own failure line (`not ok` or `✗`) is a failed run whatever its exit
+code, and one that exits non-zero without that line records nothing.
+
+Three edges remain. A bats failure that a pipe both hides from the exit code
+and cuts from the output is still recorded as passing. So is a hidden Vitest
+failure when the CLI is too old to print `latestRunReason`. With two Vitest
+runs in one command, only the last stored invocation is read.
 
 **Test files changed from the shell.** `bash-tdd.sh` leaves a start mark for
 each Bash call of `tdd-task` (`va_mark_call_start`). `tdd-artifact.sh` then

@@ -25,8 +25,9 @@ Read this first when you drive a project that uses `@vitest-agent/*`. The body h
    when the project's config loads `AgentPlugin`, and every query tool reads
    the run back. `run_tests` also returns the structured result, so nothing
    has to be parsed from output. Inside the `tdd-task` agent, prefer
-   `run_tests`: phase evidence from a shell run is the exit code of the
-   whole command, which a pipe such as `| tail` replaces.
+   `run_tests`: from the shell, only
+   the last Vitest run of a command counts as phase evidence, and a run in
+   the background counts as none.
    - **Coverage is an opt-in run.** A `run_tests` call collects coverage only
      with `coverage: true`. Ask for it on an unfiltered run, when you want
      coverage to read back. Every other run records tests only and is faster.

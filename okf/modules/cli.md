@@ -42,10 +42,10 @@ sources:
     resource: ../../packages/cli/src/lib/format-coverage-check.ts
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T21:10:15Z
+  at: 2027-01-01T21:59:25Z
 x-okfit-integrity:
   generated:
-    body: b3d2b267862181a2
+    body: 9c203265f75039dc
 ---
 
 # @vitest-agent/cli
@@ -483,11 +483,13 @@ a Vitest run's artifact and passes one of the returned ids as
 also the canonical pattern for a subcommand that both mutates and reads
 back: it calls `DataStore.backfillTestCaseTurns(chatId)`, then
 `DataReader.getLatestTestCaseForSession(chatId)`, the same method with
-`{ state: "failed" }`, and `DataReader.getLatestRunTimestamp()`, and prints
+`{ state: "failed" }`, and `DataReader.getLatestInvocation()`, and prints
 the results as one line of JSON (shape in [Interface:
 CLI](../interfaces/cli.md#stdoutstderr-contract-for-hook-consumers)).
-`latestRunAt` is there because the ids describe the latest stored run,
-which need not be the caller's.
+The backfill and both lookups cover every run of the latest invocation, one
+per project, so a failing project stored before a passing one counts.
+`latestRunAt` and `latestRunReason` are there because that invocation need
+not be the caller's, and because a shell exit code can hide its result.
 
 ## Platform layers
 
@@ -616,4 +618,4 @@ coverage read stays on the MCP tools.
 [^db-ts]: `../../packages/cli/src/commands/db.ts:172` (`db` parent), `../../packages/cli/src/commands/db.ts:174` (`dbCommand`), `../../packages/cli/src/commands/db.ts:49` (`reset`), `../../packages/cli/src/commands/db.ts:138` (`query`)
 [^agent-ts]: `../../packages/cli/src/commands/agent.ts:281` (`agentParent`), `../../packages/cli/src/commands/agent.ts:287` (`agentCommand`), `../../packages/cli/src/commands/agent.ts:262` (`check-test-path`)
 [^failure-code]: `../../packages/cli/src/lib/failure-code.ts`
-[^record-ts]: `../../packages/cli/src/commands/record.ts:282`
+[^record-ts]: `../../packages/cli/src/commands/record.ts:283`

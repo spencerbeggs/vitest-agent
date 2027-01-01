@@ -2125,7 +2125,8 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 		const backfillTestCaseTurns = (chatId: string): Effect.Effect<number, DataStoreError> =>
 			Effect.gen(function* () {
 				yield* Effect.logDebug("backfillTestCaseTurns").pipe(Effect.annotateLogs({ chatId }));
-				// For each test case in the latest run whose module file was edited
+				// For each test case in the latest invocation (one run per project)
+				// whose module file was edited
 				// in the given session, set created_turn_id to the most recent such
 				// edit's turn. Uses LIKE suffix-matching because the reporter stores
 				// relative paths (packages/foo/bar.test.ts) while hooks store absolute
@@ -2156,7 +2157,7 @@ export const DataStoreLive: Layer.Layer<DataStore, never, SqlClient> = Layer.eff
 					WHERE test_cases.created_turn_id IS NULL
 					  AND test_cases.module_id IN (
 						SELECT id FROM test_modules
-						WHERE run_id = (SELECT id FROM test_runs ORDER BY id DESC LIMIT 1)
+						WHERE run_id IN (SELECT id FROM test_runs WHERE invocation_id = (SELECT invocation_id FROM test_runs ORDER BY id DESC LIMIT 1))
 					  )
 				`;
 				const changesRows = yield* sql<{ n: number }>`SELECT changes() AS n`;

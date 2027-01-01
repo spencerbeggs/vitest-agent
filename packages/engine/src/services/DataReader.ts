@@ -577,6 +577,18 @@ export interface TestArtifactRow {
 	readonly attachments: ReadonlyArray<PersistedAttachment>;
 }
 /**
+ * The latest Vitest invocation, which stores one run per project.
+ *
+ * @public
+ */
+export interface LatestInvocation {
+	/** When its last run was recorded, as an ISO 8601 timestamp. */
+	readonly recordedAt: string;
+	/** `failed` when any project failed, else `interrupted` when any was. */
+	readonly reason: "passed" | "failed" | "interrupted";
+}
+
+/**
  * A session's main agent, as {@link DataReader} resolves it from a host
  * session id.
  * @public
@@ -847,19 +859,19 @@ export class DataReader extends Context.Service<
 			key: string,
 		) => Effect.Effect<Option.Option<string>, DataStoreError>;
 		/**
-		 * The newest test case of the latest run whose test file was edited in
-		 * the session. With `state: "failed"`, the newest one that failed.
+		 * The newest test case of the latest invocation, in any of its projects,
+		 * whose test file was edited in the session. With `state: "failed"`, the newest one that failed.
 		 */
 		readonly getLatestTestCaseForSession: (
 			chatId: string,
 			options?: { readonly state?: "failed" },
 		) => Effect.Effect<Option.Option<number>, DataStoreError>;
 		/**
-		 * When the latest run of any project was recorded, as an ISO 8601
-		 * timestamp. A caller compares it with the start of a command to tell
-		 * whether that command recorded a run.
+		 * When the latest invocation was recorded and how it ended. A caller
+		 * compares `recordedAt` with the start of a command to tell whether that
+		 * command recorded a run.
 		 */
-		readonly getLatestRunTimestamp: () => Effect.Effect<Option.Option<string>, DataStoreError>;
+		readonly getLatestInvocation: () => Effect.Effect<Option.Option<LatestInvocation>, DataStoreError>;
 		/**
 		 * Returns one `TagInventoryRow` per `(tag, project)` pair observed in
 		 * each project's latest test run. When `project` is supplied, results

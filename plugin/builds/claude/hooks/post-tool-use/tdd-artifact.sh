@@ -54,7 +54,7 @@ if [ -n "${VITEST_AGENT_TDD_TASK_ID:-}" ]; then
 	tdd_task_id_arg="--tdd-task-id $VITEST_AGENT_TDD_TASK_ID"
 fi
 
-# find_test_case <kind> [call-start]: backfill test_cases.created_turn_id
+# find_test_case [call-start]: for the run that $kind describes, backfill test_cases.created_turn_id
 # (BUG-2) and set test_case_args to the `--test-case-id <id>` this run's
 # artifact cites (BUG-1), or to nothing.
 #
@@ -63,10 +63,14 @@ fi
 # return 1 when the latest run is older than the call, because no test ran. A
 # failed run cites only a test that failed.
 #
+# A shell call's exit code can hide the result (`vitest run | tail`), so for
+# one that exits zero the stored run decides: a failed run sets $kind to
+# test_failed_run, and an interrupted one returns 1.
+#
 # A CLI from before `latestRunAt` can vouch for neither. A failed shell run
 # then cites nothing, and the other runs cite the latest test case.
 find_test_case() {
-	local kind=$1 since=${2:-} out err rc run_at id
+	local since=${1:-} out err rc run_at id
 	test_case_args=()
 	# Capture stderr separately (not 2>&1) so pnpm's stderr notices don't
 	# corrupt the JSON the jq below parses.
@@ -83,6 +87,12 @@ find_test_case() {
 	# Both are UTC ISO 8601; the first 19 characters are the whole seconds.
 	if [ -n "$since" ] && [ -n "$run_at" ] && [[ "${run_at:0:19}" < "${since:0:19}" ]]; then
 		return 1
+	fi
+	if [ -n "$since" ] && [ "$kind" = test_passed_run ]; then
+		case "$(printf '%s' "$out" | jq -r '.latestRunReason // empty' 2>/dev/null || true)" in
+		failed) kind="test_failed_run" ;;
+		interrupted) return 1 ;;
+		esac
 	fi
 	id=$(printf '%s' "$out" | jq -r --arg kind "$kind" --arg event "$(hook_event)" '
 		if $kind != "test_failed_run" then .latestTestCaseId
@@ -156,6 +166,8 @@ bash_exit_code() {
 		printf '%s\n' "$code"
 		return 0
 	fi
+	# A call moved to the background returns before its command has ended.
+	[ -z "$(hook_input tool_response.backgroundTaskId)" ] || return 1
 	# Exit code surfacing differs by Claude Code version; check both.
 	code=$(hook_input tool_response.exit_code)
 	[ -n "$code" ] || code=$(hook_input tool_response.code)
@@ -164,7 +176,7 @@ bash_exit_code() {
 
 # Did bats print a failure: TAP's "not ok", or the pretty formatter's "✗"?
 bats_reported_failure() {
-	case "$(hook_input error)" in
+	case "$(hook_input error)$(hook_input tool_response.stdout)" in
 	*"not ok "* | *"✗ "*) return 0 ;;
 	*) return 1 ;;
 	esac
@@ -199,10 +211,13 @@ if [ "$tool_name" = "Bash" ]; then
 			# accepts its artifact without one. So a failed call counts only
 			# when bats itself reported a failure: `tsc && bats x` may have
 			# stopped at tsc.
-			if [ "$(hook_event)" != PostToolUseFailure ] || bats_reported_failure; then
+			# Its output also tells a failure a pipe hid from the exit code.
+			if bats_reported_failure; then
+				record_artifact test_failed_run --suite bats
+			elif [ "$(hook_event)" != PostToolUseFailure ]; then
 				record_artifact "$kind" --suite bats
 			fi
-		elif find_test_case "$kind" "$call_start"; then
+		elif find_test_case "$call_start"; then
 			record_artifact "$kind" ${test_case_args[@]+"${test_case_args[@]}"}
 		fi
 	fi
@@ -247,7 +262,7 @@ elif [ "$mcp_op" = "run_tests" ]; then
 	if [ -n "$kind" ]; then
 		# For MCP run_tests, post-tool-use/test-run.sh does NOT fire, so this
 		# is the only opportunity to backfill test-case turns.
-		find_test_case "$kind"
+		find_test_case
 		record_artifact "$kind" ${test_case_args[@]+"${test_case_args[@]}"}
 	fi
 else
