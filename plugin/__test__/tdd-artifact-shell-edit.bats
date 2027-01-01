@@ -236,6 +236,26 @@ _stub_run() {
 	done
 }
 
+@test "a passing bats test whose title names a failure is still a passing run" {
+	local out
+	for t in "${VA_TARGETS[@]}"; do
+		for out in '1..1\nok 1 reports not ok for a bad file' '1..1\nok 1 prints ✗ beside it'; do
+			va_argv_reset
+			va_hook "$t" "$POST" "$(_payload 'bats x.bats' "toolu_$RANDOM" "{\"tool_response\":{\"stdout\":\"$out\",\"stderr\":\"\"}}")"
+			[[ "$(_runs)" == *"test_passed_run"*"--suite bats"* ]]
+		done
+	done
+}
+
+@test "the pretty formatter's failure line counts, indented and colored" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" "$POST" "$(_payload 'bats -p x.bats' "toolu_$RANDOM" \
+			'{"hook_event_name":"PostToolUseFailure","error":"Exit code 1\nx.bats\n\u001b[31m ✗ a\u001b[0m"}')"
+		[[ "$(_runs)" == *"test_failed_run"*"--suite bats"* ]]
+	done
+}
+
 # A CLI from before these fields cannot say whether the run is new or the test
 # failed, so a failed shell run is recorded with no test.
 @test "with an older CLI a failed shell run names no test" {

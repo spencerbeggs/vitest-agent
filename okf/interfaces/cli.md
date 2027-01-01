@@ -27,10 +27,10 @@ sources:
     resource: ../../packages/cli/__test__/bin/help-surface.e2e.test.ts
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T21:59:25Z
+  at: 2027-01-01T22:21:12Z
 x-okfit-integrity:
   generated:
-    body: 53f294c33091179b
+    body: ea8d79cef8fd610a
 ---
 
 # The `vitest-agent` CLI command tree
@@ -265,8 +265,9 @@ after still printing the full formatted report.
   run per project. Both ids count only tests in files edited in the session,
   and the second only tests that failed. `latestRunAt` is when the
   invocation's last run was recorded, so a caller can tell whether its
-  command stored one. `latestRunReason` is `failed` when any project failed,
-  else `interrupted` when any was, else `passed`. An older CLI prints only
+  command stored one. `latestRunReason` is `failed` when any project failed
+  or has a stored unhandled error (which a project's own stored reason
+  leaves out), else `interrupted` when any was, else `passed`. An older CLI prints only
   the first two fields.
 - `agent check-test-path` stdout on success: `{"verdict", "workspace",
   "suggestedPath"}`; nothing on the fail-open exit-`1` path.

@@ -2578,6 +2578,21 @@ describe("DataReaderLive", () => {
 			expect(Option.isNone(empty)).toBe(true);
 		});
 
+		it("reads a run whose tests passed beside an unhandled error as failed", async () => {
+			const result = await run(
+				Effect.gen(function* () {
+					const ds = yield* DataStore;
+					const reader = yield* DataReader;
+					yield* ds.writeSettings(settingsHash, settingsInput, {});
+					const runId = yield* ds.writeRun(runInput);
+					yield* ds.writeErrors(runId, [{ scope: "unhandled", message: "Unhandled rejection" }]);
+					yield* ds.writeRun({ ...runInput, project: "other" });
+					return yield* reader.getLatestInvocation();
+				}),
+			);
+			expect(Option.getOrThrow(result).reason).toBe("failed");
+		});
+
 		it("finds and links a failure in a project stored before a passing one", async () => {
 			const result = await run(
 				Effect.gen(function* () {

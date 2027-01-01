@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T21:59:25Z
+  at: 2027-01-01T22:21:12Z
 x-okfit-integrity:
   generated:
-    body: 7f86fcb4cebf988a
+    body: a719e4289e4444fa
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -314,9 +314,9 @@ Hooks fall into seven functional groups:
   `edits[].new_string`. A Vitest run through the shell is allowed and
   still recorded by the reporter; the hook adds a `<run_tests_nudge>`
   context block (Claude Code only) pointing the next run at
-  `run_tests`, because a shell run's exit code is that of the whole command,
-  which a pipe such as `| tail` replaces (the evidence hook then reads the
-  stored run, see [Evidence binding](#evidence-binding)). Outside
+  `run_tests`, because from the shell only the last Vitest run of a command
+  counts as evidence, and a run in the background counts as none (see
+  [Evidence binding](#evidence-binding)). Outside
   `tdd-task` the hook does nothing, so a shell Vitest run draws no
   corrective context.[^bash-tdd-sh] `pre-tool-use/tdd-restricted.sh` denies goal
   and behavior deletes, and the PostToolUse hooks record evidence
@@ -480,7 +480,10 @@ rules:[^tdd-artifact-sh]
   artifact is recorded. The check is for any run in the database, so a run
   that another process stores during the call also satisfies it.
 - A shell call that exits zero is recorded as failed when the stored
-  invocation failed, and not at all when it was interrupted.
+  invocation failed, and not at all when it was interrupted. A stored
+  unhandled error counts as a failure, so under Vitest's
+  `dangerouslyIgnoreUnhandledErrors` a run with such errors exits zero and
+  is still recorded as failed.
 - A failed run, from the shell or `run_tests`, cites only a test that
   failed, and no test when none did. A CLI too old to report failed tests
   gets no test cited for a failed shell run.
@@ -488,7 +491,9 @@ rules:[^tdd-artifact-sh]
 A bats run stores no run and never looks up a Vitest test case. The gate
 accepts its artifact without one, so the output decides: a call that shows
 bats' own failure line (`not ok` or `✗`) is a failed run whatever its exit
-code, and one that exits non-zero without that line records nothing.
+code, and one that exits non-zero without that line records nothing. The
+mark counts only at the start of a line, after spaces or color codes, so a
+passing test's title cannot trigger it.
 
 Three edges remain. A bats failure that a pipe both hides from the exit code
 and cuts from the output is still recorded as passing. So is a hidden Vitest

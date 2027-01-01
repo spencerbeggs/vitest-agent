@@ -584,7 +584,7 @@ export interface TestArtifactRow {
 export interface LatestInvocation {
 	/** When its last run was recorded, as an ISO 8601 timestamp. */
 	readonly recordedAt: string;
-	/** `failed` when any project failed, else `interrupted` when any was. */
+	/** `failed` when any project failed or had an unhandled error, else `interrupted` when any was. */
 	readonly reason: "passed" | "failed" | "interrupted";
 }
 

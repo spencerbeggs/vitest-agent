@@ -174,12 +174,13 @@ bash_exit_code() {
 	printf '%s\n' "${code:-0}"
 }
 
-# Did bats print a failure: TAP's "not ok", or the pretty formatter's "✗"?
+# Did bats print a failure line: TAP's "not ok", or the pretty formatter's "✗"?
+# Only at the start of a line, after spaces and color codes, because a passing
+# test's title may hold either.
 bats_reported_failure() {
-	case "$(hook_input error)$(hook_input tool_response.stdout)" in
-	*"not ok "* | *"✗ "*) return 0 ;;
-	*) return 1 ;;
-	esac
+	local out line='^([[:space:]]|'$'\033''\[[0-9;]*[A-Za-z])*(not ok|✗) '
+	out="$(hook_input error)"$'\n'"$(hook_input tool_response.stdout)"
+	grep -qE "$line" <<<"$out"
 }
 
 mcp_op=$(va_mcp_op "$tool_name") || mcp_op=""

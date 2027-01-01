@@ -3366,8 +3366,12 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 		const getLatestInvocation = (): Effect.Effect<Option.Option<LatestInvocation>, DataStoreError> =>
 			Effect.gen(function* () {
 				yield* Effect.logDebug("getLatestInvocation");
+				// A project's stored reason leaves unhandled errors out, and Vitest
+				// fails the run for them.
 				const rows = yield* sql<{ timestamp: string; reason: LatestInvocation["reason"] }>`
-					SELECT timestamp, reason
+					SELECT timestamp, CASE
+						WHEN EXISTS (SELECT 1 FROM test_errors WHERE run_id = test_runs.id AND scope = 'unhandled')
+						THEN 'failed' ELSE reason END AS reason
 					FROM test_runs
 					WHERE invocation_id = (SELECT invocation_id FROM test_runs ORDER BY id DESC LIMIT 1)
 					ORDER BY id DESC
