@@ -1,5 +1,30 @@
 # @vitest-agent/mcp
 
+## 7.1.0
+
+### Features
+
+- `project` is now optional on `test_errors`, `test_history` and `test_trends`. They use the only recorded project when you omit it; when several are recorded, the refusal lists their names
+- `tdd_goal` and `tdd_behavior` `get` results now include `ok: true`, like every other success result
+- A `run_tests` timeout result can now carry `runningFiles`, the test files that had not finished
+
+### Bug Fixes
+
+- `run_tests` now ends shortly after its `timeout` budget when a worker is stuck in synchronous code [#897][#897]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/engine | dependency | updated | 4.2.15 | 4.3.0 |
+| @vitest-agent/sdk | dependency | updated | 10.0.3 | 10.1.0 |
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#897]: https://github.com/spencerbeggs/vitest-agent/pull/897
+
 ## 7.0.15
 
 ### Dependencies

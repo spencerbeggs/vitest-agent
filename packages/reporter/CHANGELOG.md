@@ -1,5 +1,25 @@
 # @vitest-agent/reporter
 
+## 6.3.10
+
+### Bug Fixes
+
+- A run with several projects now reports the failures of every project. Before, a passing last project hid the failures of earlier ones, and the run rendered as passing
+- The GitHub job summary, the Actions log group and `summary.md` now show unhandled errors. A run that fails in global setup says that no tests ran, instead of a `default` row of zeros [#897][#897]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 10.0.3 | 10.1.0 |
+| @vitest-agent/ui | dependency | updated | 6.2.9 | 6.2.10 |
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#897]: https://github.com/spencerbeggs/vitest-agent/pull/897
+
 ## 6.3.9
 
 ### Dependencies

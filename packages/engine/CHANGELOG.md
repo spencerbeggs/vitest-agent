@@ -1,5 +1,30 @@
 # @vitest-agent/engine
 
+## 4.3.0
+
+### Features
+
+- `DataReader.getLatestTestCaseForSession` takes an optional `{ state: "failed" }`, and the new `DataReader.getLatestInvocation` returns when the latest invocation was recorded and how it ended
+
+### Bug Fixes
+
+- `vitest-agent agent record test-case-turns` also prints `latestFailedTestCaseId`, `latestRunAt` and `latestRunReason`, so the agent plugin can tie a failed run to the test that failed, see a failure that a pipe hid, and ignore a command that recorded no run
+- The latest test case of a session is now looked up in every project of the latest invocation. Before, a failing test was missed when another project was stored after its own [#897][#897]
+
+* `vitest-agent db import` skips a run record's report of an error that stopped the run before any test was collected, so it adds no empty `default` project [#897][#897]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @vitest-agent/sdk | dependency | updated | 10.0.3 | 10.1.0 |
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#897]: https://github.com/spencerbeggs/vitest-agent/pull/897
+
 ## 4.2.15
 
 ### Dependencies
