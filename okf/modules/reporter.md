@@ -26,10 +26,10 @@ sources:
     resource: ../../packages/reporter/src/githubLog.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-31T18:48:10Z
+  at: 2027-01-01T03:51:19Z
 x-okfit-integrity:
   generated:
-    body: 1946c1b25f826cc0
+    body: b0fd05d5f8142e6b
 ---
 
 # @vitest-agent/reporter
@@ -172,6 +172,9 @@ not a reflection of what the terminal shows[^reporter-default]:
   runDiagnostics? }` (the last only when the input carries it), built `satisfies RunReportFile` so a shape change fails to typecheck
   against the published contract.
 - **`summary.md`** — the same markdown built for the GitHub step summary.
+  Both list unhandled errors, as does the `::group::` log
+  (`src/unhandledErrors.ts`); a run that errored before collecting a test
+  says so in place of the totals table.
 
 Every section of that markdown is a kit `Doc` rendered through
 `Render.markdown`[^reporter-default]:

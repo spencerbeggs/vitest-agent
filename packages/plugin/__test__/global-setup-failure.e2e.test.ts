@@ -42,7 +42,12 @@ const run = async (persist: boolean, projects: ReadonlyArray<string>) => {
 	);
 	const exitCode = process.exitCode;
 	try {
-		const plugin = AgentPlugin({ persist, console: { human: "agent", agent: "agent", ci: "ci-annotations" } });
+		// `report` is explicit: report files are off by default outside an agent session.
+		const plugin = AgentPlugin({
+			persist,
+			report: {},
+			console: { human: "agent", agent: "agent", ci: "ci-annotations" },
+		});
 		const vitest = await createVitest(
 			"test",
 			{

@@ -9,6 +9,7 @@
 * Updated @vitest-agent/plugin
 * Updated @vitest-agent/sdk
 * Updated @vitest-agent/ui
+* Updated @vitest-agent/reporter
 
 ## 2026-12-31
 

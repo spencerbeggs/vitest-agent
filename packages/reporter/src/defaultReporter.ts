@@ -65,6 +65,7 @@ import { resolveFileLink } from "./fileLinks.js";
 import { renderGithubLog, strayOutputOf, toDisplayPath } from "./githubLog.js";
 import { LiveViewEnv, startLiveView } from "./liveView.js";
 import { summarizeProject } from "./projectSummary.js";
+import { NO_TESTS_RAN, erroredBeforeCollection, unhandledErrorBlocks } from "./unhandledErrors.js";
 
 const collectBelowTarget = (reports: ReadonlyArray<AgentReport>): ReadonlyArray<FileCoverageReport> => {
 	// Coverage is run-level: every project report of a run carries the same
@@ -462,11 +463,19 @@ const renderTotalsSection = (reports: ReporterRenderInput["reports"]): string =>
 	return Render.markdown([Doc.heading(3, "Totals"), table], summaryRenderContext);
 };
 
+/** The errors that belong to no test. `null` when there are none. */
+const renderUnhandledErrorsSection = (reports: ReporterRenderInput["reports"]): string | null => {
+	const blocks = unhandledErrorBlocks(reports);
+	if (blocks.length === 0) return null;
+	return Render.markdown([Doc.heading(3, "Unhandled errors"), ...blocks], summaryRenderContext);
+};
+
 /**
  * Assemble the vitest-agent markdown body shared by the GitHub step
  * summary and the `summary.md` report file: a `## vitest-agent` heading,
- * the always-present per-project totals table, then whichever of the
- * classification, coverage, trend, and stray-output sections have content.
+ * the per-project totals table (or, for a run that errored before any test
+ * was collected, a sentence that says so), then whichever of the unhandled
+ * error, classification, coverage, trend, and stray-output sections have content.
  *
  * Always returns markdown. An all-green run still gets a body — with
  * Vitest's own job summary disabled, returning `null` here left the step
@@ -476,14 +485,16 @@ const renderTotalsSection = (reports: ReporterRenderInput["reports"]): string =>
  * @internal
  */
 const buildSummaryMarkdown = (input: ReporterRenderInput): string => {
+	const totals = erroredBeforeCollection(input.reports) ? NO_TESTS_RAN : renderTotalsSection(input.reports);
 	const sections = [
+		renderUnhandledErrorsSection(input.reports),
 		renderModuleCacheSection(input.reports),
 		renderClassificationsSection(input.classifications),
 		renderCoverageSection(input.reports),
 		renderTrendSection(input.trendSummary),
 		renderStrayOutputSection(input.reports),
 	].filter((section): section is string => section !== null);
-	return ["## vitest-agent", renderTotalsSection(input.reports), ...sections].join("\n\n");
+	return ["## vitest-agent", totals, ...sections].join("\n\n");
 };
 
 /**
