@@ -25,17 +25,19 @@ verified:
     at: 2026-10-27T15:50:37Z
   - by: human:spencer
     at: 2027-01-01T02:51:51Z
+  - by: human:spencer
+    at: 2027-01-01T21:38:14Z
 x-okfit-integrity:
   generated:
     body: b88b5c09290f1716
   verified:
     by: human:spencer
-    at: 2027-01-01T02:51:51Z
+    at: 2027-01-01T21:38:14Z
     content: c1d502f449cab4e4
     resources:
       '../../plugin/bin/start-mcp.sh': df387cba759477eb
       '../../packages/engine/src/project-dir.ts': 0568e391ac2f990a
-      '../../plugin/hooks/lib/vitest-agent/common.sh': e9eacc517a2a8caa
+      '../../plugin/hooks/lib/vitest-agent/common.sh': 2807286f8a8ba709
 ---
 
 # Plugin MCP Loader Execs the Consumer's node_modules/.bin
