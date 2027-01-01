@@ -38,10 +38,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-31T18:48:10Z
+  at: 2027-01-01T20:44:10Z
 x-okfit-integrity:
   generated:
-    body: b735199fcaf2a303
+    body: 7b3b300f5943d68c
 ---
 
 # Agent plugin hook environment contract
@@ -205,21 +205,25 @@ act for the agents `va_tracked_agent` names, which are `tdd-task` and
 `va_state_dir` is the host's plugin data directory (`CLAUDE_PLUGIN_DATA`,
 else `COPILOT_PLUGIN_DATA`), else
 `${XDG_STATE_HOME:-~/.local/state}/vitest-agent`; it is never the plugin
-root.[^server-fingerprint-sh] Besides `active-subagents/`, hooks keep two
+root.[^server-fingerprint-sh] Besides `active-subagents/`, hooks keep three
 kinds of per-session state there, each keyed by `chat_id`:
 
 | Path | Written by | Meaning |
 | --- | --- | --- |
 | `notes/<chat_id>/<name>` | `va_note_marker` | A note that repeats was already sent this session. `post-tool-use/test-run.sh` uses the name `test-failure-guidance` |
 | `calls/<chat_id>/<name>-<tool_use_id>/` | `va_claim_call` | One tool call was claimed by the script `<name>`. `install-drift/check.sh` claims as `install-drift`, because its `PostToolUse` entry is registered once per `if` rule on Claude Code |
+| `calls/<chat_id>/bash-start-<tool_use_id>` | `va_mark_call_start`, from `pre-tool-use/bash-tdd.sh` | An empty file whose modification time is when a `tdd-task` Bash call started. `post-tool-use/tdd-artifact.sh` compares test files against it (`va_shell_edited_tests`) to find the ones the command changed, then removes it |
 
 A claim is an atomic `mkdir`: the first run of a script for one tool call
 succeeds and a second run finds the directory and stands down. Each
 helper refuses a `chat_id` that cannot name a file (empty, containing `/`
 or `..`, `.`, or a control character), and `va_claim_call` treats the
-`tool_use_id` the same way. A refusal or an unwritable directory fails
-toward acting: the note is sent again and every run proceeds.
-`session/end-record-worker.sh` removes both, plus the
+`tool_use_id` the same way, as does the start mark. For a note or a claim,
+a refusal or an unwritable directory fails toward acting: the note is sent
+again and every run proceeds. With no start mark, no shell edit is recorded
+for the call.[^common-sh] `session/end-record-worker.sh` removes the
+markers, the claims and any start mark left behind (a denied call has no
+`PostToolUse`), plus the
 `lockfile/<chat_id>` fingerprint older plugin versions wrote, for the
 closing session.[^end-record-worker-sh]
 
@@ -296,7 +300,8 @@ written by a hook; a human (or a hook author debugging) sets them:
 - A `SubagentStart` state file exists for the life of its dispatch and is
   removed by session end at the latest.
 - A note marker or a tool-call claim lasts until session end, and its
-  absence never blocks a hook from acting.
+  absence never blocks a hook from acting. A start mark lasts for one Bash
+  call, or until session end when no post-call hook ran.
 
 See [Decision 82](../decisions/82-session-values-through-pluginfinity-session-env.md)
 and [Decision D18](../decisions/d18-per-instance-identity-from-claude-plugin-data-and-session-id.md)

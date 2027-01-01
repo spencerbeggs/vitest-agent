@@ -97,7 +97,7 @@ const postToolUse = (claude: boolean): HookEntries => [
 	...onlyIf(claude, BASH_IF.gitCommit, { matcher: "Bash", script: "hooks/post-tool-use/git-commit.sh", timeout: 10 }),
 	...onlyIf(claude, BASH_IF.installDrift, { matcher: "Bash", script: "hooks/install-drift/check.sh", timeout: 5 }),
 	{ script: "hooks/post-tool-use/record.sh", timeout: 10 },
-	{ script: "hooks/post-tool-use/tdd-artifact.sh", timeout: 10 },
+	{ script: "hooks/post-tool-use/tdd-artifact.sh", timeout: 20 },
 	{ script: "hooks/post-tool-use/test-quality.sh", timeout: 10 },
 ];
 
@@ -145,6 +145,8 @@ export default defineConfig({
 		],
 		PreToolUse: preToolUse(true),
 		PostToolUse: postToolUse(true),
+		// A Bash command that exits non-zero, as a red test run does, arrives here and not on PostToolUse.
+		PostToolUseFailure: [{ matcher: "Bash", script: "hooks/post-tool-use/tdd-artifact.sh", timeout: 20 }],
 		SessionEnd: [{ script: "hooks/session/end-record.sh", timeout: 10 }],
 		Stop: [{ script: "hooks/stop/record.sh", timeout: 10 }],
 		PreCompact: [{ script: "hooks/pre-compact/record.sh", timeout: 5 }],

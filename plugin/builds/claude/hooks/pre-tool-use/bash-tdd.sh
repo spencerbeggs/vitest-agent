@@ -44,6 +44,12 @@ Bash | Edit | Write | MultiEdit) ;;
 	;;
 esac
 
+# post-tool-use/tdd-artifact.sh compares test files against this mark to tell
+# which ones the command changed.
+if [ "$tool_name" = Bash ]; then
+	va_mark_call_start
+fi
+
 # The reason for the first forbidden flag among a test-run segment's words, or
 # nothing. Each reason is the instruction the agent reads, so it names the
 # flag, why it is refused and what to do instead.

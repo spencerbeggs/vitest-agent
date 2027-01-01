@@ -1,0 +1,180 @@
+#!/usr/bin/env bats
+# tdd-artifact-shell-edit.bats — inside tdd-task, a test file changed by a Bash
+# command is recorded as an edit, and a test run that exits non-zero (which
+# Claude Code reports as PostToolUseFailure) is recorded as a failed run.
+# Without either, a test written and run from the shell never counts as
+# evidence for red to green.
+
+load common
+
+PRE=hooks/pre-tool-use/bash-tdd.sh
+POST=hooks/post-tool-use/tdd-artifact.sh
+
+setup() {
+	va_stub_cli '"agent record test-case-turns"*) printf '\''{"updated":1,"latestTestCaseId":17}\n'\'' ;;'
+	P=$(va_project)
+	git -C "$P" init -q
+	git -C "$P" config user.email t@example.com
+	git -C "$P" config user.name t
+	mkdir -p "$P/src"
+	echo 'old' >"$P/src/tracked.test.ts"
+	echo 'old' >"$P/src/dirty.test.ts"
+	echo 'src' >"$P/src/a.ts"
+	printf 'ignored/\n' >"$P/.gitignore"
+	git -C "$P" add -A
+	git -C "$P" commit -qm init
+	echo 'changed before the command' >"$P/src/dirty.test.ts"
+	touch -t 202001010000 "$P"/src/*.ts
+}
+
+# _payload <command> <call-id> [overrides-json]
+_payload() {
+	local o=${3:-}
+	[ -n "$o" ] || o='{}'
+	va_fx post-tool-use-bash-vitest.json "$(jq -nc --arg c "$1" --arg id "$2" --argjson o "$o" \
+		'{agent_type: "vitest-agent:tdd-task", tool_use_id: $id, tool_input: {command: $c},
+			tool_response: {stdout: "", stderr: ""}} + $o')"
+}
+
+# _call <target> <command> [overrides-json]: what the host does around one Bash
+# call: the PreToolUse hook, the command, then the PostToolUse hook, or
+# PostToolUseFailure when the command exits non-zero.
+_call() {
+	local t=$1 cmd=$2 o=${3:-'{}'} id="toolu_$RANDOM$RANDOM" rc=0 out
+	va_argv_reset
+	va_hook "$t" "$PRE" "$(_payload "$cmd" "$id" "$(jq -nc --argjson o "$o" '{hook_event_name: "PreToolUse"} + $o')")"
+	# A test run gets the run_tests nudge here, so only the decision is checked.
+	[ "$status" -eq 0 ]
+	[ "$(va_decision "$t")" = none ]
+	out=$(cd "$P" && PATH="$BATS_TEST_TMPDIR/bin:$PATH" bash -c "$cmd" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ]; then
+		o=$(jq -nc --argjson o "$o" --arg e "Exit code $rc
+$out" '{hook_event_name: "PostToolUseFailure", error: $e, is_interrupt: false, tool_response: null} + $o')
+	fi
+	va_hook "$t" "$POST" "$(_payload "$cmd" "$id" "$o")"
+	assert_hook_noop
+}
+
+_edits() { grep '^agent record turn .*"file_edit"' "$VA_CAPTURE" || true; }
+_runs() { grep '^agent record tdd-artifact .*test_\(failed\|passed\)_run' "$VA_CAPTURE" || true; }
+
+# A vitest that exits with the given code.
+_fake_vitest() {
+	mkdir -p "$BATS_TEST_TMPDIR/bin"
+	printf '#!/bin/bash\nexit %s\n' "$1" >"$BATS_TEST_TMPDIR/bin/vitest"
+	chmod +x "$BATS_TEST_TMPDIR/bin/vitest"
+}
+
+@test "a test file created by a heredoc is recorded as a file_edit and test_written" {
+	for t in "${VA_TARGETS[@]}"; do
+		rm -f "$P/src/new.test.ts"
+		_call "$t" "$(printf 'cat > src/new.test.ts <<X\ntest\nX')"
+		[ "$(_edits | wc -l | tr -d ' ')" = 1 ]
+		[[ "$(_edits)" == *"--chat-id test-session-id-bats-001"* ]]
+		[[ "$(_edits)" == *'/src/new.test.ts"'* ]]
+		[[ "$(_edits)" == *'"edit_kind":"write"'* ]]
+		[[ "$(va_argv_grep '--artifact-kind test_written')" == *"/src/new.test.ts"* ]]
+	done
+}
+
+@test "a tracked test file changed in place is recorded, from a subdirectory too" {
+	for t in "${VA_TARGETS[@]}"; do
+		touch -t 202001010000 "$P/src/tracked.test.ts"
+		_call "$t" 'echo more >> src/tracked.test.ts' "$(jq -nc --arg d "$P/src" '{cwd: $d}')"
+		[[ "$(_edits)" == *'/src/tracked.test.ts"'* ]]
+		[ "$(_edits | wc -l | tr -d ' ')" = 1 ]
+	done
+}
+
+@test "a path with a space is recorded whole" {
+	for t in "${VA_TARGETS[@]}"; do
+		rm -f "$P/src/a b.test.ts"
+		_call "$t" 'echo x > "src/a b.test.ts"'
+		[[ "$(_edits)" == *'/src/a b.test.ts"'* ]]
+	done
+}
+
+@test "nothing is recorded for a file the command did not change, a source file, or an ignored one" {
+	local c
+	for t in "${VA_TARGETS[@]}"; do
+		for c in 'cat src/dirty.test.ts' 'echo x >> src/a.ts' 'mkdir -p ignored && echo x > ignored/i.test.ts' \
+			'echo x > src/gone.test.ts && rm src/gone.test.ts'; do
+			_call "$t" "$c"
+			[ -z "$(_edits)" ] || {
+				echo "$t recorded an edit for: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "a test file git brought back, clean, is not this session's edit" {
+	for t in "${VA_TARGETS[@]}"; do
+		_call "$t" 'rm src/tracked.test.ts && git checkout -q -- src/tracked.test.ts'
+		[ -z "$(_edits)" ]
+	done
+}
+
+@test "another agent's shell edit is not recorded" {
+	for t in "${VA_TARGETS[@]}"; do
+		rm -f "$P/src/new.test.ts"
+		_call "$t" 'echo x > src/new.test.ts' '{"agent_type":"vitest-agent:test-engineer"}'
+		[ -z "$(cat "$VA_CAPTURE")" ]
+	done
+}
+
+@test "a command that changes many test files records the first five" {
+	for t in "${VA_TARGETS[@]}"; do
+		rm -f "$P"/src/many*.test.ts
+		_call "$t" 'for i in 1 2 3 4 5 6 7; do echo x > src/many$i.test.ts; done'
+		[ "$(_edits | wc -l | tr -d ' ')" = 5 ]
+	done
+}
+
+@test "one command that writes a test and fails it records the edit before it looks up the test case" {
+	_fake_vitest 1
+	for t in "${VA_TARGETS[@]}"; do
+		rm -f "$P/src/new.test.ts"
+		_call "$t" 'echo x > src/new.test.ts; vitest run src/new.test.ts'
+		[[ "$(_runs)" == *"--artifact-kind test_failed_run"* ]]
+		[[ "$(_runs)" == *"--test-case-id 17"* ]]
+		local edit lookup
+		edit=$(grep -n 'file_edit' "$VA_CAPTURE" | head -n1 | cut -d: -f1)
+		lookup=$(grep -n 'test-case-turns' "$VA_CAPTURE" | head -n1 | cut -d: -f1)
+		[ "$edit" -lt "$lookup" ]
+	done
+}
+
+@test "a failed bats run is recorded with --suite bats" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" "$POST" "$(_payload 'bats x.bats' "toolu_$RANDOM" \
+			'{"hook_event_name":"PostToolUseFailure","error":"Exit code 1\nnot ok 1"}')"
+		assert_hook_noop
+		[[ "$(_runs)" == *"test_failed_run"*"--suite bats"* ]]
+	done
+}
+
+# A command that never ran the tests, or was stopped, says nothing about them.
+@test "a failure that is not a test result records no run" {
+	local o
+	for t in "${VA_TARGETS[@]}"; do
+		for o in '{"error":"Exit code 127\nvitest: command not found"}' '{"error":"Exit code 126"}' \
+			'{"error":"Exit code 137"}' '{"error":"Exit code 1","is_interrupt":true}' \
+			'{"error":"Command timed out"}' '{"error":""}'; do
+			va_argv_reset
+			va_hook "$t" "$POST" "$(_payload 'vitest run' "toolu_$RANDOM" \
+				"$(jq -nc --argjson o "$o" '{hook_event_name: "PostToolUseFailure"} + $o')")"
+			assert_hook_noop
+			[ -z "$(_runs)" ] || {
+				echo "$t recorded a run for: $o" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "the recorder is registered for failed Bash calls" {
+	jq -e '[.hooks.PostToolUseFailure[] | select(.matcher == "Bash") | .hooks[].args[] | select(endswith("/tdd-artifact.sh"))] | length == 1' \
+		"$BATS_TEST_DIRNAME/../builds/claude/hooks/hooks.json"
+}

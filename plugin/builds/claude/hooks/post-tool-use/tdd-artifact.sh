@@ -1,9 +1,15 @@
 #!/bin/bash
-# PostToolUse hook (scoped to agent_type=vitest-agent:tdd-task). Records
-# tdd_artifacts rows reflecting what the orchestrator just did:
+# PostToolUse and PostToolUseFailure hook (scoped to
+# agent_type=vitest-agent:tdd-task). Records tdd_artifacts rows reflecting
+# what the orchestrator just did:
 #  - Bash test run / run_tests MCP call -> test_passed_run / test_failed_run
 #  - Edit/Write to *.test.* -> test_written
 #  - Edit/Write to anything else -> code_written
+#  - Bash that changed a *.test.* file -> a file_edit turn and test_written
+#
+# Claude Code sends a Bash command that exits non-zero, which every red test
+# run does, as PostToolUseFailure and not as PostToolUse, so the hook is
+# registered for both.
 #
 # Per Decision D7, only hooks write artifacts; the agent never does.
 
@@ -88,10 +94,62 @@ record_artifact() {
 	hook_debug "record tdd-artifact kind=$kind: $out"
 }
 
+# Record each test file this Bash call changed the way an edit tool's call is
+# recorded. The file_edit turn is what ties a test case to this session:
+# without it `record test-case-turns` finds no test case for the file, and the
+# run's artifact is no evidence for red to green. post-tool-use/record.sh
+# writes that turn for the edit tools; here it must be written by this hook,
+# before the lookup below, because one command can write a test and run it
+# and the host runs its PostToolUse hooks in parallel.
+#
+# At most five files, as each costs two CLI starts: a command that changes more
+# is a formatter or a codemod, not an agent writing its next test.
+record_shell_edits() {
+	local file payload err rc n=0
+	while IFS= read -r file; do
+		[ -n "$file" ] || continue
+		n=$((n + 1))
+		if [ "$n" -gt 5 ]; then
+			hook_log "more than 5 test files changed by one Bash call, the rest are not recorded cc=$chat_id"
+			break
+		fi
+		payload=$(jq -nc --arg fp "$file" '{type: "file_edit", file_path: $fp, edit_kind: "write"}')
+		err=$(mktemp)
+		(cd "$cwd" && $cli agent record turn --chat-id "$chat_id" "$payload" >/dev/null 2>"$err") || {
+			rc=$?
+			hook_log "record turn file_edit rc=$rc cc=$chat_id file=$file: $(cat "$err")"
+		}
+		rm -f "$err"
+		record_artifact test_written --file-path "$file"
+	done <<<"$(va_shell_edited_tests "$cwd")"
+}
+
+# Print the exit code of this Bash call, or return 1 when the call says nothing
+# about the tests. A failed call carries no exit code field, only an `error`
+# that starts "Exit code <n>". 126 and 127 mean the runner never started, and
+# 128 and up that a signal ended it.
+bash_exit_code() {
+	local code error
+	if [ "$(hook_event)" = PostToolUseFailure ]; then
+		[ "$(hook_input is_interrupt)" != true ] || return 1
+		error=$(hook_input error)
+		[[ "$error" =~ ^Exit\ code\ ([0-9]+) ]] || return 1
+		code=${BASH_REMATCH[1]}
+		[ "$code" -lt 126 ] || return 1
+		printf '%s\n' "$code"
+		return 0
+	fi
+	# Exit code surfacing differs by Claude Code version; check both.
+	code=$(hook_input tool_response.exit_code)
+	[ -n "$code" ] || code=$(hook_input tool_response.code)
+	printf '%s\n' "${code:-0}"
+}
+
 mcp_op=$(va_mcp_op "$tool_name") || mcp_op=""
 
 if [ "$tool_name" = "Bash" ]; then
 	command=$(hook_input tool_input.command)
+	record_shell_edits
 	# Is this a test run? va_test_run_segments (common.sh) is the one
 	# definition, shared with bash-tdd.sh and test-run.sh: a segment whose
 	# command is vitest, jest, a `test` script or bats. A command that only
@@ -105,11 +163,7 @@ if [ "$tool_name" = "Bash" ]; then
 	if va_is_bats_cmd "$command"; then
 		is_bats_match=1
 	fi
-	if va_is_test_run_cmd "$command"; then
-		# Exit code surfacing differs by Claude Code version; check both.
-		exit_code=$(hook_input tool_response.exit_code)
-		[ -n "$exit_code" ] || exit_code=$(hook_input tool_response.code)
-		[ -n "$exit_code" ] || exit_code=0
+	if va_is_test_run_cmd "$command" && exit_code=$(bash_exit_code); then
 		kind="test_passed_run"
 		if [ "$exit_code" != "0" ]; then
 			kind="test_failed_run"
@@ -173,14 +227,10 @@ else
 			hook_noop
 			exit 0
 		fi
-		case "$file_path" in
-		*.test.ts | *.test.tsx | *.test.js | *.test.jsx | *.spec.ts | *.spec.tsx | *.spec.js | *.spec.jsx)
+		kind="code_written"
+		if va_is_test_file "$file_path"; then
 			kind="test_written"
-			;;
-		*)
-			kind="code_written"
-			;;
-		esac
+		fi
 		record_artifact "$kind" --file-path "$file_path"
 		;;
 	esac

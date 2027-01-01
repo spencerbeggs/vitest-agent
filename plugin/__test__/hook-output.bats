@@ -89,7 +89,7 @@ _assert_single_response() {
 	[ "$(jq -r '[.hooks.PostToolUse[].hooks[0] | select(any(.args[]; endswith("install-drift/check.sh"))) | .args[-1]] | join(",")' "$hooks")" = '--if=Bash(*npm*),--if=Bash(*yarn*),--if=Bash(*bun*),--if=Bash(*npx*),--if=Bash(*corepack*),--if=Bash(*git*)' ]
 	# `if` is evaluated on tool events only: on any other event the hook would never run.
 	[ "$(jq -r '[.hooks | to_entries[] | select(.key != "PreToolUse" and .key != "PostToolUse") | .value[].hooks[] | select(has("if"))] | length' "$hooks")" = 0 ]
-	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]
+	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'Elicitation,ElicitationResult,PostToolUse,PostToolUseFailure,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStart,SubagentStop,UserPromptSubmit' ]
 	# No entry fails closed: every hook here records or advises, none guards.
 	# (A module entry's wrapper reads the variable; none sets it.)
 	run grep -c 'PLUGINFINITY_FAIL_CLOSED=' "$hooks"
@@ -98,7 +98,7 @@ _assert_single_response() {
 
 @test "the generated Copilot hooks file omits the elicitation events" {
 	local hooks="$PLUGIN_DIR/builds/copilot/com.github.copilot/hooks/hooks.json"
-	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'PostToolUse,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStop,UserPromptSubmit,subagentStart' ]
+	[ "$(jq -r '.hooks | keys | join(",")' "$hooks")" = 'PostToolUse,PostToolUseFailure,PreCompact,PreToolUse,SessionEnd,SessionStart,Stop,SubagentStop,UserPromptSubmit,subagentStart' ]
 }
 
 @test "the generated Copilot hooks file has no if rule and runs each script once per event" {

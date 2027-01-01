@@ -20,6 +20,9 @@
 #   va_is_bats_cmd <cmd>        ... through bats?
 #   va_note_marker <name> <id>  the per-session marker of a once-only note
 #   va_claim_call <name>        is this the first run of <name> for this tool call?
+#   va_mark_call_start          note when this tool call started
+#   va_is_test_file <path>      is this path named like a test file?
+#   va_shell_edited_tests <dir> the test files this Bash call changed
 #
 # Sourcing it also anchors VITEST_AGENT_PROJECT_DIR (see below) and unsets
 # every empty session-env name, so a CLI the hook spawns sees "unset" rather
@@ -502,18 +505,71 @@ va_note_marker() {
 # nothing to claim, and every run proceeds: acting twice is better than never.
 # session/end-record-worker.sh removes the session's claims.
 va_claim_call() {
-	local name="$1" chat_id call_id dir
-	call_id=$(hook_input tool_use_id)
-	chat_id=$(hook_input session_id)
-	case "$chat_id" in "" | */* | *..* | . | *[[:cntrl:]]*) return 0 ;; esac
-	case "$call_id" in "" | */* | *..* | . | *[[:cntrl:]]*) return 0 ;; esac
-	dir="$(va_state_dir)/calls/$chat_id"
-	mkdir -p "$dir" 2>/dev/null || return 0
-	if mkdir "$dir/$name-$call_id" 2>/dev/null; then
+	local path
+	path=$(_va_call_path "$1") || return 0
+	mkdir -p "${path%/*}" 2>/dev/null || return 0
+	if mkdir "$path" 2>/dev/null; then
 		return 0
 	fi
-	[ -d "$dir/$name-$call_id" ] && return 1
+	[ -d "$path" ] && return 1
 	return 0
+}
+
+# Print the state path <name> has for this tool call, or return 1 when the
+# payload's ids cannot name a file.
+_va_call_path() {
+	local chat_id call_id
+	call_id=$(hook_input tool_use_id)
+	chat_id=$(hook_input session_id)
+	case "$chat_id" in "" | */* | *..* | . | *[[:cntrl:]]*) return 1 ;; esac
+	case "$call_id" in "" | */* | *..* | . | *[[:cntrl:]]*) return 1 ;; esac
+	printf '%s/calls/%s/%s-%s\n' "$(va_state_dir)" "$chat_id" "$1" "$call_id"
+}
+
+# --- test files a Bash call changed ------------------------------------------
+# An edit tool names the file it changed; a Bash command does not, and reading
+# it out of the command text cannot work (a script, a codemod, a variable). So
+# PreToolUse leaves a start mark for the call, and PostToolUse asks git which
+# test files have uncommitted changes and keeps those written after the mark.
+#
+# Asking git, not walking the tree, leaves out ignored files and the files a
+# checkout or a pull rewrote: those are clean, and nobody in this session
+# wrote them. The price is a file that one command both writes and commits.
+
+# Note when this tool call started. Best-effort: with no mark, nothing is
+# recorded for the call.
+va_mark_call_start() {
+	local mark
+	mark=$(_va_call_path bash-start) || return 0
+	{ mkdir -p "${mark%/*}" && : >"$mark"; } 2>/dev/null || hook_debug "could not write $mark"
+}
+
+va_is_test_file() {
+	case "$1" in
+	*.test.ts | *.test.tsx | *.test.js | *.test.jsx | *.spec.ts | *.spec.tsx | *.spec.js | *.spec.jsx) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# Print the absolute path of each test file in <dir>'s checkout that this Bash
+# call changed, one per line, and drop the call's start mark.
+va_shell_edited_tests() {
+	local dir="$1" mark top entry path
+	mark=$(_va_call_path bash-start) || return 0
+	[ -f "$mark" ] || return 0
+	if top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
+		# Each entry is "XY <path>"; --no-renames keeps it to one path.
+		while IFS= read -r -d '' entry; do
+			path="$top/${entry:3}"
+			va_is_test_file "$path" || continue
+			# find, not [ -nt ]: bash 3.2 compares whole seconds.
+			if [ -f "$path" ] && [ -n "$(find "$path" -newer "$mark" 2>/dev/null)" ]; then
+				printf '%s\n' "$path"
+			fi
+		done < <(git --no-optional-locks -C "$top" status --porcelain -z --no-renames \
+			--untracked-files=all -- '*.test.*' '*.spec.*' 2>/dev/null)
+	fi
+	rm -f "$mark"
 }
 
 # --- small helpers -----------------------------------------------------------

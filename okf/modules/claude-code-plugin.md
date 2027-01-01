@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-31T18:48:10Z
+  at: 2027-01-01T20:44:10Z
 x-okfit-integrity:
   generated:
-    body: 22c2dcd406a395ea
+    body: 56b8896138cb80b6
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -281,7 +281,9 @@ Hooks fall into seven functional groups:
   asks for the rerun through `run_tests`), once per session (a
   `va_note_marker` file under the plugin data
   directory, removed by the SessionEnd worker) and only where the MCP
-  server can see the project.[^test-run-sh]
+  server can see the project.[^test-run-sh] It is registered on
+  `PostToolUse` only, so on Claude Code a run that exits non-zero does not
+  reach it (see [Evidence binding](#evidence-binding)).
 - **Permission hooks.** `pre-tool-use/mcp.sh` auto-allows this plugin's MCP
   tools listed in `lib/vitest-agent/safe-mcp-ops.txt`, except a call whose
   `tool_input.action` is `delete`, which falls through to the permission
@@ -439,19 +441,41 @@ server reads that file to recover attribution after a boot race or
 The TDD loop depends on `tdd_artifacts` rows being written **by hooks, not
 by the orchestrator**. The agent never writes evidence about itself.
 `post-tool-use/tdd-artifact.sh` fires on every tool result inside the
-orchestrator and detects three things.[^tdd-artifact-sh] Test runs are
+orchestrator and detects test runs, file edits and test files changed from
+the shell.[^tdd-artifact-sh] Test runs are
 Bash commands with a test-run segment per `va_test_run_segments` (bats
 with `--suite bats`), or `run_tests` results. A command that only names
 vitest records nothing, because a passed-run artifact for it would be
 forged phase evidence. File edits produce `test_written` for `*.test.*`
 and `*.spec.*` paths and `code_written` otherwise. `post-tool-use/test-quality.sh`
 records `test_weakened` on `it.skip`, `.todo`, `.fails`, `.skipIf`, and
-similar. Before writing an artifact the hook backfills
+similar. Before writing a run's artifact the hook backfills
 `test_cases.created_turn_id` through `agent record test-case-turns`. That
 is the `test_case_authored_in_session` binding the phase-transition
 validator checks. Every `record tdd-artifact` call forwards
 `--tdd-task-id $VITEST_AGENT_TDD_TASK_ID` when that variable is set ([Decision
 D21](../decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md)).
+
+**A failed shell run arrives on another event.** Claude Code sends a Bash
+command that exits non-zero, as every red run does, to
+`PostToolUseFailure` and not to `PostToolUse`, so `tdd-artifact.sh` is
+registered on both (matcher `Bash` on the failure event, 20 s
+timeout).[^pluginfinity-config] That payload has no exit-code field: the
+hook reads the code from an `error` that starts `Exit code <n>`. Codes 126,
+127 and 128 and up, an interrupt, and any other `error` text record no run,
+because none of them is a test result.[^tdd-artifact-sh] It is the only
+script on that event.
+
+**Test files changed from the shell.** `bash-tdd.sh` leaves a start mark for
+each Bash call of `tdd-task` (`va_mark_call_start`). `tdd-artifact.sh` then
+calls `va_shell_edited_tests`, which asks `git status` for uncommitted
+`*.test.*` and `*.spec.*` files and keeps those modified after the
+mark.[^common-sh] Each one, up to five, gets a `file_edit` turn and a
+`test_written` artifact, as an edit tool's call does. This runs in the same
+script and before the test-case lookup, because one command can write a test
+and run it, and the host runs its `PostToolUse` hooks in parallel. What it
+misses is in [Limitation: shell writes of a test
+file](../limitations/bash-only-test-edits.md).
 
 ## Agent architecture
 
@@ -496,9 +520,9 @@ fires no such hook, so the dispatcher must supply `chatId` and `runId`
 itself, and every phase-transition request denies with
 `missing_artifact_evidence` unless a mitigation applies. See [Decision
 D21](../decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md)
-for the two mitigations behind the contract. A test file edited only
-through Bash meets the same denial ([Limitation: Bash-only test
-edits](../limitations/bash-only-test-edits.md)).
+for the two mitigations behind the contract. A test file whose shell write
+was not recorded meets the same denial ([Limitation: shell writes of a test
+file](../limitations/bash-only-test-edits.md)).
 
 **Task tools are optional; narration is primary.** The Task-panel tools and
 `TodoWrite` are host-gated and may be absent. Progress narration keyed to
@@ -561,7 +585,7 @@ nothing else.
 | `tdd_handoff` note on the parent session at `SubagentStop` | yes | no |
 | `bash-tdd.sh` flag, snapshot and config denies, and the `<run_tests_nudge>` | yes | silent |
 | `tdd-restricted.sh` goal and behavior delete deny | yes | silent |
-| `tdd-artifact.sh` evidence artifacts | yes | silent |
+| `tdd-artifact.sh` evidence artifacts, and the shell edits it records | yes | silent |
 | `test-quality.sh` `test_weakened` artifact | yes | silent |
 | `test-location.sh` note, the recording hooks, the MCP auto-allow | every agent | every agent |
 

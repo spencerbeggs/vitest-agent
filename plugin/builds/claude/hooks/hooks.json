@@ -327,7 +327,7 @@
 							"bash",
 							"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/tdd-artifact.sh"
 						],
-						"timeout": 10
+						"timeout": 20
 					}
 				]
 			},
@@ -342,6 +342,23 @@
 							"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/test-quality.sh"
 						],
 						"timeout": 10
+					}
+				]
+			}
+		],
+		"PostToolUseFailure": [
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "env",
+						"args": [
+							"PLUGINFINITY_EVENT=PostToolUseFailure",
+							"bash",
+							"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/tdd-artifact.sh"
+						],
+						"timeout": 20
 					}
 				]
 			}
