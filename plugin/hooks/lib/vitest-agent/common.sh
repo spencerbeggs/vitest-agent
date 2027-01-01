@@ -21,6 +21,7 @@
 #   va_note_marker <name> <id>  the per-session marker of a once-only note
 #   va_claim_call <name>        is this the first run of <name> for this tool call?
 #   va_mark_call_start          note when this tool call started
+#   va_call_start               print when this tool call started
 #   va_is_test_file <path>      is this path named like a test file?
 #   va_shell_edited_tests <dir> the test files this Bash call changed
 #
@@ -541,7 +542,15 @@ _va_call_path() {
 va_mark_call_start() {
 	local mark
 	mark=$(_va_call_path bash-start) || return 0
-	{ mkdir -p "${mark%/*}" && : >"$mark"; } 2>/dev/null || hook_debug "could not write $mark"
+	{ mkdir -p "${mark%/*}" && va_now >"$mark"; } 2>/dev/null || hook_debug "could not write $mark"
+}
+
+# Print when this tool call started (UTC, to the second), or nothing. Read it
+# before va_shell_edited_tests, which drops the mark.
+va_call_start() {
+	local mark
+	mark=$(_va_call_path bash-start) || return 0
+	[ ! -f "$mark" ] || cat "$mark" 2>/dev/null || true
 }
 
 va_is_test_file() {

@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T20:44:10Z
+  at: 2027-01-01T21:10:15Z
 x-okfit-integrity:
   generated:
-    body: 56b8896138cb80b6
+    body: cc6518e1fbf4827e
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -449,7 +449,7 @@ vitest records nothing, because a passed-run artifact for it would be
 forged phase evidence. File edits produce `test_written` for `*.test.*`
 and `*.spec.*` paths and `code_written` otherwise. `post-tool-use/test-quality.sh`
 records `test_weakened` on `it.skip`, `.todo`, `.fails`, `.skipIf`, and
-similar. Before writing a run's artifact the hook backfills
+similar. Before writing a Vitest run's artifact the hook backfills
 `test_cases.created_turn_id` through `agent record test-case-turns`. That
 is the `test_case_authored_in_session` binding the phase-transition
 validator checks. Every `record tdd-artifact` call forwards
@@ -465,6 +465,23 @@ hook reads the code from an `error` that starts `Exit code <n>`. Codes 126,
 127 and 128 and up, an interrupt, and any other `error` text record no run,
 because none of them is a test result.[^tdd-artifact-sh] It is the only
 script on that event.
+
+**A run artifact needs proof that the tests ran.** A non-zero exit alone is
+no proof: a mistyped file name, or `tsc && vitest run` stopping at `tsc`,
+runs no test, and `agent record test-case-turns` answers for the latest
+stored run whichever call made it. So `find_test_case` applies two
+rules:[^tdd-artifact-sh]
+
+- When the latest stored run is older than the Bash call's start mark, no
+  artifact is recorded. The check is for any run in the database, so a run
+  that another process stores during the call also satisfies it.
+- A failed run, from the shell or `run_tests`, cites only a test that
+  failed, and no test when none did. A CLI too old to report failed tests
+  gets no test cited for a failed shell run.
+
+A bats run stores no run and never looks up a Vitest test case. The gate
+accepts its artifact without one, so a failed bats call counts only when its
+output has bats' own failure line (`not ok` or `✗`).
 
 **Test files changed from the shell.** `bash-tdd.sh` leaves a start mark for
 each Bash call of `tdd-task` (`va_mark_call_start`). `tdd-artifact.sh` then

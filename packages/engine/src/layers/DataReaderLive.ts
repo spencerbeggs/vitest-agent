@@ -3362,8 +3362,24 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 				),
 			);
 
-		const getLatestTestCaseForSession = (chatId: string): Effect.Effect<Option.Option<number>, DataStoreError> =>
+		const getLatestRunTimestamp = (): Effect.Effect<Option.Option<string>, DataStoreError> =>
 			Effect.gen(function* () {
+				yield* Effect.logDebug("getLatestRunTimestamp");
+				const rows = yield* sql<{ timestamp: string }>`SELECT timestamp FROM test_runs ORDER BY id DESC LIMIT 1`;
+				return rows.length === 0 ? Option.none() : Option.some(rows[0].timestamp);
+			}).pipe(
+				Effect.annotateLogs("service", "DataReader"),
+				Effect.mapError(
+					(e) => new DataStoreError({ operation: "read", table: "test_runs", reason: extractSqlReason(e) }),
+				),
+			);
+
+		const getLatestTestCaseForSession = (
+			chatId: string,
+			options?: { readonly state?: "failed" },
+		): Effect.Effect<Option.Option<number>, DataStoreError> =>
+			Effect.gen(function* () {
+				const state = options?.state ?? null;
 				yield* Effect.logDebug("getLatestTestCaseForSession").pipe(Effect.annotateLogs({ chatId }));
 				// Find the most-recently-added test case (from the latest run) whose
 				// module file was edited in the given session. Uses LIKE suffix-matching
@@ -3374,6 +3390,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 					JOIN test_modules tm ON tc.module_id = tm.id
 					JOIN files f_mod ON f_mod.id = tm.file_id
 					WHERE tm.run_id = (SELECT id FROM test_runs ORDER BY id DESC LIMIT 1)
+					  AND (${state} IS NULL OR tc.state = ${state})
 					  AND EXISTS (
 						SELECT 1
 						FROM file_edits fe
@@ -3703,6 +3720,7 @@ export const DataReaderLive: Layer.Layer<DataReader, never, SqlClient> = Layer.e
 			listTddArtifactsForTask,
 			listHypotheses,
 			findIdempotentResponse,
+			getLatestRunTimestamp,
 			getLatestTestCaseForSession,
 			listTagInventory,
 			listTestsForTag,

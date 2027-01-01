@@ -13,6 +13,8 @@
 * Updated Agent plugin hook environment contract
 * Updated Some shell writes of a TDD test file are not recorded as edits
 * Updated vitest-agent agent plugin (Claude Code and Copilot)
+* Updated @vitest-agent/cli
+* Updated The `vitest-agent` CLI command tree
 
 ## 2026-12-31
 

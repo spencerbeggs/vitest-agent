@@ -54,12 +54,22 @@ if [ -n "${VITEST_AGENT_TDD_TASK_ID:-}" ]; then
 	tdd_task_id_arg="--tdd-task-id $VITEST_AGENT_TDD_TASK_ID"
 fi
 
-# Backfill test_cases.created_turn_id (BUG-2) and print the latest test case id
-# for this session (BUG-1) as a `--test-case-id <id>` argument, or nothing.
-latest_test_case_arg() {
-	local out err rc id
+# find_test_case <kind> [call-start]: backfill test_cases.created_turn_id
+# (BUG-2) and set test_case_args to the `--test-case-id <id>` this run's
+# artifact cites (BUG-1), or to nothing.
+#
+# The CLI answers for the latest stored run, which need not be this call's: a
+# mistyped file name, or `tsc && vitest run` stopping at tsc, stores none. So
+# return 1 when the latest run is older than the call, because no test ran. A
+# failed run cites only a test that failed.
+#
+# A CLI from before `latestRunAt` can vouch for neither. A failed shell run
+# then cites nothing, and the other runs cite the latest test case.
+find_test_case() {
+	local kind=$1 since=${2:-} out err rc run_at id
+	test_case_args=()
 	# Capture stderr separately (not 2>&1) so pnpm's stderr notices don't
-	# corrupt the JSON the jq below parses for latestTestCaseId.
+	# corrupt the JSON the jq below parses.
 	err=$(mktemp)
 	out=$(cd "$cwd" && $cli agent record test-case-turns \
 		--chat-id "$chat_id" 2>"$err") || {
@@ -68,12 +78,19 @@ latest_test_case_arg() {
 	}
 	rm -f "$err"
 	hook_debug "record test-case-turns: $out"
-	if [ -n "$out" ]; then
-		id=$(printf '%s' "$out" | jq -r '.latestTestCaseId // empty' 2>/dev/null || echo "")
-		if [ -n "$id" ] && [ "$id" != "null" ]; then
-			printf -- '--test-case-id %s\n' "$id"
-		fi
+	[ -n "$out" ] || return 0
+	run_at=$(printf '%s' "$out" | jq -r '.latestRunAt // empty' 2>/dev/null || true)
+	# Both are UTC ISO 8601; the first 19 characters are the whole seconds.
+	if [ -n "$since" ] && [ -n "$run_at" ] && [[ "${run_at:0:19}" < "${since:0:19}" ]]; then
+		return 1
 	fi
+	id=$(printf '%s' "$out" | jq -r --arg kind "$kind" --arg event "$(hook_event)" '
+		if $kind != "test_failed_run" then .latestTestCaseId
+		elif has("latestFailedTestCaseId") then .latestFailedTestCaseId
+		elif $event == "PostToolUseFailure" then null
+		else .latestTestCaseId
+		end // empty' 2>/dev/null || true)
+	[ -z "$id" ] || test_case_args=(--test-case-id "$id")
 }
 
 # record_artifact <kind> [extra args...]
@@ -145,10 +162,19 @@ bash_exit_code() {
 	printf '%s\n' "${code:-0}"
 }
 
+# Did bats print a failure: TAP's "not ok", or the pretty formatter's "✗"?
+bats_reported_failure() {
+	case "$(hook_input error)" in
+	*"not ok "* | *"✗ "*) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
 mcp_op=$(va_mcp_op "$tool_name") || mcp_op=""
 
 if [ "$tool_name" = "Bash" ]; then
 	command=$(hook_input tool_input.command)
+	call_start=$(va_call_start)
 	record_shell_edits
 	# Is this a test run? va_test_run_segments (common.sh) is the one
 	# definition, shared with bash-tdd.sh and test-run.sh: a segment whose
@@ -168,12 +194,17 @@ if [ "$tool_name" = "Bash" ]; then
 		if [ "$exit_code" != "0" ]; then
 			kind="test_failed_run"
 		fi
-		suite_args=()
 		if [ "$is_bats_match" -eq 1 ]; then
-			suite_args=(--suite bats)
+			# A bats run stores no run and has no test case, and the gate
+			# accepts its artifact without one. So a failed call counts only
+			# when bats itself reported a failure: `tsc && bats x` may have
+			# stopped at tsc.
+			if [ "$(hook_event)" != PostToolUseFailure ] || bats_reported_failure; then
+				record_artifact "$kind" --suite bats
+			fi
+		elif find_test_case "$kind" "$call_start"; then
+			record_artifact "$kind" ${test_case_args[@]+"${test_case_args[@]}"}
 		fi
-		# shellcheck disable=SC2046
-		record_artifact "$kind" $(latest_test_case_arg) ${suite_args[@]+"${suite_args[@]}"}
 	fi
 elif [ "$mcp_op" = "run_tests" ]; then
 	# The orchestrator runs tests primarily through the run_tests MCP tool, so
@@ -216,8 +247,8 @@ elif [ "$mcp_op" = "run_tests" ]; then
 	if [ -n "$kind" ]; then
 		# For MCP run_tests, post-tool-use/test-run.sh does NOT fire, so this
 		# is the only opportunity to backfill test-case turns.
-		# shellcheck disable=SC2046
-		record_artifact "$kind" $(latest_test_case_arg)
+		find_test_case "$kind"
+		record_artifact "$kind" ${test_case_args[@]+"${test_case_args[@]}"}
 	fi
 else
 	case "$tool_name" in

@@ -11,7 +11,7 @@ PRE=hooks/pre-tool-use/bash-tdd.sh
 POST=hooks/post-tool-use/tdd-artifact.sh
 
 setup() {
-	va_stub_cli '"agent record test-case-turns"*) printf '\''{"updated":1,"latestTestCaseId":17}\n'\'' ;;'
+	_stub_run '{"updated":1,"latestTestCaseId":17,"latestFailedTestCaseId":17,"latestRunAt":"2999-01-01T00:00:00.000Z"}'
 	P=$(va_project)
 	git -C "$P" init -q
 	git -C "$P" config user.email t@example.com
@@ -142,6 +142,90 @@ _fake_vitest() {
 		edit=$(grep -n 'file_edit' "$VA_CAPTURE" | head -n1 | cut -d: -f1)
 		lookup=$(grep -n 'test-case-turns' "$VA_CAPTURE" | head -n1 | cut -d: -f1)
 		[ "$edit" -lt "$lookup" ]
+	done
+}
+
+# _stub_run <json>: what `record test-case-turns` answers.
+_stub_run() {
+	va_stub_cli "\"agent record test-case-turns\"*) printf '%s\\n' '$1' ;;"
+}
+
+@test "a command that fails before any test runs records no run, and never an older test" {
+	local c
+	_stub_run '{"updated":0,"latestTestCaseId":17,"latestFailedTestCaseId":16,"latestRunAt":"2020-01-01T00:00:00.000Z"}'
+	_fake_vitest 1
+	for t in "${VA_TARGETS[@]}"; do
+		for c in 'vitest run typo.test.ts' 'false && vitest run'; do
+			_call "$t" "$c"
+			[ -z "$(_runs)" ] || {
+				echo "$t recorded a run for: $c" >&2
+				return 1
+			}
+		done
+	done
+}
+
+@test "a shell command that exits zero without a new run is not tied to an older test" {
+	_stub_run '{"updated":0,"latestTestCaseId":17,"latestFailedTestCaseId":null,"latestRunAt":"2020-01-01T00:00:00.000Z"}'
+	_fake_vitest 0
+	for t in "${VA_TARGETS[@]}"; do
+		_call "$t" 'vitest run --passWithNoTests typo.test.ts'
+		[ -z "$(_runs)" ]
+	done
+}
+
+@test "a failed run is tied to the test that failed, and to none when the session's tests passed" {
+	_fake_vitest 1
+	for t in "${VA_TARGETS[@]}"; do
+		_stub_run '{"updated":1,"latestTestCaseId":17,"latestFailedTestCaseId":16,"latestRunAt":"2999-01-01T00:00:00.000Z"}'
+		_call "$t" 'vitest run'
+		[[ "$(_runs)" == *"test_failed_run"*"--test-case-id 16"* ]]
+		_stub_run '{"updated":1,"latestTestCaseId":17,"latestFailedTestCaseId":null,"latestRunAt":"2999-01-01T00:00:00.000Z"}'
+		_call "$t" 'vitest run'
+		[[ "$(_runs)" == *"test_failed_run"* ]]
+		[[ "$(_runs)" != *"--test-case-id"* ]]
+	done
+}
+
+@test "a run_tests failure is tied to the test that failed" {
+	_stub_run '{"updated":1,"latestTestCaseId":17,"latestFailedTestCaseId":16,"latestRunAt":"2020-01-01T00:00:00.000Z"}'
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" "$POST" "$(va_fx post-tool-use-run-tests-fail.json '{"agent_type":"vitest-agent:tdd-task"}')"
+		[[ "$(_runs)" == *"test_failed_run"*"--test-case-id 16"* ]]
+	done
+}
+
+# A CLI from before these fields cannot say whether the run is new or the test
+# failed, so a failed shell run is recorded with no test.
+@test "with an older CLI a failed shell run names no test" {
+	_stub_run '{"updated":1,"latestTestCaseId":17}'
+	_fake_vitest 1
+	for t in "${VA_TARGETS[@]}"; do
+		_call "$t" 'vitest run'
+		[[ "$(_runs)" == *"test_failed_run"* ]]
+		[[ "$(_runs)" != *"--test-case-id"* ]]
+	done
+}
+
+# A bats artifact is accepted without a test case, so bats itself must have
+# reported the failure.
+@test "a command that stops before bats runs records nothing" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" "$POST" "$(_payload 'tsc --noEmit && bats x.bats' "toolu_$RANDOM" \
+			'{"hook_event_name":"PostToolUseFailure","error":"Exit code 2\na.ts(1,1): error TS2322"}')"
+		assert_hook_noop
+		[ -z "$(_runs)" ]
+	done
+}
+
+@test "a bats run is never tied to a Vitest test case" {
+	for t in "${VA_TARGETS[@]}"; do
+		va_argv_reset
+		va_hook "$t" "$POST" "$(_payload 'bats x.bats' "toolu_$RANDOM")"
+		[[ "$(_runs)" == *"--suite bats"* ]]
+		[[ "$(_runs)" != *"--test-case-id"* ]]
 	done
 }
 

@@ -38,10 +38,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T20:44:10Z
+  at: 2027-01-01T21:10:15Z
 x-okfit-integrity:
   generated:
-    body: 7b3b300f5943d68c
+    body: 4c9b5ab84951c49e
 ---
 
 # Agent plugin hook environment contract
@@ -212,7 +212,7 @@ kinds of per-session state there, each keyed by `chat_id`:
 | --- | --- | --- |
 | `notes/<chat_id>/<name>` | `va_note_marker` | A note that repeats was already sent this session. `post-tool-use/test-run.sh` uses the name `test-failure-guidance` |
 | `calls/<chat_id>/<name>-<tool_use_id>/` | `va_claim_call` | One tool call was claimed by the script `<name>`. `install-drift/check.sh` claims as `install-drift`, because its `PostToolUse` entry is registered once per `if` rule on Claude Code |
-| `calls/<chat_id>/bash-start-<tool_use_id>` | `va_mark_call_start`, from `pre-tool-use/bash-tdd.sh` | An empty file whose modification time is when a `tdd-task` Bash call started. `post-tool-use/tdd-artifact.sh` compares test files against it (`va_shell_edited_tests`) to find the ones the command changed, then removes it |
+| `calls/<chat_id>/bash-start-<tool_use_id>` | `va_mark_call_start`, from `pre-tool-use/bash-tdd.sh` | When a `tdd-task` Bash call started: the file holds the UTC time to the second, and its modification time is the same moment. `post-tool-use/tdd-artifact.sh` compares the latest stored run with the content (`va_call_start`) to tell whether the command ran tests, and test files with the modification time (`va_shell_edited_tests`) to find the ones it changed, then removes the file |
 
 A claim is an atomic `mkdir`: the first run of a script for one tool call
 succeeds and a second run finds the directory and stands down. Each
@@ -221,7 +221,7 @@ or `..`, `.`, or a control character), and `va_claim_call` treats the
 `tool_use_id` the same way, as does the start mark. For a note or a claim,
 a refusal or an unwritable directory fails toward acting: the note is sent
 again and every run proceeds. With no start mark, no shell edit is recorded
-for the call.[^common-sh] `session/end-record-worker.sh` removes the
+for the call, and the age of the latest run is not checked.[^common-sh] `session/end-record-worker.sh` removes the
 markers, the claims and any start mark left behind (a denied call has no
 `PostToolUse`), plus the
 `lockfile/<chat_id>` fingerprint older plugin versions wrote, for the

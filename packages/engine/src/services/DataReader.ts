@@ -846,7 +846,20 @@ export class DataReader extends Context.Service<
 			procedurePath: string,
 			key: string,
 		) => Effect.Effect<Option.Option<string>, DataStoreError>;
-		readonly getLatestTestCaseForSession: (chatId: string) => Effect.Effect<Option.Option<number>, DataStoreError>;
+		/**
+		 * The newest test case of the latest run whose test file was edited in
+		 * the session. With `state: "failed"`, the newest one that failed.
+		 */
+		readonly getLatestTestCaseForSession: (
+			chatId: string,
+			options?: { readonly state?: "failed" },
+		) => Effect.Effect<Option.Option<number>, DataStoreError>;
+		/**
+		 * When the latest run of any project was recorded, as an ISO 8601
+		 * timestamp. A caller compares it with the start of a command to tell
+		 * whether that command recorded a run.
+		 */
+		readonly getLatestRunTimestamp: () => Effect.Effect<Option.Option<string>, DataStoreError>;
 		/**
 		 * Returns one `TagInventoryRow` per `(tag, project)` pair observed in
 		 * each project's latest test run. When `project` is supplied, results

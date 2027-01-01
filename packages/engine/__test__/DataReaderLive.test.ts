@@ -2523,6 +2523,59 @@ describe("DataReaderLive", () => {
 		});
 	});
 
+	describe("getLatestTestCaseForSession", () => {
+		const seed = (secondState: "passed" | "failed") =>
+			Effect.gen(function* () {
+				const ds = yield* DataStore;
+				const reader = yield* DataReader;
+				const sessionId = yield* ds.writeSession({
+					chatId: "cc-latest",
+					project: "demo",
+					cwd: "/tmp/demo",
+					agentKind: "main",
+					startedAt: "2026-04-29T00:00:00Z",
+				});
+				yield* ds.writeTurn({
+					sessionId,
+					type: "file_edit",
+					payload: JSON.stringify({ type: "file_edit", file_path: "/abs/src/latest.test.ts", edit_kind: "write" }),
+					occurredAt: "2026-04-29T00:00:01Z",
+				});
+				yield* ds.writeSettings(settingsHash, settingsInput, {});
+				const runId = yield* ds.writeRun({ ...runInput, timestamp: "2026-04-29T00:00:03.500Z" });
+				const fileId = yield* ds.ensureFile("src/latest.test.ts");
+				const [moduleId] = yield* ds.writeModules(runId, [
+					{ fileId, relativeModuleId: "src/latest.test.ts", state: "failed" },
+				]);
+				const ids = yield* ds.writeTestCases(moduleId, [
+					{ name: "first", fullName: "first", state: secondState },
+					{ name: "last", fullName: "last", state: "passed" },
+				]);
+				return {
+					ids,
+					latest: Option.getOrNull(yield* reader.getLatestTestCaseForSession("cc-latest")),
+					failed: Option.getOrNull(yield* reader.getLatestTestCaseForSession("cc-latest", { state: "failed" })),
+					runAt: Option.getOrNull(yield* reader.getLatestRunTimestamp()),
+				};
+			});
+
+		it("returns the failed test, not a later one that passed, when asked for a failure", async () => {
+			const result = await run(seed("failed"));
+			expect(result.latest).toBe(result.ids[1]);
+			expect(result.failed).toBe(result.ids[0]);
+		});
+
+		it("returns no failed test when every test of the run passed", async () => {
+			expect((await run(seed("passed"))).failed).toBeNull();
+		});
+
+		it("reports when the latest run was recorded, and none for an empty database", async () => {
+			expect((await run(seed("passed"))).runAt).toBe("2026-04-29T00:00:03.500Z");
+			const empty = await run(Effect.flatMap(DataReader, (reader) => reader.getLatestRunTimestamp()));
+			expect(Option.isNone(empty)).toBe(true);
+		});
+	});
+
 	describe("getTddArtifactWithContext", () => {
 		it("returns the artifact joined with test_cases / turns context", async () => {
 			const result = await run(
