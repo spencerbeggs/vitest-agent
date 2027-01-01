@@ -44,6 +44,12 @@ Bash | Edit | Write | MultiEdit) ;;
 	;;
 esac
 
+# post-tool-use/tdd-artifact.sh compares test files against this mark to tell
+# which ones the command changed.
+if [ "$tool_name" = Bash ]; then
+	va_mark_call_start
+fi
+
 # The reason for the first forbidden flag among a test-run segment's words, or
 # nothing. Each reason is the instruction the agent reads, so it names the
 # flag, why it is refused and what to do instead.
@@ -321,9 +327,9 @@ This command runs Vitest through the shell. It will run as written, and
 the run is recorded. No action is needed now.
 
 For the next test run, use run_tests. It returns the structured result,
-and the phase evidence is read from that result. A shell run is judged
-by the exit code of the whole command, which a pipe such as `| tail`
-replaces.
+and the phase evidence is read from that result. From the shell, only
+the last Vitest run of a command counts as evidence, and a run in the
+background counts as none.
 
 Use the shell only for a bats suite, or for a Vitest flag that run_tests
 does not have. For coverage, pass coverage: true to run_tests.

@@ -13,7 +13,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T16:06:51Z
+  at: 2027-01-01T03:32:44Z
 sources:
   - id: ui-src
     resource: ../../packages/ui/src/index.ts
@@ -43,7 +43,7 @@ sources:
     resource: ../../packages/ui/__test__/boundaries.test.ts
 x-okfit-integrity:
   generated:
-    body: 78cca25cd85c84f6
+    body: 72a586414cf97c4e
 ---
 
 # @vitest-agent/ui
@@ -202,12 +202,27 @@ tests in but never the unhandled-error count, and that counter's label is
 the kit's plural form, `{ one: "unhandled error", other: "unhandled errors"
 }`, rather than a local ternary. `formatFailure`
 (`dispatcher/helpers.ts`) is a kit document too: one compact `Doc.list`
-item whose title is a `Doc.verbatim` (never wrapped), whose first message
-line is a `Doc.line` with `truncate`, and whose diff is a `Doc.diffText`
-with `truncate`, rendered with `Render.plain` for the agent audience; the
+item whose title is a `Doc.verbatim` (never wrapped), whose message is the
+sdk's `excerptFailureMessage` (the first line, then the assertion or the
+last line) as `Doc.line`s with `truncate`, plus a pointer to `test_errors`
+when a line was left out or cut, and whose diff is a `Doc.diffText` with
+`truncate`. A suite-level error (a module that failed to load, a hook that
+threw) shows its message lines and location instead. It is rendered with `Render.plain` for the agent audience; the
 kit sanitizes the text, so a tab becomes a space. The below-target
 coverage table stays hand-rolled, because the kit's pipe table is not
 byte-identical to the agent output.
+
+`src/errored-run.ts` holds how an error outside any test reads, for both
+`renderAgent` and the fail cells. A run that failed before any test started
+(`erroredBeforeTests`: only unhandled errors or modules that failed to
+load) prints `No tests ran because of an error before they started.` in
+place of 0/0 totals (issues 865 and 793); the cells get this from
+`withErroredRun` (`dispatcher/errored-cell.ts`), which wraps all four.
+`formatUnhandledErrorLines` builds the `Unhandled errors:` block: the first
+error with up to 40 message lines, each later one with its first line, and
+each with its location when the stack names one outside dependencies. Cut
+lines there name no tool, because a run that failed before collection is not
+recorded and `test_errors` would answer about another run.
 
 `NO_COLOR` is still read directly by the renderers; moving that decision
 to the kit is later work.

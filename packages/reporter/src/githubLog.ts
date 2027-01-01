@@ -32,6 +32,7 @@ import type {
 } from "@vitest-agent/sdk";
 import { coverageVerdict, formatCoverageVerdict, formatStrayOutputNote, hasNativeThreshold } from "@vitest-agent/sdk";
 import { summarizeProject } from "./projectSummary.js";
+import { NO_TESTS_RAN, erroredBeforeCollection, unhandledErrorBlocks } from "./unhandledErrors.js";
 
 const MAX_NAMED_FILES = 3;
 
@@ -111,7 +112,8 @@ export function renderGithubLog(input: ReporterRenderInput, kit: ReporterKit): R
 	const [headline, ...samples] = stray === undefined ? [] : formatStrayOutputNote(stray);
 
 	const body = Doc.concat(
-		input.reports.map(projectCounts),
+		erroredBeforeCollection(input.reports) ? Doc.paragraph(NO_TESTS_RAN) : input.reports.map(projectCounts),
+		unhandledErrorBlocks(input.reports),
 		targetLine !== null && Doc.paragraph(targetLine),
 		belowTarget.length > 0 &&
 			Doc.paragraph(`coverage: ${belowTarget.length} file(s) below target (${names.join(", ")}${suffix})`),

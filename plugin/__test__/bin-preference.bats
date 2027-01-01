@@ -163,6 +163,42 @@ record() {
 	done
 }
 
+# The session's cwd follows a `cd`, and a subagent inherits it (issue #796).
+@test "a hook run from a subdirectory finds the CLI of the project above it" {
+	local spaced="$PROJECT/my project"
+	link_bin vitest-agent "$spaced"
+	mkdir -p "$spaced/package/src/cli"
+	for t in "${VA_TARGETS[@]}"; do
+		: >"$CAPTURE"
+		record "$t" "$spaced/package/src/cli"
+		assert_hook_noop
+		grep -q '^local vitest-agent agent record turn --chat-id bin-preference-001' "$CAPTURE"
+	done
+}
+
+@test "a hook run from a symlinked subdirectory finds the CLI of its real project" {
+	link_bin vitest-agent
+	mkdir -p "$PROJECT/package/src"
+	ln -s "$PROJECT/package/src" "$BATS_TEST_TMPDIR/linked"
+	for t in "${VA_TARGETS[@]}"; do
+		: >"$CAPTURE"
+		record "$t" "$BATS_TEST_TMPDIR/linked"
+		grep -q '^local vitest-agent agent record turn' "$CAPTURE"
+	done
+}
+
+@test "a hook does not use a CLI from above the repository it runs in" {
+	link_bin vitest-agent
+	mkdir -p "$PROJECT/nested/src"
+	touch "$PROJECT/nested/.git"
+	for t in "${VA_TARGETS[@]}"; do
+		: >"$CAPTURE"
+		record "$t" "$PROJECT/nested/src"
+		assert_hook_noop
+		[ ! -s "$CAPTURE" ]
+	done
+}
+
 @test "a hook falls back to vitest-agent on PATH, ignoring a non-executable local bin" {
 	touch "$PROJECT/node_modules/.bin/vitest-agent"
 	printf '#!/bin/sh\necho "path vitest-agent $*" >> "%s"\n' "$CAPTURE" >"$STUBS/vitest-agent"

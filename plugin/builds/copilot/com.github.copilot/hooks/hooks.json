@@ -128,7 +128,7 @@
 			{
 				"type": "command",
 				"bash": "bash \"${PLUGIN_ROOT}/hooks/post-tool-use/tdd-artifact.sh\"",
-				"timeoutSec": 10,
+				"timeoutSec": 20,
 				"env": {
 					"PLUGINFINITY_EVENT": "PostToolUse"
 				}
@@ -139,6 +139,17 @@
 				"timeoutSec": 10,
 				"env": {
 					"PLUGINFINITY_EVENT": "PostToolUse"
+				}
+			}
+		],
+		"PostToolUseFailure": [
+			{
+				"type": "command",
+				"bash": "bash \"${PLUGIN_ROOT}/hooks/post-tool-use/tdd-artifact.sh\"",
+				"matcher": "Bash",
+				"timeoutSec": 20,
+				"env": {
+					"PLUGINFINITY_EVENT": "PostToolUseFailure"
 				}
 			}
 		],

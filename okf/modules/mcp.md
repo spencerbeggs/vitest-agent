@@ -14,10 +14,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-27T06:26:53Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 37c4bf06886a65d6
+    body: 94c6052ffe60efd0
 ---
 
 # @vitest-agent/mcp
@@ -113,8 +113,8 @@ consumer's import graph never pulls in the process-owning module.
 - `src/annotations.ts` — `RenderText`, a `@deprecated` no-op annotation
   nothing reads any more; kept exported until the next major.
 - `src/tools/` — one file per tool (31) plus the private helpers
-  `_tdd-error-envelope.ts`, `_project-groups.ts` and
-  `_coverage-freshness.ts`; the union-tool,
+  `_tdd-error-envelope.ts`, `_project-groups.ts`, `_resolve-project.ts`
+  and `_coverage-freshness.ts`; the union-tool,
   object-rooted-output and refusal helpers come from `@effected/mcp-kit`
   (`McpToolkit.unionTool` / `unionHandler`, `ToolOutputSchema.objectRooted`,
   `ToolRefusal`) — see
@@ -286,6 +286,10 @@ therefore belongs either in the success shape (`ok: false` / `kind:
 `sessionId` / hypothesis id, no session) and `tdd_task` `start` (unknown
 `sessionId` / `chatId`, neither supplied, blank `runId`) refuse this way,
 pinned in `tools-write.test.ts`.
+`test_errors`, `test_history` and `test_trends` refuse an omitted
+`project` they cannot resolve: `resolveProject`
+(`tools/_resolve-project.ts`, issue 873) answers the only recorded project,
+and with several or none it refuses rather than guess.
 `run_tests` returns an unsafe file, project or tag argument as `{ kind:
 "error", message }`. See [Strict MCP Tool
 Inputs](../decisions/50-strict-mcp-tool-inputs.md), [Strict Tool
@@ -337,7 +341,9 @@ and re-exported here so the MCP barrel keeps its own public name.
 `@effected/mcp-kit`'s `ToolOutcome`: each error is a `ToolOutcome.error`
 schema, each CRUD tool's success schema is `ToolOutcome.envelope(success,
 errors, { identifier: "TddErrorEnvelope", description })`, and the handler
-catches with `ToolOutcome.catchAsEnvelope`. They surface as
+catches with `ToolOutcome.catchAsEnvelope`. Every success member carries
+`ok: true`, `get` included (issue 838), and `tddEnvelope`'s parameter type
+rejects one that does not. The errors surface as
 success-shape `{ ok: false, error: { _tag, ..., remediation: { hint,
 suggestedTool, suggestedArgs } } }` responses — the remediation is
 `@effected/kit`'s `Remediation`, the one remediation shape this package
@@ -716,12 +722,20 @@ teardown; an `ExclusiveTimeout` is reported as the run's `timeout`.
 Promise-returning Vitest steps run through `Exclusive.promise`, which on
 an interrupt aborts and waits for the promise to settle; `vitest.start`
 ignores abort signals, so it runs with `{ abandon: true }`. On a start
-timeout the body first calls `vitest.cancelCurrentRun("keyboard-input")`,
-bounded by a 30 s grace (`CANCEL_GRACE_MS`) and ignoring failure, so
-Vitest ends the run `interrupted` and the plugin reporter persists the
-tests that finished (issue #762); the scope's `close()` then tears the run
-down regardless. Both timeout paths return `timeoutResult`, whose
-`message` names the `timeout` knob. A bare `Effect.promise`
+timeout the body first reads the unfinished test files from
+`vitest.state`, then calls `vitest.cancelCurrentRun("keyboard-input")`,
+so Vitest ends the run `interrupted` and the plugin reporter persists the
+tests that finished (issue #762). A worker stuck in synchronous code never
+finishes its test, so a cancel still pending after 5 s is followed by a
+second one, which makes Vitest's pool kill its workers, as a second Ctrl+C
+does (issue 851); that one is bounded at 10 s. The scope's `close()` then
+tears the run down, bounded at 30 s after a timeout only: a run that did
+not time out closes without a deadline, because its `globalSetup` teardown
+may be slow and must finish. The three deadlines are `runTestsDeadlines`,
+mutable so a test can shorten them, and a failed cancel or close is
+ignored. Both timeout paths return `timeoutResult`, whose `message` names
+the `timeout` knob; the start timeout also lists up to 20 unfinished files
+as `runningFiles`. A bare `Effect.promise`
 or `Effect.runPromise` inside the lane would leave the server fiber and its
 `LogToStderr`; `__test__/boundaries.test.ts`'s `promiseInExclusive` rule
 forbids it.

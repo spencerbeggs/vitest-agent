@@ -59,8 +59,6 @@ describe("McpToolAudit over the served listing", () => {
 				objectRootedOutput: true,
 				requireTitle: true,
 				requireHints: true,
-				// Their `get` members answer `found`, not `ok: true` (see `tddEnvelope`).
-				successWithoutOk: ["tdd_goal", "tdd_behavior"],
 			}),
 		).toEqual([]);
 	});

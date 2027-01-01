@@ -1,5 +1,37 @@
 # Log
 
+## 2027-01-01
+
+* Updated Plugin MCP Loader Execs the Consumer's node_modules/.bin
+* Updated Plugin/Reporter Split
+* Updated run_tests Timeout as a Typed Effect Error
+* Updated @vitest-agent/engine
+* Updated @vitest-agent/plugin
+* Updated @vitest-agent/sdk
+* Updated @vitest-agent/ui
+* Updated @vitest-agent/reporter
+* Updated Agent plugin hook environment contract
+* Updated Some shell writes of a TDD test file are not recorded as edits
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
+* Updated @vitest-agent/cli
+* Updated The `vitest-agent` CLI command tree
+
+## 2026-12-31
+
+* Updated @vitest-agent/mcp
+* Updated @vitest-agent/plugin
+* Updated @vitest-agent/reporter
+* Updated @vitest-agent/sdk
+* Updated @vitest-agent/ui
+* Added A TDD test edited only through Bash is not accepted as evidence
+* Updated Agent plugin hook environment contract
+* Updated Dispatcher Matrix
+* Updated MCP tool and prompt surface
+* Updated Plugin MCP Loader Execs the Consumer's node_modules/.bin
+* Updated Plugin/Reporter Split
+* Updated run_tests Timeout as a Typed Effect Error
+* Updated vitest-agent agent plugin (Claude Code and Copilot)
+
 ## 2026-12-27
 
 * Updated @vitest-agent/mcp

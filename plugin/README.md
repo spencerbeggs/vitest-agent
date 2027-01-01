@@ -77,7 +77,7 @@ Hook scripts run at lifecycle events on both hosts to record session data, injec
 | `pre-tool-use/tdd-restricted.sh` | `PreToolUse` (tdd-task subagent) | Reads `tool_input.action` on the consolidated `tdd_goal` and `tdd_behavior` tools and denies the `delete` action inside the orchestrator |
 | `pre-tool-use/attribute-run.ts` | `PreToolUse` (Bash) | Puts the active agent's ids in front of each Vitest command, so the reporter attributes the run to the agent that started it. Acts for a tdd-task subagent, and for the main agent on Copilot, whose shell does not see the plugin's session values (the Copilot build leaves the hook out until a Copilot session registers an agent) |
 | `pre-tool-use/bash-tdd.sh` | `PreToolUse` (Bash and edits, tdd-task subagent) | On a Vitest run, denies `--update`, `--bail`, `--testNamePattern` and the other signal-weakening flags; denies snapshot writes and signal-suppressing config edits; adds a reminder to use `run_tests` |
-| `post-tool-use/tdd-artifact.sh` | `PostToolUse` (Write/Edit/run_tests, tdd-task) | Records `test_written`, `test_failed_run`, `test_passed_run`, `code_written` artifacts |
+| `post-tool-use/tdd-artifact.sh` | `PostToolUse` (Write/Edit/Bash/run_tests, tdd-task), `PostToolUseFailure` (Bash) | Records `test_written`, `test_failed_run`, `test_passed_run`, `code_written` artifacts |
 | `post-tool-use/test-quality.sh` | `PostToolUse` (Write/Edit, tdd-task) | Detects test-weakening edits; records `test_weakened` artifact |
 | `subagent/start-tdd.sh` | `SubagentStart` | Creates a subagent session row for the dispatched tdd-task and gives the agent its `chatId` and `runId` as context |
 | `subagent/stop-tdd.sh` | `SubagentStop` | Runs `vitest-agent wrapup --kind tdd_handoff` and records the handoff note |

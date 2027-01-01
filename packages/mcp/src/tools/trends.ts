@@ -5,11 +5,12 @@
 // can distinguish "no trend data yet" from "data plus rendering"
 // without parsing prose.
 
-import { ToolOutputSchema } from "@effected/mcp-kit";
+import { ToolOutputSchema, ToolRefusal } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
 import { TrendRecord, WHOLE_SCOPE_KEY } from "@vitest-agent/sdk";
 import { Effect, Option, Schema } from "effect";
 import { Tool } from "effect/ai";
+import { OptionalProject, resolveProject } from "./_resolve-project.js";
 
 const CoverageScopeRow = Schema.Struct({
 	key: Schema.String,
@@ -68,7 +69,7 @@ export type TestTrendsResultType = Schema.Schema.Type<typeof TestTrendsResult>;
  * @public
  */
 export const TestTrendsInput = Schema.Struct({
-	project: Schema.String.annotate({ description: "Project name (required)" }),
+	project: OptionalProject,
 	limit: Schema.optionalKey(Schema.Finite).annotate({ description: "Max number of trend entries to return" }),
 	scope: Schema.optionalKey(Schema.String).annotate({
 		description:
@@ -87,23 +88,27 @@ export type TestTrendsInputType = Schema.Schema.Type<typeof TestTrendsInput>;
  *
  * @public
  */
-export const handleTestTrends = (input: TestTrendsInputType): Effect.Effect<TestTrendsResultType, never, DataReader> =>
-	Effect.gen(function* () {
-		const reader = yield* DataReader;
-		const scope = input.scope ?? WHOLE_SCOPE_KEY;
-		const trendsOpt = yield* reader.getTrends(input.project, input.limit, scope);
-		const scopes = yield* reader.getCoverageScopes(input.project);
-		if (Option.isNone(trendsOpt) || trendsOpt.value.entries.length === 0) {
-			return { dataAvailable: false as const, project: input.project, scope, scopes };
-		}
-		return {
-			dataAvailable: true as const,
-			project: input.project,
-			scope,
-			scopes,
-			trends: trendsOpt.value,
-		};
-	}).pipe(Effect.orDie);
+export const handleTestTrends = (
+	input: TestTrendsInputType,
+): Effect.Effect<TestTrendsResultType, ToolRefusal, DataReader> =>
+	Effect.flatMap(resolveProject(input.project), (project) =>
+		Effect.gen(function* () {
+			const reader = yield* DataReader;
+			const scope = input.scope ?? WHOLE_SCOPE_KEY;
+			const trendsOpt = yield* reader.getTrends(project, input.limit, scope);
+			const scopes = yield* reader.getCoverageScopes(project);
+			if (Option.isNone(trendsOpt) || trendsOpt.value.entries.length === 0) {
+				return { dataAvailable: false as const, project, scope, scopes };
+			}
+			return {
+				dataAvailable: true as const,
+				project,
+				scope,
+				scopes,
+				trends: trendsOpt.value,
+			};
+		}).pipe(Effect.orDie),
+	);
 
 /**
  * The Effect-native `test_trends` tool.
@@ -115,6 +120,7 @@ export const testTrendsTool = Tool.make("test_trends", {
 		"Use when you want to see whether a project's coverage is trending up or down over time. A trend is one project in one scope: the whole workspace by default, or the project or tag slice whose key you pass as `scope`. Returns a typed JSON object in structuredContent ({ dataAvailable, project, scope, scopes, trends? }).",
 	parameters: TestTrendsInput,
 	success: TestTrendsResult,
+	failure: ToolRefusal,
 	dependencies: [DataReader],
 })
 	.annotate(Tool.Title, "Test trends")

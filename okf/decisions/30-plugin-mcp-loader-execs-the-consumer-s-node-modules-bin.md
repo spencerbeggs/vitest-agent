@@ -8,7 +8,7 @@ tags:
   - mcp
 generated:
   by: okfit/claude-code
-  at: 2026-10-27T13:30:27Z
+  at: 2026-12-31T18:48:10Z
 sources:
   - id: plugin-start-mcp-sh
     resource: ../../plugin/bin/start-mcp.sh
@@ -23,13 +23,21 @@ verified:
     at: 2026-10-10T03:02:25Z
   - by: human:spencer
     at: 2026-10-27T15:50:37Z
+  - by: human:spencer
+    at: 2027-01-01T02:51:51Z
+  - by: human:spencer
+    at: 2027-01-01T21:38:14Z
 x-okfit-integrity:
   generated:
-    body: 3523392c589ea41d
+    body: b88b5c09290f1716
   verified:
     by: human:spencer
-    at: 2026-10-27T15:50:37Z
-    content: d820d3cee3364517
+    at: 2027-01-01T21:38:14Z
+    content: c1d502f449cab4e4
+    resources:
+      '../../plugin/bin/start-mcp.sh': df387cba759477eb
+      '../../packages/engine/src/project-dir.ts': 0568e391ac2f990a
+      '../../plugin/hooks/lib/vitest-agent/common.sh': 2807286f8a8ba709
 ---
 
 # Plugin MCP Loader Execs the Consumer's node_modules/.bin
@@ -98,9 +106,10 @@ propagate it to MCP server subprocesses, so the loader passes its own
 resolved root through explicitly.
 
 **The hooks use the same `.bin`-first preference.**
-`plugin/hooks/lib/vitest-agent/common.sh`'s `va_cli`
-returns `$VITEST_AGENT_CLI_CMD` when set, else the relative
-`node_modules/.bin/vitest-agent` when present, else `vitest-agent` on
+`plugin/hooks/lib/vitest-agent/find-cli.sh`'s `va_cli`
+returns `$VITEST_AGENT_CLI_CMD` when set, else the relative path of the
+nearest `node_modules/.bin/vitest-agent` from the hook's cwd up to the
+repository root, else `vitest-agent` on
 `PATH`, else fails with no output so the call site emits its own no-op
 and exits 0 — hooks never dispatch through a package manager and never
 fall back to `npx`, because a hook fires far more often than the server

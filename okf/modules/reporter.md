@@ -26,10 +26,10 @@ sources:
     resource: ../../packages/reporter/src/githubLog.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T00:03:41Z
+  at: 2027-01-01T03:51:19Z
 x-okfit-integrity:
   generated:
-    body: 9ebcf840dabe8405
+    body: b0fd05d5f8142e6b
 ---
 
 # @vitest-agent/reporter
@@ -142,7 +142,10 @@ first event arrives[^reporter-default]. Two moments matter:
   its `close` as the reporter's `close`.
 - **At `render(input, kit)`** (`:441`) — called once at run end with a
   second, health-aware `ReporterKit`. For a console mode that owns stdout it
-  folds `input.reports` through the synthesizer and reducer, builds
+  folds each of `input.reports` alone through the synthesizer and reducer
+  and merges the states (`foldReports`), because each report's events open
+  with `RunStarted`, which resets a fold: one fold over all of them kept
+  only the last project's failures. It then builds
   `DispatchInputs`, and dispatches through the matrix for one `stdout`
   `RenderedOutput`. In `stream` mode `render` emits no stdout entry — the
   live view already painted the run; the `Actions:` block (suggested
@@ -169,6 +172,9 @@ not a reflection of what the terminal shows[^reporter-default]:
   runDiagnostics? }` (the last only when the input carries it), built `satisfies RunReportFile` so a shape change fails to typecheck
   against the published contract.
 - **`summary.md`** — the same markdown built for the GitHub step summary.
+  Both list unhandled errors, as does the `::group::` log
+  (`src/unhandledErrors.ts`); a run that errored before collecting a test
+  says so in place of the totals table.
 
 Every section of that markdown is a kit `Doc` rendered through
 `Render.markdown`[^reporter-default]:

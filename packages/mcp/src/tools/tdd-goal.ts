@@ -44,12 +44,14 @@ const TddGoalDeleteOk = Schema.Struct({
 }).annotate({ identifier: "TddGoalDeleteOk" });
 
 const TddGoalGetFound = Schema.Struct({
+	...ToolOutcome.ok,
 	action: Schema.Literal("get"),
 	found: Schema.Literal(true),
 	goal: GoalDetail.annotate({ description: "Goal with nested behaviors[]." }),
 }).annotate({ identifier: "TddGoalGetFound" });
 
 const TddGoalGetMissing = Schema.Struct({
+	...ToolOutcome.ok,
 	action: Schema.Literal("get"),
 	found: Schema.Literal(false),
 	id: Schema.Number,
@@ -74,7 +76,7 @@ export const TddGoalResult = tddEnvelope(
 	identifier: "TddGoalResult",
 	title: "tdd_goal result",
 	description:
-		"Discriminate first on `action` (or on `ok=false` for the tagged-error envelope). Get returns `found:true|false`; create/update/delete/list return `ok:true` on success.",
+		"Discriminate first on `action` (or on `ok=false` for the tagged-error envelope). Every success result carries `ok:true`; get also answers `found:true|false`.",
 });
 /**
  * The decoded {@link TddGoalResult}.
@@ -194,8 +196,8 @@ export const handleTddGoal = (
 						const reader = yield* DataReader;
 						const opt = yield* reader.getGoalById(variant.id);
 						return Option.isNone(opt)
-							? { action: "get" as const, found: false as const, id: variant.id }
-							: { action: "get" as const, found: true as const, goal: opt.value };
+							? { ok: true as const, action: "get" as const, found: false as const, id: variant.id }
+							: { ok: true as const, action: "get" as const, found: true as const, goal: opt.value };
 					}),
 				list: (variant) =>
 					Effect.gen(function* () {

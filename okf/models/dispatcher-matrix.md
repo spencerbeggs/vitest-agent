@@ -9,10 +9,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T03:01:42Z
+  at: 2026-12-31T18:48:10Z
 x-okfit-integrity:
   generated:
-    body: 5bac2aa33a03ad8e
+    body: b94d5b5a774a1ced
 ---
 
 # Dispatcher Matrix
@@ -100,6 +100,13 @@ threshold-violation` is the one documented no-op cell — a single-test run
 against a coverage threshold is not a meaningful combination in practice,
 and its `agent` half returns the empty string rather than manufacturing
 copy for a case that does not occur.
+
+The four `*-fail` cells are wrapped in `withErroredRun`
+(`packages/ui/src/dispatcher/errored-cell.ts`). When the run has an error
+and no real test (`erroredBeforeTests`), it replaces the cell's output with
+`No tests ran because of an error before they started.`, the failures, the
+unhandled errors and the footer. Otherwise each fail cell prints its own
+layout, with an `Unhandled errors:` block when there are any.
 
 Cells receive `DispatchInputs` (`state`, `shape`, `outcome`, `projects`,
 `trend`, `belowTarget`, `runCommand`) and `CellOptions` (`link`, the kit's

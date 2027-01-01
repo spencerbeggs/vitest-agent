@@ -2523,6 +2523,126 @@ describe("DataReaderLive", () => {
 		});
 	});
 
+	describe("getLatestTestCaseForSession", () => {
+		const seed = (secondState: "passed" | "failed") =>
+			Effect.gen(function* () {
+				const ds = yield* DataStore;
+				const reader = yield* DataReader;
+				const sessionId = yield* ds.writeSession({
+					chatId: "cc-latest",
+					project: "demo",
+					cwd: "/tmp/demo",
+					agentKind: "main",
+					startedAt: "2026-04-29T00:00:00Z",
+				});
+				yield* ds.writeTurn({
+					sessionId,
+					type: "file_edit",
+					payload: JSON.stringify({ type: "file_edit", file_path: "/abs/src/latest.test.ts", edit_kind: "write" }),
+					occurredAt: "2026-04-29T00:00:01Z",
+				});
+				yield* ds.writeSettings(settingsHash, settingsInput, {});
+				const runId = yield* ds.writeRun({ ...runInput, timestamp: "2026-04-29T00:00:03.500Z" });
+				const fileId = yield* ds.ensureFile("src/latest.test.ts");
+				const [moduleId] = yield* ds.writeModules(runId, [
+					{ fileId, relativeModuleId: "src/latest.test.ts", state: "failed" },
+				]);
+				const ids = yield* ds.writeTestCases(moduleId, [
+					{ name: "first", fullName: "first", state: secondState },
+					{ name: "last", fullName: "last", state: "passed" },
+				]);
+				return {
+					ids,
+					latest: Option.getOrNull(yield* reader.getLatestTestCaseForSession("cc-latest")),
+					failed: Option.getOrNull(yield* reader.getLatestTestCaseForSession("cc-latest", { state: "failed" })),
+					invocation: Option.getOrNull(yield* reader.getLatestInvocation()),
+				};
+			});
+
+		it("returns the failed test, not a later one that passed, when asked for a failure", async () => {
+			const result = await run(seed("failed"));
+			expect(result.latest).toBe(result.ids[1]);
+			expect(result.failed).toBe(result.ids[0]);
+		});
+
+		it("returns no failed test when every test of the run passed", async () => {
+			expect((await run(seed("passed"))).failed).toBeNull();
+		});
+
+		it("reports when the latest run was recorded, and none for an empty database", async () => {
+			expect((await run(seed("passed"))).invocation).toEqual({
+				recordedAt: "2026-04-29T00:00:03.500Z",
+				reason: "passed",
+			});
+			const empty = await run(Effect.flatMap(DataReader, (reader) => reader.getLatestInvocation()));
+			expect(Option.isNone(empty)).toBe(true);
+		});
+
+		it("reads a run whose tests passed beside an unhandled error as failed", async () => {
+			const result = await run(
+				Effect.gen(function* () {
+					const ds = yield* DataStore;
+					const reader = yield* DataReader;
+					yield* ds.writeSettings(settingsHash, settingsInput, {});
+					const runId = yield* ds.writeRun(runInput);
+					yield* ds.writeErrors(runId, [{ scope: "unhandled", message: "Unhandled rejection" }]);
+					yield* ds.writeRun({ ...runInput, project: "other" });
+					return yield* reader.getLatestInvocation();
+				}),
+			);
+			expect(Option.getOrThrow(result).reason).toBe("failed");
+		});
+
+		it("finds and links a failure in a project stored before a passing one", async () => {
+			const result = await run(
+				Effect.gen(function* () {
+					const ds = yield* DataStore;
+					const reader = yield* DataReader;
+					const sql = yield* SqlClient;
+					const sessionId = yield* ds.writeSession({
+						chatId: "cc-multi",
+						project: "a",
+						cwd: "/tmp/demo",
+						agentKind: "main",
+						startedAt: "2026-04-29T00:00:00Z",
+					});
+					yield* ds.writeTurn({
+						sessionId,
+						type: "file_edit",
+						payload: JSON.stringify({ type: "file_edit", file_path: "/abs/a/a.test.ts", edit_kind: "write" }),
+						occurredAt: "2026-04-29T00:00:01Z",
+					});
+					yield* ds.writeSettings(settingsHash, settingsInput, {});
+					const write = (invocationId: string, project: string, state: "passed" | "failed", timestamp: string) =>
+						Effect.gen(function* () {
+							const runId = yield* ds.writeRun({ ...runInput, invocationId, project, reason: state, timestamp });
+							const fileId = yield* ds.ensureFile(`${project}/${project}.test.ts`);
+							const [moduleId] = yield* ds.writeModules(runId, [
+								{ fileId, relativeModuleId: `${project}/${project}.test.ts`, state },
+							]);
+							const [id] = yield* ds.writeTestCases(moduleId, [{ name: "t", fullName: "t", state }]);
+							return id;
+						});
+					yield* write("older", "a", "failed", "2026-04-29T00:00:02.000Z");
+					const failedId = yield* write("multi", "a", "failed", "2026-04-29T00:00:03.000Z");
+					yield* write("multi", "b", "passed", "2026-04-29T00:00:03.100Z");
+					const updated = yield* ds.backfillTestCaseTurns("cc-multi");
+					const linked = yield* sql<{ id: number }>`SELECT id FROM test_cases WHERE created_turn_id IS NOT NULL`;
+					return {
+						failedId,
+						updated,
+						linked: linked.map((row) => row.id),
+						found: Option.getOrNull(yield* reader.getLatestTestCaseForSession("cc-multi", { state: "failed" })),
+						invocation: Option.getOrNull(yield* reader.getLatestInvocation()),
+					};
+				}),
+			);
+			expect(result.found).toBe(result.failedId);
+			expect(result.linked).toEqual([result.failedId]);
+			expect(result.invocation).toEqual({ recordedAt: "2026-04-29T00:00:03.100Z", reason: "failed" });
+		});
+	});
+
 	describe("getTddArtifactWithContext", () => {
 		it("returns the artifact joined with test_cases / turns context", async () => {
 			const result = await run(

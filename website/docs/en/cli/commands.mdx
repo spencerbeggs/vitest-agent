@@ -255,7 +255,9 @@ humans.
 
 ```bash
 # Backfill test-case turn associations for a chat session;
-# emits JSON: { "updated": N, "latestTestCaseId": <id|null> }
+# emits JSON: { "updated": N, "latestTestCaseId": <id|null>,
+#   "latestFailedTestCaseId": <id|null>, "latestRunAt": <ISO timestamp|null>,
+#   "latestRunReason": <"passed"|"failed"|"interrupted"|null> }
 vitest-agent agent record test-case-turns --chat-id <uuid>
 ```
 

@@ -42,10 +42,10 @@ sources:
     resource: ../../packages/cli/src/lib/format-coverage-check.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-23T00:30:20Z
+  at: 2027-01-01T21:59:25Z
 x-okfit-integrity:
   generated:
-    body: 09fe65701e5d9698
+    body: 9c203265f75039dc
 ---
 
 # @vitest-agent/cli
@@ -475,14 +475,21 @@ flags. Both paths share `writeArtifactUnderOpenPhase`, which auto-opens a
 [the agent plugin module](claude-code-plugin.md)).
 
 `test-case-turns` is the linkage that makes `tdd-artifact` correctly cite
-the test case that was just authored: hooks call it before each `record
-tdd-artifact`, capture the returned `latestTestCaseId`, and pass it as
-`--test-case-id`. This closes the gap that would otherwise leave
+the test case that was just authored: the hook calls it before it records
+a Vitest run's artifact and passes one of the returned ids as
+`--test-case-id`: `latestTestCaseId` for a passed run,
+`latestFailedTestCaseId` for a failed one. This closes the gap that would otherwise leave
 `tdd_artifacts.test_case_id` unset for hook-driven artifact rows. It is
 also the canonical pattern for a subcommand that both mutates and reads
 back: it calls `DataStore.backfillTestCaseTurns(chatId)`, then
-`DataReader.getLatestTestCaseForSession(chatId)`, and prints `{ "updated":
-N, "latestTestCaseId": <id|null> }` as JSON (not markdown) to stdout.
+`DataReader.getLatestTestCaseForSession(chatId)`, the same method with
+`{ state: "failed" }`, and `DataReader.getLatestInvocation()`, and prints
+the results as one line of JSON (shape in [Interface:
+CLI](../interfaces/cli.md#stdoutstderr-contract-for-hook-consumers)).
+The backfill and both lookups cover every run of the latest invocation, one
+per project, so a failing project stored before a passing one counts.
+`latestRunAt` and `latestRunReason` are there because that invocation need
+not be the caller's, and because a shell exit code can hide its result.
 
 ## Platform layers
 
@@ -611,4 +618,4 @@ coverage read stays on the MCP tools.
 [^db-ts]: `../../packages/cli/src/commands/db.ts:172` (`db` parent), `../../packages/cli/src/commands/db.ts:174` (`dbCommand`), `../../packages/cli/src/commands/db.ts:49` (`reset`), `../../packages/cli/src/commands/db.ts:138` (`query`)
 [^agent-ts]: `../../packages/cli/src/commands/agent.ts:281` (`agentParent`), `../../packages/cli/src/commands/agent.ts:287` (`agentCommand`), `../../packages/cli/src/commands/agent.ts:262` (`check-test-path`)
 [^failure-code]: `../../packages/cli/src/lib/failure-code.ts`
-[^record-ts]: `../../packages/cli/src/commands/record.ts:274`
+[^record-ts]: `../../packages/cli/src/commands/record.ts:283`

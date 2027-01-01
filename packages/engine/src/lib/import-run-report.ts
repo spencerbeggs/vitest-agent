@@ -1,11 +1,18 @@
 // Turn a run record (`run.json`) into the rows `DataStore.importRuns`
 // writes (issue 810). Pure: the caller reads the file and owns the store.
 
-import type { RunOrigin, RunReportFile } from "@vitest-agent/sdk";
+import type { AgentReport, RunOrigin, RunReportFile } from "@vitest-agent/sdk";
 import type { ImportedRunInput, ImportedTestFailureInput } from "../services/DataStore.js";
 
 /** Longest error message kept for one imported failure. */
 const MAX_ERROR_MESSAGE_LENGTH = 500;
+
+const erroredBeforeCollection = (report: AgentReport): boolean =>
+	report.projectKey === undefined &&
+	report.project === undefined &&
+	report.summary.total === 0 &&
+	report.failed.length === 0 &&
+	report.unhandledErrors.length > 0;
 
 /**
  * The rows one run record imports as: one per project report, each with the
@@ -16,13 +23,16 @@ const MAX_ERROR_MESSAGE_LENGTH = 500;
  * origin (a record written before `origin` existed). A run record lists
  * failing modules only, so the rows carry no test that passed. A failing
  * module with no failed test (a collection error, a hook that threw)
- * contributes to the run's `reason` and adds no failure row.
+ * contributes to the run's `reason` and adds no failure row. A report of an
+ * error that stopped the run before collection names no project and holds no
+ * test, so it imports as nothing.
  *
  * @public
  */
 export const importedRunsOf = (file: RunReportFile, fallbackOrigin: RunOrigin): ReadonlyArray<ImportedRunInput> => {
 	const origin = file.origin ?? fallbackOrigin;
-	return file.reports.map((report): ImportedRunInput => {
+	const recorded = file.reports.filter((report) => !erroredBeforeCollection(report));
+	return recorded.map((report): ImportedRunInput => {
 		const project = report.projectKey ?? report.project ?? "default";
 		const failures: ImportedTestFailureInput[] = [];
 		for (const mod of report.failed) {

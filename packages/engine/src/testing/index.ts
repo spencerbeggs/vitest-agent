@@ -65,6 +65,7 @@ export type {
 	ImportedHistory,
 	ImportedHistoryOptions,
 	ImportedTestFailureSummary,
+	LatestInvocation,
 	MainAgentRef,
 	ModuleCacheHistory,
 	ModuleCacheHistoryOptions,

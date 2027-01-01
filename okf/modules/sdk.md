@@ -12,7 +12,7 @@ tags:
 status: draft
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2027-01-01T03:32:44Z
 sources:
   - id: sdk-index
     resource: ../../packages/sdk/src/index.ts
@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/sdk/src/version.ts
 x-okfit-integrity:
   generated:
-    body: d6a32a0d5589afd5
+    body: 67655185dfb3645b
 ---
 
 # @vitest-agent/sdk
@@ -192,6 +192,9 @@ by concern:
 - **Report and failure shaping** — `build-report.ts` (`buildAgentReport`,
   below), `classify-test.ts`, `coerce-error-text.ts` (above),
   `compute-trend.ts`, `console-leaks.ts`, `detect-timeout.ts`,
+  `excerpt-failure-message.ts` (`excerptFailureMessage`: the first line of a
+  failure message plus its assertion or last line, and how many lines it
+  left out; an `AssertionError` line wins over looser "expected ... to" text; shared by ui's `formatFailure` and the plugin's stderr summary),
   `run-diagnostics-actions.ts`, `function-boundary.ts` (the
   `acorn`/`acorn-typescript` walk that identifies the smallest enclosing
   function for a given source line, feeding the engine's stable

@@ -1,5 +1,6 @@
 import { Fmt } from "@effected/cli-kit";
 import type { AgentReport, ConsoleMode } from "@vitest-agent/sdk";
+import { excerptFailureMessage } from "@vitest-agent/sdk";
 
 /**
  * Maximum number of lines in the stderr failure summary, the `... N more`
@@ -9,13 +10,9 @@ import type { AgentReport, ConsoleMode } from "@vitest-agent/sdk";
  */
 export const FAILURE_SUMMARY_MAX_LINES = 15;
 
-const firstLine = (message: string): string => {
-	for (const line of Fmt.stripAnsi(message).split(/\r?\n/)) {
-		const trimmed = line.trim();
-		if (trimmed.length > 0) return trimmed;
-	}
-	return "";
-};
+const messageLines = (message: string): ReadonlyArray<string> => excerptFailureMessage(Fmt.stripAnsi(message)).lines;
+
+const indented = (lines: ReadonlyArray<string>): ReadonlyArray<string> => lines.map((line) => `    ${line}`);
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -32,7 +29,7 @@ export function shouldWriteFailureSummary(mode: ConsoleMode): boolean {
 /**
  * Format a plain-text, ANSI-free failure summary for stderr: a count header
  * plus one entry per failed test, failed module and unhandled error (each
- * reduced to its first message line), capped at
+ * reduced to its first message line and its assertion or last line), capped at
  * {@link FAILURE_SUMMARY_MAX_LINES} lines. Returns `undefined` when there is
  * nothing to report.
  *
@@ -53,22 +50,22 @@ export function formatFailureSummary(
 			files.add(mod.file);
 			const moduleError = mod.errors?.[0];
 			if (moduleError !== undefined) {
-				const msg = firstLine(moduleError.message);
-				entries.push([`  FAIL ${mod.file}`, ...(msg === "" ? [] : [`    ${msg}`])]);
+				entries.push([`  FAIL ${mod.file}`, ...indented(messageLines(moduleError.message))]);
 			}
 			for (const test of mod.tests) {
 				if (test.state !== "failed") continue;
 				failedTests++;
-				const msg = firstLine(test.errors?.[0]?.message ?? "");
-				entries.push([`  FAIL ${mod.file} > ${test.fullName}`, ...(msg === "" ? [] : [`    ${msg}`])]);
+				const message = test.errors?.[0]?.message ?? "";
+				entries.push([`  FAIL ${mod.file} > ${test.fullName}`, ...indented(messageLines(message))]);
 			}
 		}
 		// Unhandled errors ride every project's report; list each once.
 		for (const err of report.unhandledErrors) {
-			const msg = firstLine(err.message);
-			if (seenUnhandled.has(msg)) continue;
-			seenUnhandled.add(msg);
-			unhandled.push([`  ERROR ${msg}`]);
+			const [first = "", ...rest] = messageLines(err.message);
+			const key = [first, ...rest].join("\n");
+			if (seenUnhandled.has(key)) continue;
+			seenUnhandled.add(key);
+			unhandled.push([`  ERROR ${first}`, ...indented(rest)]);
 		}
 	}
 	entries.push(...unhandled);

@@ -13,10 +13,10 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-12-27T06:26:53Z
+  at: 2027-01-01T03:32:44Z
 x-okfit-integrity:
   generated:
-    body: 8f13fdaae029ce03
+    body: 0b1488b0363a8a61
 ---
 
 # @vitest-agent/plugin
@@ -627,6 +627,12 @@ a marker that young. A string command runs through `shellCommand`:
 `windowsVerbatimArguments`, which is what Node's `shell` option spawns; an
 argv array runs the executable directly.
 
+On failure `runScript` writes the captured stderr and stdout to the process
+streams, then throws the `CommandFailedError`. Its `message` also ends with
+a tail of both streams (`formatOutputTail` in `utils/output-tail.ts`, ANSI
+escapes removed, at most 80 lines and 4 KiB together), because `run_tests`
+returns the message and never the process streams (issue 775).
+
 ## Test annotations and test artifacts
 
 `packages/plugin/src/reporter.ts` ingests Vitest 5's `context.annotate`
@@ -936,13 +942,21 @@ it into `scope.key` and `scope.repeatable` (issue #802).
   action (a migration failure suggests `vitest-agent db reset`), slow post-run
   work to a `warn`, and each hint to an `info`, in that order. The reporter
   appends them after the ConfigValidation actions.
+- **A run that errored before collection.** A `globalSetup` that throws
+  leaves no module, so there is no project group to build a report for.
+  `onTestRunEnd` then builds one report that holds the unhandled error and
+  names no project. It is rendered, written to `run.json` and summarized on
+  stderr, with one project or several, and never recorded: Vitest does not
+  say which project failed, and a `default` row would join the recorded
+  projects (issues 865 and 793).
 - **Stderr failure summary.** When a run fails or is interrupted in the
   `agent`, `stream`, or `ci-annotations` console modes (not `passthrough`,
   not `silent`), the plugin writes a plain-text, ANSI-free summary to stderr
   (`utils/failure-summary.ts`, stripping with cli-kit's `Fmt.stripAnsi`): a count header such as `vitest-agent: 3 failed
   tests in 2 files, 1 unhandled error`, then `FAIL <file> > <test>` with the
-  first error line, module-level errors, and `ERROR` lines for unhandled
-  errors, capped at 15 lines with a `... N more` line. It is the plugin's last
+  first error line and its assertion or last line (the sdk's
+  `excerptFailureMessage`), module-level errors, and `ERROR` lines for
+  unhandled errors, capped at 15 lines with a `... N more` line. It is the plugin's last
   stderr write of the run (Vitest's coverage reporting can still write after it), so `vitest doctor`, which keeps the last 15 stderr lines
   of each trial run, now shows the real cause. A `silent` config still gives
   doctor "no error output". In `stream` mode the live view is still mounted

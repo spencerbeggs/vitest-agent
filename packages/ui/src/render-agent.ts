@@ -10,7 +10,7 @@
  */
 
 import { Fmt } from "@effected/cli-kit";
-import type { FailureRecord, ModuleRecord, RenderState, ReportError } from "@vitest-agent/sdk";
+import type { FailureRecord, ModuleRecord, RenderState } from "@vitest-agent/sdk";
 import { formatConsoleLeaksNote, formatModuleCacheLines, formatStrayOutputNote } from "@vitest-agent/sdk";
 import { formatTotalsLine } from "./counts.js";
 import {
@@ -18,6 +18,7 @@ import {
 	formatGlobShortfallLines,
 	formatSuggestedActionLines,
 } from "./dispatcher/helpers.js";
+import { NO_TESTS_RAN, erroredBeforeTests, formatUnhandledErrorLines } from "./errored-run.js";
 
 /**
  * Options controlling agent-mode output. All fields optional; defaults
@@ -122,22 +123,15 @@ const formatFailuresSection = (state: RenderState, width: number, includeStack: 
 	return lines.join("\n");
 };
 
-const formatUnhandledError = (err: ReportError, width: number, includeStack: boolean): string => {
-	const firstLine = err.message.split("\n", 1)[0] ?? "";
-	const lines = [`- ${truncate(firstLine, Math.max(20, width - 2))}`];
-	if (includeStack && err.stack !== undefined) {
-		for (const stackLine of err.stack.split("\n")) {
-			lines.push(`  ${truncate(stackLine, Math.max(20, width - 2))}`);
-		}
-	}
-	return lines.join("\n");
-};
-
 const formatUnhandledErrorsSection = (state: RenderState, width: number, includeStack: boolean): string | null => {
-	if (state.unhandledErrors.length === 0) return null;
-	const lines = ["Unhandled errors:"];
-	for (const err of state.unhandledErrors) {
-		lines.push(formatUnhandledError(err, width, includeStack));
+	const lines = [...formatUnhandledErrorLines(state.unhandledErrors)];
+	if (lines.length === 0) return null;
+	if (includeStack) {
+		for (const err of state.unhandledErrors) {
+			for (const stackLine of err.stack?.split("\n") ?? []) {
+				lines.push(`  ${truncate(stackLine, Math.max(20, width - 2))}`);
+			}
+		}
 	}
 	return lines.join("\n");
 };
@@ -217,12 +211,13 @@ export const renderAgent = (state: RenderState, options: RenderAgentOptions = {}
 	const maxGaps = options.maxCoverageGaps ?? DEFAULT_MAX_GAPS;
 	const includeStack = options.includeStack ?? false;
 
-	const sections: string[] = [formatHeader(state)];
+	const errored = erroredBeforeTests(state);
+	const sections: string[] = [errored ? NO_TESTS_RAN : formatHeader(state)];
 	const failures = formatFailuresSection(state, width, includeStack);
 	if (failures !== null) sections.push(failures);
 	const unhandledErrors = formatUnhandledErrorsSection(state, width, includeStack);
 	if (unhandledErrors !== null) sections.push(unhandledErrors);
-	const modules = formatModulesSection(state);
+	const modules = errored ? null : formatModulesSection(state);
 	if (modules !== null) sections.push(modules);
 	const coverage = formatCoverageSection(state, maxGaps);
 	if (coverage !== null) sections.push(coverage);

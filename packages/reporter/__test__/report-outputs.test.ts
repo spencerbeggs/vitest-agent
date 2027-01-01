@@ -57,6 +57,41 @@ const makeInput = (overrides: Partial<ReporterRenderInput> = {}): ReporterRender
 	...overrides,
 });
 
+describe("a run with an unhandled error", () => {
+	const surfaces = (reports: ReadonlyArray<AgentReport>) => {
+		const kit = makeKit({ githubActions: true });
+		const outputs = asSingle(DefaultVitestAgentReporter(kit)).render(makeInput({ reports }), kit);
+		const content = (found: (typeof outputs)[number] | undefined) => found?.content ?? "";
+		return [
+			["the job summary", content(outputs.find((o) => o.target === "github-summary"))],
+			["summary.md", content(outputs.find((o) => o.target === "report" && o.filename === "summary.md"))],
+			["the log group", content(outputs.find((o) => o.content.startsWith("::group::")))],
+		] as const;
+	};
+	const { project: _project, ...unnamed } = makeReport({
+		reason: "failed",
+		summary: { total: 0, passed: 0, failed: 0, skipped: 0, duration: 0 },
+		unhandledErrors: [{ message: "SETUP_BROKE: build failed\nsrc/a.ts(3,1): error TS2322" }],
+	});
+
+	for (const [surface, text] of surfaces([unnamed])) {
+		it(`should replace the zero totals with the error in ${surface} when setup failed`, () => {
+			expect(text).toContain("No tests ran because of an error before they started.");
+			expect(text).toContain("SETUP_BROKE: build failed\nsrc/a.ts(3,1): error TS2322");
+			expect(text).not.toMatch(/default|0\/0/);
+		});
+	}
+
+	const beside = { unhandledErrors: [{ message: "unhandled rejection: boom" }] };
+	for (const [surface, text] of surfaces([makeReport(beside), makeReport({ ...beside, project: "other" })])) {
+		it(`should list the error once beside the totals in ${surface} when tests ran`, () => {
+			expect(text.match(/unhandled rejection: boom/g)).toHaveLength(1);
+			expect(text).toContain("demo");
+			expect(text).not.toContain("No tests ran");
+		});
+	}
+});
+
 describe("default reporter report files", () => {
 	it("emits run.json parsing against RunReportFile", () => {
 		const kit = makeKit();

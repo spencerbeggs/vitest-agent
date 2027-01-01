@@ -84,6 +84,15 @@ describe("0011_imported_runs", () => {
 });
 
 describe("importedRunsOf", () => {
+	it("skips the report of an error that stopped the run before collection", () => {
+		const { project: _project, ...errored } = report(3, [], {
+			reason: "failed",
+			summary: { total: 0, passed: 0, failed: 0, skipped: 0, duration: 0 },
+			unhandledErrors: [{ message: "global setup broke" }],
+		});
+		expect(importedRunsOf({ ...record(3, []), reports: [errored] }, { kind: "local" })).toEqual([]);
+	});
+
 	it("maps each project report to a run with its failed tests only", () => {
 		const [row] = importedRunsOf(record(3, ["adds", "subtracts"]), { kind: "local" });
 		expect(row).toMatchObject({

@@ -26,6 +26,8 @@ sources:
     resource: ../../plugin/hooks/subagent/start-tdd.sh
   - id: stop-tdd-sh
     resource: ../../plugin/hooks/subagent/stop-tdd.sh
+  - id: find-cli-sh
+    resource: ../../plugin/hooks/lib/vitest-agent/find-cli.sh
   - id: end-record-worker-sh
     resource: ../../plugin/hooks/session/end-record-worker.sh
   - id: server-fingerprint-sh
@@ -36,10 +38,10 @@ sources:
     resource: ../../packages/engine/src/programs/session-env.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T21:45:35Z
+  at: 2027-01-01T21:59:25Z
 x-okfit-integrity:
   generated:
-    body: 4f895050260c92a1
+    body: 874345fa5af0c95a
 ---
 
 # Agent plugin hook environment contract
@@ -130,13 +132,20 @@ session (`CLAUDE_CODE_SESSION_ID` / `COPILOT_AGENT_SESSION_ID`), else to
 ## `VITEST_AGENT_CLI_CMD` override and CLI resolution order
 
 Every hook that shells out to the CLI resolves it through `va_cli` in
-`hooks/lib/vitest-agent/common.sh`, in this order[^common-sh]:
+`hooks/lib/vitest-agent/find-cli.sh`, the one definition of the lookup.
+`common.sh` sources it for the hooks, and `session/end-record-worker.sh`,
+which cannot source the hook library, sources it alone. The order
+is[^find-cli-sh]:
 
 1. `$VITEST_AGENT_CLI_CMD` verbatim, when non-empty. This is an operator
    or test-harness override, expanded unquoted by call sites.
-2. The **relative** path `node_modules/.bin/vitest-agent`, when
-   `<dir>/node_modules/.bin/vitest-agent` is executable. That is the
-   carrier's bin. The path is relative on purpose: call sites expand it
+2. `node_modules/.bin/vitest-agent` in `<dir>` or the nearest directory
+   above it that has an executable one, no higher than the repository root
+   (the directory that holds `.git`). That is the carrier's bin. `<dir>` is
+   the hook's cwd, which follows the session's `cd`, so it is often a
+   subdirectory of the project (issue 796). The printed path is
+   **relative** to `<dir>` (`../../node_modules/.bin/vitest-agent` from two
+   levels down) on purpose: call sites expand it
    unquoted, which a multi-word rung 1 requires, so an absolute path with a
    space would word-split. Every call site therefore runs behind a
    load-bearing `cd "<dir>" &&`.
@@ -196,21 +205,25 @@ act for the agents `va_tracked_agent` names, which are `tdd-task` and
 `va_state_dir` is the host's plugin data directory (`CLAUDE_PLUGIN_DATA`,
 else `COPILOT_PLUGIN_DATA`), else
 `${XDG_STATE_HOME:-~/.local/state}/vitest-agent`; it is never the plugin
-root.[^server-fingerprint-sh] Besides `active-subagents/`, hooks keep two
+root.[^server-fingerprint-sh] Besides `active-subagents/`, hooks keep three
 kinds of per-session state there, each keyed by `chat_id`:
 
 | Path | Written by | Meaning |
 | --- | --- | --- |
 | `notes/<chat_id>/<name>` | `va_note_marker` | A note that repeats was already sent this session. `post-tool-use/test-run.sh` uses the name `test-failure-guidance` |
 | `calls/<chat_id>/<name>-<tool_use_id>/` | `va_claim_call` | One tool call was claimed by the script `<name>`. `install-drift/check.sh` claims as `install-drift`, because its `PostToolUse` entry is registered once per `if` rule on Claude Code |
+| `calls/<chat_id>/bash-start-<tool_use_id>` | `va_mark_call_start`, from `pre-tool-use/bash-tdd.sh` | When a `tdd-task` Bash call started: the file holds the UTC time to the second, and its modification time is the same moment. `post-tool-use/tdd-artifact.sh` compares the latest stored Vitest invocation with the content (`va_call_start`) to tell whether the command ran tests, and test files with the modification time (`va_shell_edited_tests`) to find the ones it changed, then removes the file |
 
 A claim is an atomic `mkdir`: the first run of a script for one tool call
 succeeds and a second run finds the directory and stands down. Each
 helper refuses a `chat_id` that cannot name a file (empty, containing `/`
 or `..`, `.`, or a control character), and `va_claim_call` treats the
-`tool_use_id` the same way. A refusal or an unwritable directory fails
-toward acting: the note is sent again and every run proceeds.
-`session/end-record-worker.sh` removes both, plus the
+`tool_use_id` the same way, as does the start mark. For a note or a claim,
+a refusal or an unwritable directory fails toward acting: the note is sent
+again and every run proceeds. With no start mark, no shell edit is recorded
+for the call, and neither the age nor the result of the latest invocation is checked.[^common-sh] `session/end-record-worker.sh` removes the
+markers, the claims and any start mark left behind (a denied call has no
+`PostToolUse`), plus the
 `lockfile/<chat_id>` fingerprint older plugin versions wrote, for the
 closing session.[^end-record-worker-sh]
 
@@ -279,14 +292,16 @@ written by a hook; a human (or a hook author debugging) sets them:
 - The four id session values are set by the time any post-`SessionStart`
   hook or Bash tool call runs, on a host that sends `transcript_path`.
   `VITEST_AGENT_MCP_VERSION` may be unset on any host.
-- `va_cli`'s order (override, local `.bin`, `PATH`, fail open) never
+- `va_cli`'s order (override, nearest `.bin` up to the repository root,
+  `PATH`, fail open) never
   changes without every call site changing in the same edit.
 - The allow list grants tool-name-level auto-permission for every action
   except `delete`, which `mcp.sh` always leaves to the prompt.
 - A `SubagentStart` state file exists for the life of its dispatch and is
   removed by session end at the latest.
 - A note marker or a tool-call claim lasts until session end, and its
-  absence never blocks a hook from acting.
+  absence never blocks a hook from acting. A start mark lasts for one Bash
+  call, or until session end when no post-call hook ran.
 
 See [Decision 82](../decisions/82-session-values-through-pluginfinity-session-env.md)
 and [Decision D18](../decisions/d18-per-instance-identity-from-claude-plugin-data-and-session-id.md)
@@ -303,6 +318,7 @@ consumes it.
 [^pre-tool-use-mcp-sh]: `../../plugin/hooks/pre-tool-use/mcp.sh`
 [^start-tdd-sh]: `../../plugin/hooks/subagent/start-tdd.sh`
 [^stop-tdd-sh]: `../../plugin/hooks/subagent/stop-tdd.sh`
+[^find-cli-sh]: `../../plugin/hooks/lib/vitest-agent/find-cli.sh`
 [^end-record-worker-sh]: `../../plugin/hooks/session/end-record-worker.sh`
 [^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_state_dir`, `va_server_record`, `va_server_record_find`)
 [^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`

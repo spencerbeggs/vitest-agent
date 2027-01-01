@@ -48,6 +48,7 @@ import {
 	formatModuleCacheLines,
 	formatStrayOutputNote,
 	hasNativeThreshold,
+	initialRenderState,
 } from "@vitest-agent/sdk";
 import type { SynthesizeFromAgentReportOptions } from "@vitest-agent/ui";
 import {
@@ -64,6 +65,7 @@ import { resolveFileLink } from "./fileLinks.js";
 import { renderGithubLog, strayOutputOf, toDisplayPath } from "./githubLog.js";
 import { LiveViewEnv, startLiveView } from "./liveView.js";
 import { summarizeProject } from "./projectSummary.js";
+import { NO_TESTS_RAN, erroredBeforeCollection, unhandledErrorBlocks } from "./unhandledErrors.js";
 
 const collectBelowTarget = (reports: ReadonlyArray<AgentReport>): ReadonlyArray<FileCoverageReport> => {
 	// Coverage is run-level: every project report of a run carries the same
@@ -80,6 +82,51 @@ const liftTrendSummary = (input: ReporterRenderInput): TrendSummary | null => {
 		...(trend.firstMetric !== undefined ? { firstMetric: trend.firstMetric } : {}),
 	};
 };
+
+/** Add one report's fold to the run's: per-project facts accumulate, run-level ones repeat. */
+const mergeRenderStates = (run: RenderState, project: RenderState): RenderState => {
+	const unhandled = new Map(
+		[...run.unhandledErrors, ...project.unhandledErrors].map((e) => [`${e.message}\n${e.stack ?? ""}`, e]),
+	);
+	const coverage = project.coverage ?? run.coverage;
+	const strayOutput = project.strayOutput ?? run.strayOutput;
+	const consoleLeaks = project.consoleLeaks ?? run.consoleLeaks;
+	const collectedModules =
+		run.collectedModules === undefined && project.collectedModules === undefined
+			? undefined
+			: (run.collectedModules ?? 0) + (project.collectedModules ?? 0);
+	return {
+		...project,
+		modules: { ...run.modules, ...project.modules },
+		moduleOrder: [...new Set([...run.moduleOrder, ...project.moduleOrder])],
+		failures: [...run.failures, ...project.failures],
+		totals: {
+			passCount: run.totals.passCount + project.totals.passCount,
+			failCount: run.totals.failCount + project.totals.failCount,
+			skipCount: run.totals.skipCount + project.totals.skipCount,
+			timeoutCount: run.totals.timeoutCount + project.totals.timeoutCount,
+			durationMs: run.totals.durationMs + project.totals.durationMs,
+		},
+		// Vitest hands every project's report the same unhandled errors.
+		unhandledErrors: [...unhandled.values()],
+		coverage,
+		...(strayOutput !== undefined && { strayOutput }),
+		...(consoleLeaks !== undefined && { consoleLeaks }),
+		...(collectedModules !== undefined && { collectedModules }),
+	};
+};
+
+/**
+ * The state of a whole run. Each report's event stream opens with
+ * `RunStarted`, which resets a fold, so each is folded alone and merged.
+ */
+const foldReports = (reports: ReadonlyArray<AgentReport>, options: SynthesizeFromAgentReportOptions): RenderState =>
+	reports
+		.map((report) => reduceRenderStateAll(synthesizeFromAgentReport(report, options)))
+		.reduce<RenderState | undefined>(
+			(run, project) => (run === undefined ? project : mergeRenderStates(run, project)),
+			undefined,
+		) ?? initialRenderState;
 
 /**
  * Build a `DispatchInputs` from a `ReporterRenderInput` and
@@ -416,11 +463,19 @@ const renderTotalsSection = (reports: ReporterRenderInput["reports"]): string =>
 	return Render.markdown([Doc.heading(3, "Totals"), table], summaryRenderContext);
 };
 
+/** The errors that belong to no test. `null` when there are none. */
+const renderUnhandledErrorsSection = (reports: ReporterRenderInput["reports"]): string | null => {
+	const blocks = unhandledErrorBlocks(reports);
+	if (blocks.length === 0) return null;
+	return Render.markdown([Doc.heading(3, "Unhandled errors"), ...blocks], summaryRenderContext);
+};
+
 /**
  * Assemble the vitest-agent markdown body shared by the GitHub step
  * summary and the `summary.md` report file: a `## vitest-agent` heading,
- * the always-present per-project totals table, then whichever of the
- * classification, coverage, trend, and stray-output sections have content.
+ * the per-project totals table (or, for a run that errored before any test
+ * was collected, a sentence that says so), then whichever of the unhandled
+ * error, classification, coverage, trend, and stray-output sections have content.
  *
  * Always returns markdown. An all-green run still gets a body — with
  * Vitest's own job summary disabled, returning `null` here left the step
@@ -430,14 +485,16 @@ const renderTotalsSection = (reports: ReporterRenderInput["reports"]): string =>
  * @internal
  */
 const buildSummaryMarkdown = (input: ReporterRenderInput): string => {
+	const totals = erroredBeforeCollection(input.reports) ? NO_TESTS_RAN : renderTotalsSection(input.reports);
 	const sections = [
+		renderUnhandledErrorsSection(input.reports),
 		renderModuleCacheSection(input.reports),
 		renderClassificationsSection(input.classifications),
 		renderCoverageSection(input.reports),
 		renderTrendSection(input.trendSummary),
 		renderStrayOutputSection(input.reports),
 	].filter((section): section is string => section !== null);
-	return ["## vitest-agent", renderTotalsSection(input.reports), ...sections].join("\n\n");
+	return ["## vitest-agent", totals, ...sections].join("\n\n");
 };
 
 /**
@@ -514,15 +571,12 @@ export const DefaultVitestAgentReporter: VitestAgentReporterFactory = (kit: Repo
 			if (shouldRenderForMode(renderKit.config.consoleMode)) {
 				// The suggested actions ride every report's stream so a single-
 				// or multi-project fold ends with them in `RenderState` (issue #544).
-				const events = input.reports.flatMap((r) =>
-					synthesizeFromAgentReport(r, {
-						...(input.suggestedActions !== undefined ? { suggestedActions: input.suggestedActions } : {}),
-					}),
+				// The per-project module cache entries are set from the reports
+				// (issue #741).
+				const folded = foldReports(
+					input.reports,
+					input.suggestedActions !== undefined ? { suggestedActions: input.suggestedActions } : {},
 				);
-				// Each report's stream folds on its own `RunStarted`, which resets the
-				// state, so the per-project module cache entries are set from the
-				// reports (issue #741).
-				const folded = reduceRenderStateAll(events);
 				const moduleCache = moduleCacheEntriesOf(input.reports);
 				const state: RenderState = moduleCache.length > 0 ? { ...folded, moduleCache } : folded;
 				const inputs = buildDispatchInputs(state, input, {

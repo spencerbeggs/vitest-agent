@@ -27,10 +27,10 @@ sources:
     resource: ../../packages/cli/__test__/bin/help-surface.e2e.test.ts
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2027-01-01T22:21:12Z
 x-okfit-integrity:
   generated:
-    body: 866ac40f090c4dcb
+    body: ea8d79cef8fd610a
 ---
 
 # The `vitest-agent` CLI command tree
@@ -258,7 +258,17 @@ after still printing the full formatted report.
 - `agent register-agent` stdout: `{"agentId", "conversationId",
   "mainAgentId", "idempotencyKey", "idempotencyHit"}`[^agent-ts].
 - `agent record test-case-turns` stdout: `{"updated": N,
-  "latestTestCaseId": <id|null>}`[^record-ts].
+  "latestTestCaseId": <id|null>, "latestFailedTestCaseId": <id|null>,
+  "latestRunAt": <ISO 8601|null>, "latestRunReason":
+  <"passed"|"failed"|"interrupted"|null>}`[^record-ts]. All but `updated`
+  describe the latest Vitest invocation in the database, which stores one
+  run per project. Both ids count only tests in files edited in the session,
+  and the second only tests that failed. `latestRunAt` is when the
+  invocation's last run was recorded, so a caller can tell whether its
+  command stored one. `latestRunReason` is `failed` when any project failed
+  or has a stored unhandled error (which a project's own stored reason
+  leaves out), else `interrupted` when any was, else `passed`. An older CLI prints only
+  the first two fields.
 - `agent check-test-path` stdout on success: `{"verdict", "workspace",
   "suggestedPath"}`; nothing on the fail-open exit-`1` path.
 - `db path` prints the resolved absolute path with a trailing newline and
@@ -377,7 +387,7 @@ uncovered lines come from `test_coverage` and `file_coverage`.
 
 [^db-ts]: `../../packages/cli/src/commands/db.ts:172` (`db` parent), `../../packages/cli/src/commands/db.ts:49` (`reset` gates), `../../packages/cli/src/commands/db.ts:138` (`query` exit codes)
 [^agent-ts]: `../../packages/cli/src/commands/agent.ts:13` (exit-code contract comment), `../../packages/cli/src/commands/agent.ts:133` (`register-agent` stdout shape), `../../packages/cli/src/commands/agent.ts:316` (`check-test-path`)
-[^record-ts]: `../../packages/cli/src/commands/record.ts:274` (`recordCommand`), `../../packages/cli/src/commands/record.ts:200` (`test-case-turns` stdout shape)
+[^record-ts]: `../../packages/cli/src/commands/record.ts:283` (`recordCommand`), `../../packages/cli/src/commands/record.ts:201` (`test-case-turns` stdout shape)
 [^triage-ts]: `../../packages/cli/src/commands/triage.ts:19`
 [^wrapup-ts]: `../../packages/cli/src/commands/wrapup.ts:25`
 [^main-ts]: `../../packages/cli/src/main.ts`

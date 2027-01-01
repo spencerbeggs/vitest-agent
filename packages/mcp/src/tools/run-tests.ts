@@ -1,3 +1,4 @@
+import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
@@ -117,6 +118,11 @@ const RunTestsTimeout = Schema.Struct({
 			"What happened and what to do next (issue #762): the run exceeded `timeout` and was cancelled, the tests that " +
 			"finished were saved as an `interrupted` run the query tools can read, and the next call should scope the run or " +
 			"pass a larger `timeout`.",
+	}),
+	runningFiles: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+		description:
+			"The test files Vitest had not finished when the budget ran out, relative to the project root: the first " +
+			"place to look for a test that hangs. Absent when unknown.",
 	}),
 }).annotate({ identifier: "RunTestsTimeout" });
 
@@ -699,17 +705,65 @@ const runTestsLane = Effect.runSync(Exclusive.make);
 const LANE_ALLOWANCE_MS = 120_000;
 
 /**
- * How long a timed-out run may take to wind down after `cancelCurrentRun`
- * (issue #762) before the scope's `close()` tears it down regardless.
+ * The deadlines of a timed-out run's teardown, mutable so a test can shorten
+ * them.
+ *
+ * `cancelGraceMs` is how long the graceful cancel (issue #762) may take before
+ * a second cancel forces the pool (issue #851). The graceful cancel waits for
+ * each worker to finish its current test, which a worker stuck in synchronous
+ * code never does. It only needs to cover a healthy worker finishing that
+ * test and its hooks: finished tests are persisted when the run ends, which a
+ * forced cancel also reaches, so the wait does not decide whether they are
+ * saved. `forceCancelMs` bounds the forced cancel, which covers the kill and
+ * the run's end (reporters included). `closeMs` bounds the instance's
+ * `close()` after a timeout, so a teardown that never settles cannot hold the
+ * call or the lane. A run that did not time out is closed without a deadline:
+ * its `globalSetup` teardown may be slow and must finish.
+ *
+ * @internal exported for tests
  */
-const CANCEL_GRACE_MS = 30_000;
+export const runTestsDeadlines = {
+	cancelGraceMs: 5_000,
+	forceCancelMs: 10_000,
+	closeMs: 30_000,
+};
+
+/**
+ * Await a teardown promise for at most `ms`, then give up on it; its failure
+ * is ignored. Interruptible, so the deadline also applies inside a finalizer.
+ */
+const settleWithin = (evaluate: () => PromiseLike<unknown>, ms: number): Effect.Effect<void> =>
+	Effect.tryPromise(evaluate).pipe(Effect.timeout(ms), Effect.ignore, Effect.interruptible);
+
+/** The most files a timeout result names. */
+const RUNNING_FILES_LIMIT = 20;
+
+/**
+ * The files Vitest holds as queued or still running, relative to `root`.
+ * Read before cancelling, which ends their run. Empty when the state cannot
+ * say.
+ */
+const runningTestFiles = (vitest: Awaited<ReturnType<VitestNodeModule["createVitest"]>>, root: string): string[] => {
+	try {
+		const running = vitest.state
+			.getTestModules()
+			.filter((testModule) => testModule.state() === "queued" || testModule.state() === "pending")
+			.map((testModule) => relative(root, testModule.moduleId));
+		return [...new Set(running)].slice(0, RUNNING_FILES_LIMIT);
+	} catch {
+		return [];
+	}
+};
 
 /** The `message` of a timeout result: names the knob, so the agent's next call can use it. */
-const timeoutResult = (timeoutSeconds: number) => ({
+const timeoutResult = (timeoutSeconds: number, runningFiles: ReadonlyArray<string> = []) => ({
 	kind: "timeout" as const,
 	timeoutSeconds,
+	...(runningFiles.length > 0 && { runningFiles }),
 	message:
-		`The run exceeded its ${timeoutSeconds} s timeout and was cancelled. Tests that finished were saved as an ` +
+		`The run exceeded its ${timeoutSeconds} s timeout and was cancelled. ` +
+		(runningFiles.length > 0 ? `Still running: ${runningFiles.join(", ")}. ` : "") +
+		"Tests that finished were saved as an " +
 		"interrupted run (when the project loads AgentPlugin), so the query tools can read them. Scope the run with " +
 		"files, project or tags, or pass a larger timeout (in seconds, e.g. timeout: 900) for a full suite of a large repo.",
 });
@@ -1066,6 +1120,7 @@ const runVitest = (args: {
 			Effect.sync(() => stream.destroy()),
 		);
 
+		let timedOut = false;
 		// Released first on every exit path, before the temp dir is removed
 		// and cwd restored; a rejecting `close()` never skips that teardown.
 		const vitest = yield* Effect.acquireRelease(
@@ -1102,7 +1157,12 @@ const runVitest = (args: {
 					},
 				),
 			),
-			(instance) => Effect.tryPromise(() => instance.close()).pipe(Effect.ignore),
+			(instance) =>
+				Effect.suspend(() =>
+					timedOut
+						? settleWithin(() => instance.close(), runTestsDeadlines.closeMs)
+						: Effect.tryPromise(() => instance.close()).pipe(Effect.ignore),
+				),
 		);
 
 		// Vitest's stdout/stderr options only cover Vitest-internal logging;
@@ -1133,16 +1193,22 @@ const runVitest = (args: {
 			),
 		);
 		if (started.outcome === "timeout") {
+			timedOut = true;
 			// Issue #762: cancel rather than abandon, so Vitest ends the run as
 			// `interrupted` and the plugin reporter persists the tests that
 			// finished. Bounded: a run that ignores the cancel is still torn
 			// down by the scope's `close()`. `CancelReason` admits only Vitest's
 			// two literals; "keyboard-input" is the generic user-requested stop.
-			yield* Effect.tryPromise(() => vitest.cancelCurrentRun("keyboard-input")).pipe(
-				Effect.timeout(CANCEL_GRACE_MS),
+			const running = runningTestFiles(vitest, resolvedRoot);
+			const cancel = () => vitest.cancelCurrentRun("keyboard-input");
+			// Issue #851: a second cancel while the first is pending makes
+			// Vitest's pool kill its workers (as a second Ctrl+C does).
+			yield* Effect.tryPromise(cancel).pipe(
+				Effect.timeout(runTestsDeadlines.cancelGraceMs),
+				Effect.catchTag("TimeoutError", () => settleWithin(cancel, runTestsDeadlines.forceCancelMs)),
 				Effect.ignore,
 			);
-			return timeoutResult(timeoutSeconds);
+			return timeoutResult(timeoutSeconds, running);
 		}
 		if (started.outcome === "no-match") {
 			return toNoMatch(scope, resolvedRoot);
@@ -1399,7 +1465,7 @@ export const handleRunTests = (
  */
 export const runTestsTool = Tool.make("run_tests", {
 	description:
-		'Use to run Vitest tests, with optional file, project, and tag filters. structuredContent carries the typed AgentReport plus per-test classifications (discriminate on `kind`: ok, timeout, error, no-match). Unknown parameters are rejected — accepted keys are files, project, tags, lastFailed, passWithNoTests, timeout, projectRoot. Set lastFailed to rerun only the tests that failed in their last run (the Vitest last-failed results cache); a run that selects nothing returns kind no-match. When projectRoot is omitted, the server anchors the Vitest root at the directory of the vitest (or vite) config Vitest would load anyway, walking up from its boot dir and stopping at the git root — so a server booted inside a package subtree still resolves the root config\'s relative globalSetup/setupFiles correctly. projectRoot overrides that for this call and is used verbatim, but only after validation: it must be an existing directory belonging to the same git repository as ctx.cwd (checked via `git rev-parse --path-format=absolute --git-common-dir`, which needs git 2.31 or newer and is identical across a repo and all its worktrees, including a sibling worktree checked out from the same repo). A path in a different repository, or a non-existent path, is rejected with `{ kind: "error" }` naming both paths — never a silent fallback to ctx.cwd. The resolved root actually used is always echoed back on success. When the plugin hook supplies the caller working directory (the hook-injected _callerCwd), a call from a different working tree of the same repository than the resolved root is refused with `{ kind: "error" }` naming both trees; pass projectRoot (your own worktree path) to run there. An absent or indeterminate caller directory never refuses. An error result with `reason: "stale-install"` means the vitest install was replaced under this long-lived server (the lockfile was regenerated) and the resolved vitest/node entry is gone; restart the MCP server (/mcp in Claude Code) rather than retrying. A timeout result means the budget ran out: scope the run or pass a larger timeout (seconds, default 120); tests that finished are saved as an interrupted run. The NODE_PATH of the server process (set by the package-manager shim that launched it) is removed for the run, so tests resolve modules from the project rather than from the launching install. The legacy format=json arg is dropped — structuredContent supersedes it.',
+		'Use to run Vitest tests, with optional file, project, and tag filters. structuredContent carries the typed AgentReport plus per-test classifications (discriminate on `kind`: ok, timeout, error, no-match). Unknown parameters are rejected — accepted keys are files, project, tags, lastFailed, passWithNoTests, timeout, projectRoot. Set lastFailed to rerun only the tests that failed in their last run (the Vitest last-failed results cache); a run that selects nothing returns kind no-match. When projectRoot is omitted, the server anchors the Vitest root at the directory of the vitest (or vite) config Vitest would load anyway, walking up from its boot dir and stopping at the git root — so a server booted inside a package subtree still resolves the root config\'s relative globalSetup/setupFiles correctly. projectRoot overrides that for this call and is used verbatim, but only after validation: it must be an existing directory belonging to the same git repository as ctx.cwd (checked via `git rev-parse --path-format=absolute --git-common-dir`, which needs git 2.31 or newer and is identical across a repo and all its worktrees, including a sibling worktree checked out from the same repo). A path in a different repository, or a non-existent path, is rejected with `{ kind: "error" }` naming both paths — never a silent fallback to ctx.cwd. The resolved root actually used is always echoed back on success. When the plugin hook supplies the caller working directory (the hook-injected _callerCwd), a call from a different working tree of the same repository than the resolved root is refused with `{ kind: "error" }` naming both trees; pass projectRoot (your own worktree path) to run there. An absent or indeterminate caller directory never refuses. An error result with `reason: "stale-install"` means the vitest install was replaced under this long-lived server (the lockfile was regenerated) and the resolved vitest/node entry is gone; restart the MCP server (/mcp in Claude Code) rather than retrying. A timeout result means the budget ran out: runningFiles names the test files still running, when known; a worker stuck in synchronous code is killed after a short grace period. Scope the run or pass a larger timeout (seconds, default 120); tests that finished are saved as an interrupted run. The NODE_PATH of the server process (set by the package-manager shim that launched it) is removed for the run, so tests resolve modules from the project rather than from the launching install. The legacy format=json arg is dropped — structuredContent supersedes it.',
 	parameters: RunTestsInput,
 	success: RunTestsResult,
 	dependencies: [McpSession, DataReader, DataStore],

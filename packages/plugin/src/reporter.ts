@@ -2139,6 +2139,16 @@ export class AgentReporter {
 			? modules.filter((m) => (m.project.name || "default") === opts.projectFilter)
 			: modules;
 
+		// An error before collection (a `globalSetup` that throws) leaves no
+		// module, so no project group and no report to carry it. This one names
+		// no project and is rendered but never recorded: Vitest does not say
+		// which project failed, and a made-up "default" would join the recorded
+		// ones (issues #865, #793).
+		const erroredRunReports = (): AgentReport[] =>
+			modules.length === 0 && errors.length > 0
+				? [{ ...buildAgentReport([], errors, reason, { omitPassingTests: opts.omitPassingTests }), scope: runScope }]
+				: [];
+
 		if (filteredModules.length === 0 && opts.projectFilter) {
 			return;
 		}
@@ -2343,7 +2353,7 @@ export class AgentReporter {
 
 			// Build in-memory AgentReports via the pure buildAgentReport helper
 			const isMultiProject = uiProjectGroups.size > 1 || !!opts.projectFilter;
-			const uiReports: AgentReport[] = [];
+			const uiReports: AgentReport[] = erroredRunReports();
 			const summaryReports = uiReports;
 			for (const [projectName, projectModules] of uiProjectGroups) {
 				const report = buildAgentReport(
@@ -2487,7 +2497,7 @@ export class AgentReporter {
 				}
 			}
 			const isMultiProjectFallback = fallbackProjectGroups.size > 1 || !!opts.projectFilter;
-			fallbackReports = [];
+			fallbackReports = erroredRunReports();
 			for (const [projectName, projectModules] of fallbackProjectGroups) {
 				fallbackReports.push({
 					...withModuleCache(
@@ -3299,10 +3309,12 @@ export class AgentReporter {
 		}
 		const suggestedActions = suggestedActionsFor(runDiagnostics);
 
-		const renderInputData: PersistResult = persistResult ?? {
-			reports: fallbackReports,
-			classifications: new Map<string, TestClassification>(),
-		};
+		// A run that collected nothing persists no report; the fallback holds
+		// the error that stopped it, when there is one.
+		const renderInputData: PersistResult =
+			persistResult !== undefined && persistResult.reports.length > 0
+				? persistResult
+				: { classifications: new Map<string, TestClassification>(), ...persistResult, reports: fallbackReports };
 
 		// Render ALWAYS runs, whether or not persistence succeeded. Services
 		// resolved here (EnvironmentDetector/ExecutorResolver/DetailResolver)

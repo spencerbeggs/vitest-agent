@@ -196,7 +196,15 @@ const testCaseTurnsSubcommand = Command.make("test-case-turns", { chatId }, ({ c
 		const reader = yield* DataReader;
 		const updated = yield* store.backfillTestCaseTurns(chatId);
 		const latestId = yield* reader.getLatestTestCaseForSession(chatId);
-		return { updated, latestTestCaseId: Option.getOrNull(latestId) };
+		const latestFailedId = yield* reader.getLatestTestCaseForSession(chatId, { state: "failed" });
+		const latest = Option.getOrNull(yield* reader.getLatestInvocation());
+		return {
+			updated,
+			latestTestCaseId: Option.getOrNull(latestId),
+			latestFailedTestCaseId: Option.getOrNull(latestFailedId),
+			latestRunAt: latest?.recordedAt ?? null,
+			latestRunReason: latest?.reason ?? null,
+		};
 	}).pipe(
 		Effect.flatMap((result) => CliFormat.printJson(result, { indent: 0 })),
 		Effect.catch(reportFailure("test-case-turns")),

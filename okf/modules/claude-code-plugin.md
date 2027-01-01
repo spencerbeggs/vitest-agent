@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2026-12-23T17:05:03Z
+  at: 2027-01-01T22:49:41Z
 x-okfit-integrity:
   generated:
-    body: 30655158c7633687
+    body: de273d761066f8d1
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -149,9 +149,11 @@ user-invoked skill.[^plugin-claude-md]
   server library).
 - `hooks/<event>/<name>.sh`: one script per hook, grouped by event.
 - `hooks/lib/vitest-agent/`: this plugin's own helpers. `common.sh` holds
-  `va_cli`, `va_is_tdd_agent`, `va_tracked_agent`, `va_mcp_op`, the test-run
+  `va_is_tdd_agent`, `va_tracked_agent`, `va_mcp_op`, the test-run
   detector (`va_test_run_segments` and its wrappers), `va_note_marker`,
-  and `va_claim_call`; it sources `server-fingerprint.sh`, a POSIX `sh`
+  and `va_claim_call`; it sources `find-cli.sh`, which holds `va_cli` and
+  which `session/end-record-worker.sh` also sources on its own, and
+  `server-fingerprint.sh`, a POSIX `sh`
   file the MCP loader also sources, which holds `va_state_dir` and the
   server-record helpers.
   `mcp-version.sh` holds the injection version gate, and
@@ -209,9 +211,10 @@ See [Limitation: The Copilot MCP server cannot locate the
 project](../limitations/copilot-mcp-server-cannot-locate-the-project.md).
 
 Every hook that shells out to the CLI resolves it through `va_cli` in
-`common.sh`.[^common-sh] The order is: (1) `$VITEST_AGENT_CLI_CMD`
-verbatim; (2) the **relative** `node_modules/.bin/vitest-agent` when it is
-executable under the project; (3) `vitest-agent` on `PATH`; (4) otherwise
+`find-cli.sh`.[^common-sh] The order is: (1) `$VITEST_AGENT_CLI_CMD`
+verbatim; (2) the **relative** path of the nearest executable
+`node_modules/.bin/vitest-agent`, walking up from the hook's cwd to the
+repository root, because the cwd is often a subdirectory (issue 796); (3) `vitest-agent` on `PATH`; (4) otherwise
 return `1`, and the call site answers `hook_noop`. Hooks never dispatch
 through a package manager and never fall back to `npx`. Rung 2 is relative
 because call sites expand the result unquoted, as rung 1 may be multi-word,
@@ -278,7 +281,9 @@ Hooks fall into seven functional groups:
   asks for the rerun through `run_tests`), once per session (a
   `va_note_marker` file under the plugin data
   directory, removed by the SessionEnd worker) and only where the MCP
-  server can see the project.[^test-run-sh]
+  server can see the project.[^test-run-sh] It is registered on
+  `PostToolUse` only, so on Claude Code a run that exits non-zero does not
+  reach it (see [Evidence binding](#evidence-binding)).
 - **Permission hooks.** `pre-tool-use/mcp.sh` auto-allows this plugin's MCP
   tools listed in `lib/vitest-agent/safe-mcp-ops.txt`, except a call whose
   `tool_input.action` is `delete`, which falls through to the permission
@@ -309,8 +314,9 @@ Hooks fall into seven functional groups:
   `edits[].new_string`. A Vitest run through the shell is allowed and
   still recorded by the reporter; the hook adds a `<run_tests_nudge>`
   context block (Claude Code only) pointing the next run at
-  `run_tests`, because phase evidence from a shell run is the exit code of
-  the whole command, which a pipe such as `| tail` replaces. Outside
+  `run_tests`, because from the shell only the last Vitest run of a command
+  counts as evidence, and a run in the background counts as none (see
+  [Evidence binding](#evidence-binding)). Outside
   `tdd-task` the hook does nothing, so a shell Vitest run draws no
   corrective context.[^bash-tdd-sh] `pre-tool-use/tdd-restricted.sh` denies goal
   and behavior deletes, and the PostToolUse hooks record evidence
@@ -436,19 +442,76 @@ server reads that file to recover attribution after a boot race or
 The TDD loop depends on `tdd_artifacts` rows being written **by hooks, not
 by the orchestrator**. The agent never writes evidence about itself.
 `post-tool-use/tdd-artifact.sh` fires on every tool result inside the
-orchestrator and detects three things.[^tdd-artifact-sh] Test runs are
+orchestrator and detects test runs, file edits and test files changed from
+the shell.[^tdd-artifact-sh] Test runs are
 Bash commands with a test-run segment per `va_test_run_segments` (bats
 with `--suite bats`), or `run_tests` results. A command that only names
 vitest records nothing, because a passed-run artifact for it would be
 forged phase evidence. File edits produce `test_written` for `*.test.*`
 and `*.spec.*` paths and `code_written` otherwise. `post-tool-use/test-quality.sh`
 records `test_weakened` on `it.skip`, `.todo`, `.fails`, `.skipIf`, and
-similar. Before writing an artifact the hook backfills
+similar. Before writing a Vitest run's artifact the hook backfills
 `test_cases.created_turn_id` through `agent record test-case-turns`. That
 is the `test_case_authored_in_session` binding the phase-transition
 validator checks. Every `record tdd-artifact` call forwards
 `--tdd-task-id $VITEST_AGENT_TDD_TASK_ID` when that variable is set ([Decision
 D21](../decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md)).
+
+**A failed shell run arrives on another event.** Claude Code sends a Bash
+command that exits non-zero, as every red run does, to
+`PostToolUseFailure` and not to `PostToolUse`, so `tdd-artifact.sh` is
+registered on both (matcher `Bash` on the failure event, 20 s
+timeout).[^pluginfinity-config] That payload has no exit-code field: the
+hook reads the code from an `error` that starts `Exit code <n>`. Codes 126,
+127 and 128 and up, an interrupt, and any other `error` text record no run,
+because none of them is a test result. Neither does a call moved to the
+background (`tool_response.backgroundTaskId`), which returns before its
+command has ended.[^tdd-artifact-sh] It is the only
+script on that event.
+
+**The exit code alone does not decide a run artifact.** A mistyped file
+name, or `tsc && vitest run` stopping at `tsc`, exits non-zero and runs no
+test, and `vitest run | tail` exits zero on a failure. So `find_test_case`
+asks `agent record test-case-turns` about the latest stored invocation (one
+run per project), whichever call made it, and applies three
+rules:[^tdd-artifact-sh]
+
+- When that invocation is older than the Bash call's start mark, no
+  artifact is recorded. The check is for any run in the database, so a run
+  that another process stores during the call also satisfies it.
+- A shell call that exits zero is recorded as failed when the stored
+  invocation failed, and not at all when it was interrupted. A stored
+  unhandled error counts as a failure, so under Vitest's
+  `dangerouslyIgnoreUnhandledErrors` a run with such errors exits zero and
+  is still recorded as failed.
+- A failed run, from the shell or `run_tests`, cites only a test that
+  failed, and no test when none did. A CLI too old to report failed tests
+  gets no test cited for a failed shell run.
+
+A bats run stores no run and never looks up a Vitest test case. The gate
+accepts its artifact without one, so the output decides: a call that shows
+bats' own failure line (`not ok` or `✗`) is a failed run whatever its exit
+code, and one that exits non-zero without that line records nothing. TAP's
+`not ok` counts only at the very start of a line, and the pretty formatter's
+`✗` only at the start of a line or right after a color or cursor code
+(that formatter writes each result over the test's name on the same line),
+so a passing test's title cannot trigger either.
+
+Three edges remain. A bats failure that a pipe both hides from the exit code
+and cuts from the output is still recorded as passing. So is a hidden Vitest
+failure when the CLI is too old to print `latestRunReason`. With two Vitest
+runs in one command, only the last stored invocation is read.
+
+**Test files changed from the shell.** `bash-tdd.sh` leaves a start mark for
+each Bash call of `tdd-task` (`va_mark_call_start`). `tdd-artifact.sh` then
+calls `va_shell_edited_tests`, which asks `git status` for uncommitted
+`*.test.*` and `*.spec.*` files and keeps those modified after the
+mark.[^common-sh] Each one, up to five, gets a `file_edit` turn and a
+`test_written` artifact, as an edit tool's call does. This runs in the same
+script and before the test-case lookup, because one command can write a test
+and run it, and the host runs its `PostToolUse` hooks in parallel. What it
+misses is in [Limitation: shell writes of a test
+file](../limitations/bash-only-test-edits.md).
 
 ## Agent architecture
 
@@ -493,7 +556,9 @@ fires no such hook, so the dispatcher must supply `chatId` and `runId`
 itself, and every phase-transition request denies with
 `missing_artifact_evidence` unless a mitigation applies. See [Decision
 D21](../decisions/d21-conversation-tree-fallback-and-task-id-escape-hatch.md)
-for the two mitigations behind the contract.
+for the two mitigations behind the contract. A test file whose shell write
+was not recorded meets the same denial ([Limitation: shell writes of a test
+file](../limitations/bash-only-test-edits.md)).
 
 **Task tools are optional; narration is primary.** The Task-panel tools and
 `TodoWrite` are host-gated and may be absent. Progress narration keyed to
@@ -556,7 +621,7 @@ nothing else.
 | `tdd_handoff` note on the parent session at `SubagentStop` | yes | no |
 | `bash-tdd.sh` flag, snapshot and config denies, and the `<run_tests_nudge>` | yes | silent |
 | `tdd-restricted.sh` goal and behavior delete deny | yes | silent |
-| `tdd-artifact.sh` evidence artifacts | yes | silent |
+| `tdd-artifact.sh` evidence artifacts, and the shell edits it records | yes | silent |
 | `test-quality.sh` `test_weakened` artifact | yes | silent |
 | `test-location.sh` note, the recording hooks, the MCP auto-allow | every agent | every agent |
 
@@ -722,7 +787,7 @@ from the recorded runs, so it has nothing to read there.
 [^claude-manifest]: `../../plugin/builds/claude/.claude-plugin/plugin.json`
 [^copilot-manifest]: `../../plugin/builds/copilot/plugin.json`
 [^start-mcp-sh]: `../../plugin/bin/start-mcp.sh`
-[^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_cli`, `va_tracked_agent`, `va_test_run_segments`, `va_claim_call`)
+[^common-sh]: `../../plugin/hooks/lib/vitest-agent/common.sh` (`va_tracked_agent`, `va_test_run_segments`, `va_claim_call`), `../../plugin/hooks/lib/vitest-agent/find-cli.sh` (`va_cli`)
 [^install-drift-check-sh]: `../../plugin/hooks/install-drift/check.sh`
 [^server-fingerprint-sh]: `../../plugin/hooks/lib/vitest-agent/server-fingerprint.sh` (`va_server_record`, `va_server_record_find`, `va_server_packages`, `va_state_dir`)
 [^hook-if-bats]: `../../plugin/__test__/hook-if.bats`

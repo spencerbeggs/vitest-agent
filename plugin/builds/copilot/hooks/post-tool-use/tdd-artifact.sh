@@ -1,9 +1,15 @@
 #!/bin/bash
-# PostToolUse hook (scoped to agent_type=vitest-agent:tdd-task). Records
-# tdd_artifacts rows reflecting what the orchestrator just did:
+# PostToolUse and PostToolUseFailure hook (scoped to
+# agent_type=vitest-agent:tdd-task). Records tdd_artifacts rows reflecting
+# what the orchestrator just did:
 #  - Bash test run / run_tests MCP call -> test_passed_run / test_failed_run
 #  - Edit/Write to *.test.* -> test_written
 #  - Edit/Write to anything else -> code_written
+#  - Bash that changed a *.test.* file -> a file_edit turn and test_written
+#
+# Claude Code sends a Bash command that exits non-zero, which every red test
+# run does, as PostToolUseFailure and not as PostToolUse, so the hook is
+# registered for both.
 #
 # Per Decision D7, only hooks write artifacts; the agent never does.
 
@@ -48,12 +54,26 @@ if [ -n "${VITEST_AGENT_TDD_TASK_ID:-}" ]; then
 	tdd_task_id_arg="--tdd-task-id $VITEST_AGENT_TDD_TASK_ID"
 fi
 
-# Backfill test_cases.created_turn_id (BUG-2) and print the latest test case id
-# for this session (BUG-1) as a `--test-case-id <id>` argument, or nothing.
-latest_test_case_arg() {
-	local out err rc id
+# find_test_case [call-start]: for the run that $kind describes, backfill test_cases.created_turn_id
+# (BUG-2) and set test_case_args to the `--test-case-id <id>` this run's
+# artifact cites (BUG-1), or to nothing.
+#
+# The CLI answers for the latest stored run, which need not be this call's: a
+# mistyped file name, or `tsc && vitest run` stopping at tsc, stores none. So
+# return 1 when the latest run is older than the call, because no test ran. A
+# failed run cites only a test that failed.
+#
+# A shell call's exit code can hide the result (`vitest run | tail`), so for
+# one that exits zero the stored run decides: a failed run sets $kind to
+# test_failed_run, and an interrupted one returns 1.
+#
+# A CLI from before `latestRunAt` can vouch for neither. A failed shell run
+# then cites nothing, and the other runs cite the latest test case.
+find_test_case() {
+	local since=${1:-} out err rc run_at id
+	test_case_args=()
 	# Capture stderr separately (not 2>&1) so pnpm's stderr notices don't
-	# corrupt the JSON the jq below parses for latestTestCaseId.
+	# corrupt the JSON the jq below parses.
 	err=$(mktemp)
 	out=$(cd "$cwd" && $cli agent record test-case-turns \
 		--chat-id "$chat_id" 2>"$err") || {
@@ -62,12 +82,25 @@ latest_test_case_arg() {
 	}
 	rm -f "$err"
 	hook_debug "record test-case-turns: $out"
-	if [ -n "$out" ]; then
-		id=$(printf '%s' "$out" | jq -r '.latestTestCaseId // empty' 2>/dev/null || echo "")
-		if [ -n "$id" ] && [ "$id" != "null" ]; then
-			printf -- '--test-case-id %s\n' "$id"
-		fi
+	[ -n "$out" ] || return 0
+	run_at=$(printf '%s' "$out" | jq -r '.latestRunAt // empty' 2>/dev/null || true)
+	# Both are UTC ISO 8601; the first 19 characters are the whole seconds.
+	if [ -n "$since" ] && [ -n "$run_at" ] && [[ "${run_at:0:19}" < "${since:0:19}" ]]; then
+		return 1
 	fi
+	if [ -n "$since" ] && [ "$kind" = test_passed_run ]; then
+		case "$(printf '%s' "$out" | jq -r '.latestRunReason // empty' 2>/dev/null || true)" in
+		failed) kind="test_failed_run" ;;
+		interrupted) return 1 ;;
+		esac
+	fi
+	id=$(printf '%s' "$out" | jq -r --arg kind "$kind" --arg event "$(hook_event)" '
+		if $kind != "test_failed_run" then .latestTestCaseId
+		elif has("latestFailedTestCaseId") then .latestFailedTestCaseId
+		elif $event == "PostToolUseFailure" then null
+		else .latestTestCaseId
+		end // empty' 2>/dev/null || true)
+	[ -z "$id" ] || test_case_args=(--test-case-id "$id")
 }
 
 # record_artifact <kind> [extra args...]
@@ -88,10 +121,75 @@ record_artifact() {
 	hook_debug "record tdd-artifact kind=$kind: $out"
 }
 
+# Record each test file this Bash call changed the way an edit tool's call is
+# recorded. The file_edit turn is what ties a test case to this session:
+# without it `record test-case-turns` finds no test case for the file, and the
+# run's artifact is no evidence for red to green. post-tool-use/record.sh
+# writes that turn for the edit tools; here it must be written by this hook,
+# before the lookup below, because one command can write a test and run it
+# and the host runs its PostToolUse hooks in parallel.
+#
+# At most five files, as each costs two CLI starts: a command that changes more
+# is a formatter or a codemod, not an agent writing its next test.
+record_shell_edits() {
+	local file payload err rc n=0
+	while IFS= read -r file; do
+		[ -n "$file" ] || continue
+		n=$((n + 1))
+		if [ "$n" -gt 5 ]; then
+			hook_log "more than 5 test files changed by one Bash call, the rest are not recorded cc=$chat_id"
+			break
+		fi
+		payload=$(jq -nc --arg fp "$file" '{type: "file_edit", file_path: $fp, edit_kind: "write"}')
+		err=$(mktemp)
+		(cd "$cwd" && $cli agent record turn --chat-id "$chat_id" "$payload" >/dev/null 2>"$err") || {
+			rc=$?
+			hook_log "record turn file_edit rc=$rc cc=$chat_id file=$file: $(cat "$err")"
+		}
+		rm -f "$err"
+		record_artifact test_written --file-path "$file"
+	done <<<"$(va_shell_edited_tests "$cwd")"
+}
+
+# Print the exit code of this Bash call, or return 1 when the call says nothing
+# about the tests. A failed call carries no exit code field, only an `error`
+# that starts "Exit code <n>". 126 and 127 mean the runner never started, and
+# 128 and up that a signal ended it.
+bash_exit_code() {
+	local code error
+	if [ "$(hook_event)" = PostToolUseFailure ]; then
+		[ "$(hook_input is_interrupt)" != true ] || return 1
+		error=$(hook_input error)
+		[[ "$error" =~ ^Exit\ code\ ([0-9]+) ]] || return 1
+		code=${BASH_REMATCH[1]}
+		[ "$code" -lt 126 ] || return 1
+		printf '%s\n' "$code"
+		return 0
+	fi
+	# A call moved to the background returns before its command has ended.
+	[ -z "$(hook_input tool_response.backgroundTaskId)" ] || return 1
+	# Exit code surfacing differs by Claude Code version; check both.
+	code=$(hook_input tool_response.exit_code)
+	[ -n "$code" ] || code=$(hook_input tool_response.code)
+	printf '%s\n' "${code:-0}"
+}
+
+# Did bats print a failure line? TAP starts one with "not ok". The pretty
+# formatter prints the test's name and then writes " ✗ " over it, so the mark
+# follows a color or cursor code. A passing test's title may hold either mark,
+# so neither counts anywhere else.
+bats_reported_failure() {
+	local out line='^not ok |(^|'$'\033''\[[0-9;]*[A-Za-z]) ✗ '
+	out="$(hook_input error)"$'\n'"$(hook_input tool_response.stdout)"
+	grep -qE "$line" <<<"$out"
+}
+
 mcp_op=$(va_mcp_op "$tool_name") || mcp_op=""
 
 if [ "$tool_name" = "Bash" ]; then
 	command=$(hook_input tool_input.command)
+	call_start=$(va_call_start)
+	record_shell_edits
 	# Is this a test run? va_test_run_segments (common.sh) is the one
 	# definition, shared with bash-tdd.sh and test-run.sh: a segment whose
 	# command is vitest, jest, a `test` script or bats. A command that only
@@ -105,21 +203,25 @@ if [ "$tool_name" = "Bash" ]; then
 	if va_is_bats_cmd "$command"; then
 		is_bats_match=1
 	fi
-	if va_is_test_run_cmd "$command"; then
-		# Exit code surfacing differs by Claude Code version; check both.
-		exit_code=$(hook_input tool_response.exit_code)
-		[ -n "$exit_code" ] || exit_code=$(hook_input tool_response.code)
-		[ -n "$exit_code" ] || exit_code=0
+	if va_is_test_run_cmd "$command" && exit_code=$(bash_exit_code); then
 		kind="test_passed_run"
 		if [ "$exit_code" != "0" ]; then
 			kind="test_failed_run"
 		fi
-		suite_args=()
 		if [ "$is_bats_match" -eq 1 ]; then
-			suite_args=(--suite bats)
+			# A bats run stores no run and has no test case, and the gate
+			# accepts its artifact without one. So a failed call counts only
+			# when bats itself reported a failure: `tsc && bats x` may have
+			# stopped at tsc.
+			# Its output also tells a failure a pipe hid from the exit code.
+			if bats_reported_failure; then
+				record_artifact test_failed_run --suite bats
+			elif [ "$(hook_event)" != PostToolUseFailure ]; then
+				record_artifact "$kind" --suite bats
+			fi
+		elif find_test_case "$call_start"; then
+			record_artifact "$kind" ${test_case_args[@]+"${test_case_args[@]}"}
 		fi
-		# shellcheck disable=SC2046
-		record_artifact "$kind" $(latest_test_case_arg) ${suite_args[@]+"${suite_args[@]}"}
 	fi
 elif [ "$mcp_op" = "run_tests" ]; then
 	# The orchestrator runs tests primarily through the run_tests MCP tool, so
@@ -162,8 +264,8 @@ elif [ "$mcp_op" = "run_tests" ]; then
 	if [ -n "$kind" ]; then
 		# For MCP run_tests, post-tool-use/test-run.sh does NOT fire, so this
 		# is the only opportunity to backfill test-case turns.
-		# shellcheck disable=SC2046
-		record_artifact "$kind" $(latest_test_case_arg)
+		find_test_case
+		record_artifact "$kind" ${test_case_args[@]+"${test_case_args[@]}"}
 	fi
 else
 	case "$tool_name" in
@@ -173,14 +275,10 @@ else
 			hook_noop
 			exit 0
 		fi
-		case "$file_path" in
-		*.test.ts | *.test.tsx | *.test.js | *.test.jsx | *.spec.ts | *.spec.tsx | *.spec.js | *.spec.jsx)
+		kind="code_written"
+		if va_is_test_file "$file_path"; then
 			kind="test_written"
-			;;
-		*)
-			kind="code_written"
-			;;
-		esac
+		fi
 		record_artifact "$kind" --file-path "$file_path"
 		;;
 	esac

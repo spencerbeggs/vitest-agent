@@ -8,10 +8,12 @@ import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcess
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { Git } from "@effected/git";
+import { ToolRefusal } from "@effected/mcp-kit";
 import { DataReader } from "@vitest-agent/engine";
 import { HistoryRecord, ModuleCacheStat, StrayOutput } from "@vitest-agent/sdk";
 import { Effect, Layer, Schema } from "effect";
 import { Tool } from "effect/ai";
+import { OptionalProject, resolveProject } from "./_resolve-project.js";
 
 const FlakyTestRow = Schema.Struct({
 	fullName: Schema.String.annotate({ description: "Full hierarchical test name (`describe > it`)." }),
@@ -281,7 +283,7 @@ const resolveWorktree = (input: TestHistoryInputType): Effect.Effect<string | nu
  * @public
  */
 export const TestHistoryInput = Schema.Struct({
-	project: Schema.String.annotate({ description: "Project name (required)" }),
+	project: OptionalProject,
 	testName: Schema.optionalKey(Schema.String).annotate({
 		description: "Exact full_name match — narrows to a single test's history.",
 	}),
@@ -332,105 +334,107 @@ export type TestHistoryInputType = Schema.Schema.Type<typeof TestHistoryInput>;
  */
 export const handleTestHistory = (
 	input: TestHistoryInputType,
-): Effect.Effect<TestHistoryResultType, never, DataReader> =>
-	Effect.gen(function* () {
-		const reader = yield* DataReader;
-		// `testName` / `modulePath` scope every section, not just
-		// `history` — a scoped call that still returned the whole
-		// project's flaky/persistent classifications (and a
-		// `hasData: true` derived from them) told the agent the
-		// requested test had history when it had none (issue #243).
-		const worktree = yield* resolveWorktree(input);
-		const scopeOptions = {
-			...(input.testName !== undefined && { testName: input.testName }),
-			...(input.modulePath !== undefined && { modulePath: input.modulePath }),
-			...(worktree !== null && { worktreeDir: worktree }),
-		};
-		const historyOptions = {
-			...scopeOptions,
-			...(input.limit !== undefined && { limit: input.limit }),
-			maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
-			...(input.scope !== undefined && { scopeKey: input.scope }),
-		};
-		// Effect.all defaults to sequential execution. Keep concurrency
-		// explicit so the three independent reads schedule together.
-		const [history, flaky, persistent, strayOutput, cacheHistory, retried, scopes, imported] = yield* Effect.all(
-			[
-				reader.getHistory(input.project, historyOptions),
-				reader.getFlaky(input.project, scopeOptions),
-				reader.getPersistentFailures(input.project, scopeOptions),
-				reader.getStrayOutputHistory({ project: input.project }),
-				reader.getModuleCacheHistory({ project: input.project }),
-				reader.getRetriedTests(input.project, scopeOptions),
-				reader.getRunScopes(input.project),
-				reader.getImportedHistory(input.project, {
-					origin: "ci",
-					...(input.testName !== undefined && { testName: input.testName }),
-					...(input.modulePath !== undefined && { modulePath: input.modulePath }),
-					...(input.scope !== undefined && { scopeKey: input.scope }),
-					maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
-				}),
-			],
-			{ concurrency: "unbounded" },
-		);
+): Effect.Effect<TestHistoryResultType, ToolRefusal, DataReader> =>
+	Effect.flatMap(resolveProject(input.project), (project) =>
+		Effect.gen(function* () {
+			const reader = yield* DataReader;
+			// `testName` / `modulePath` scope every section, not just
+			// `history` — a scoped call that still returned the whole
+			// project's flaky/persistent classifications (and a
+			// `hasData: true` derived from them) told the agent the
+			// requested test had history when it had none (issue #243).
+			const worktree = yield* resolveWorktree(input);
+			const scopeOptions = {
+				...(input.testName !== undefined && { testName: input.testName }),
+				...(input.modulePath !== undefined && { modulePath: input.modulePath }),
+				...(worktree !== null && { worktreeDir: worktree }),
+			};
+			const historyOptions = {
+				...scopeOptions,
+				...(input.limit !== undefined && { limit: input.limit }),
+				maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
+				...(input.scope !== undefined && { scopeKey: input.scope }),
+			};
+			// Effect.all defaults to sequential execution. Keep concurrency
+			// explicit so the three independent reads schedule together.
+			const [history, flaky, persistent, strayOutput, cacheHistory, retried, scopes, imported] = yield* Effect.all(
+				[
+					reader.getHistory(project, historyOptions),
+					reader.getFlaky(project, scopeOptions),
+					reader.getPersistentFailures(project, scopeOptions),
+					reader.getStrayOutputHistory({ project }),
+					reader.getModuleCacheHistory({ project }),
+					reader.getRetriedTests(project, scopeOptions),
+					reader.getRunScopes(project),
+					reader.getImportedHistory(project, {
+						origin: "ci",
+						...(input.testName !== undefined && { testName: input.testName }),
+						...(input.modulePath !== undefined && { modulePath: input.modulePath }),
+						...(input.scope !== undefined && { scopeKey: input.scope }),
+						maxTests: input.maxTests ?? DEFAULT_MAX_TESTS,
+					}),
+				],
+				{ concurrency: "unbounded" },
+			);
 
-		// t.runs is ordered most-recent-first (see classifyTest's documented
-		// "priorRuns" convention), so the current/most recent run is
-		// runs[0] and the one before it is runs[1].
-		const recovered = history.tests
-			.filter((t) => {
-				const runs = t.runs;
-				if (runs.length < 2) return false;
-				const mostRecent = runs[0];
-				const previous = runs[1];
-				return (
-					mostRecent !== undefined &&
-					previous !== undefined &&
-					mostRecent.state === "passed" &&
-					previous.state === "failed"
-				);
-			})
-			.map((t) => ({
-				modulePath: t.modulePath,
-				fullName: t.fullName,
-				recentRuns: t.runs
-					.slice(0, 10)
-					.reverse()
-					.map((r) => r.state),
-			}));
+			// t.runs is ordered most-recent-first (see classifyTest's documented
+			// "priorRuns" convention), so the current/most recent run is
+			// runs[0] and the one before it is runs[1].
+			const recovered = history.tests
+				.filter((t) => {
+					const runs = t.runs;
+					if (runs.length < 2) return false;
+					const mostRecent = runs[0];
+					const previous = runs[1];
+					return (
+						mostRecent !== undefined &&
+						previous !== undefined &&
+						mostRecent.state === "passed" &&
+						previous.state === "failed"
+					);
+				})
+				.map((t) => ({
+					modulePath: t.modulePath,
+					fullName: t.fullName,
+					recentRuns: t.runs
+						.slice(0, 10)
+						.reverse()
+						.map((r) => r.state),
+				}));
 
-		const hasData = history.tests.length > 0 || flaky.length > 0 || persistent.length > 0;
-		const totalTests = history.totalTests ?? history.tests.length;
-		return {
-			project: input.project,
-			worktree,
-			scope: input.scope ?? null,
-			scopes,
-			totalTests,
-			truncated: totalTests > history.tests.length,
-			hasData,
-			history,
-			flaky,
-			persistent,
-			recovered,
-			strayOutput,
-			moduleCache: { runs: cacheHistory.runs.map(({ timestamp, moduleCache }) => ({ timestamp, moduleCache })) },
-			retried,
-			ci:
-				imported.runs === 0 || imported.firstRun === null || imported.lastRun === null
-					? null
-					: {
-							runs: imported.runs,
-							failedRuns: imported.failedRuns,
-							firstRun: imported.firstRun,
-							lastRun: imported.lastRun,
-							lastRunCommit: imported.lastRunCommit,
-							lastRunRef: imported.lastRunRef,
-							totalTests: imported.totalTests,
-							tests: imported.tests,
-						},
-		};
-	}).pipe(Effect.orDie);
+			const hasData = history.tests.length > 0 || flaky.length > 0 || persistent.length > 0;
+			const totalTests = history.totalTests ?? history.tests.length;
+			return {
+				project,
+				worktree,
+				scope: input.scope ?? null,
+				scopes,
+				totalTests,
+				truncated: totalTests > history.tests.length,
+				hasData,
+				history,
+				flaky,
+				persistent,
+				recovered,
+				strayOutput,
+				moduleCache: { runs: cacheHistory.runs.map(({ timestamp, moduleCache }) => ({ timestamp, moduleCache })) },
+				retried,
+				ci:
+					imported.runs === 0 || imported.firstRun === null || imported.lastRun === null
+						? null
+						: {
+								runs: imported.runs,
+								failedRuns: imported.failedRuns,
+								firstRun: imported.firstRun,
+								lastRun: imported.lastRun,
+								lastRunCommit: imported.lastRunCommit,
+								lastRunRef: imported.lastRunRef,
+								totalTests: imported.totalTests,
+								tests: imported.tests,
+							},
+			};
+		}).pipe(Effect.orDie),
+	);
 
 /**
  * The Effect-native `test_history` tool.
@@ -442,6 +446,7 @@ export const testHistoryTool = Tool.make("test_history", {
 		"Use when failures recur and you need flaky, persistent, and recovered test classifications. Also answers whether a test fails in CI. Returns a typed JSON object in structuredContent (project, hasData, history, flaky[], persistent[], recovered[], strayOutput: how many of the last 10 runs wrote straight to the terminal, moduleCache: the recent runs' fs module cache stats newest first to compare cold and warm runs, retried[]: tests that ran more than one attempt in the latest run with the state and error ids of each attempt). Optional testName/modulePath narrow to a single test; limit caps runs kept per test (default 20) ; maxTests caps the number of tests (default 50, failing tests first; truncated says whether any were dropped). History defaults to the calling worktree (every checkout of a repository shares one database); worktree: 'all' reads every checkout, and each run carries the branch and worktree it came from. scopes[] lists the scopes the project has runs in (a project filter plus a tag expression); pass one key as scope to read only that scope's runs. ci: the tests that failed in imported CI run records (vitest-agent db import), with how many CI runs each failed in and the commit of the newest failure; null when none are imported.",
 	parameters: TestHistoryInput,
 	success: TestHistoryResult,
+	failure: ToolRefusal,
 	dependencies: [DataReader],
 })
 	.annotate(Tool.Title, "Test history")

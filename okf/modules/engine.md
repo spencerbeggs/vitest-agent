@@ -12,10 +12,10 @@ tags:
   - observability
 generated:
   by: okfit/claude-code
-  at: 2026-12-04T20:59:20Z
+  at: 2027-01-01T03:32:44Z
 x-okfit-integrity:
   generated:
-    body: 6bc9c40cef4f7e47
+    body: dd182cb471d9552d
 ---
 
 # @vitest-agent/engine
@@ -468,7 +468,8 @@ the caller can tell unknown tags from none.
 
 Runs recorded on another machine are imported, not merged (issue #810,
 migration `0011_imported_runs`). `importedRunsOf`
-(`lib/import-run-report.ts`) maps a run record to rows, and
+(`lib/import-run-report.ts`) maps a run record to rows (a report of an
+error before collection, which names no project, maps to none), and
 `importRunRecordsEffect` (`programs/import-run-records.ts`) reads files or
 directories, searched at any depth for `run.json`, and collects a path it
 cannot import in `errors` rather than failing. `DataStore.importRuns(rows)`
