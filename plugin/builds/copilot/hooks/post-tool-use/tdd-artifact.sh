@@ -174,11 +174,12 @@ bash_exit_code() {
 	printf '%s\n' "${code:-0}"
 }
 
-# Did bats print a failure line: TAP's "not ok", or the pretty formatter's "✗"?
-# Only at the start of a line, after spaces and color codes, because a passing
-# test's title may hold either.
+# Did bats print a failure line? TAP starts one with "not ok". The pretty
+# formatter prints the test's name and then writes " ✗ " over it, so the mark
+# follows a color or cursor code. A passing test's title may hold either mark,
+# so neither counts anywhere else.
 bats_reported_failure() {
-	local out line='^([[:space:]]|'$'\033''\[[0-9;]*[A-Za-z])*(not ok|✗) '
+	local out line='^not ok |(^|'$'\033''\[[0-9;]*[A-Za-z]) ✗ '
 	out="$(hook_input error)"$'\n'"$(hook_input tool_response.stdout)"
 	grep -qE "$line" <<<"$out"
 }

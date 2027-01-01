@@ -236,23 +236,64 @@ _stub_run() {
 	done
 }
 
-@test "a passing bats test whose title names a failure is still a passing run" {
-	local out
-	for t in "${VA_TARGETS[@]}"; do
-		for out in '1..1\nok 1 reports not ok for a bad file' '1..1\nok 1 prints ✗ beside it'; do
+# What bats prints is read from bats itself: the pretty formatter writes each
+# result over the test's name with cursor codes, which is easy to misremember.
+# Inside a test, a bare `bats` is its internal script, hence BATS_ROOT.
+_bats_output() {
+	local file="$BATS_TEST_TMPDIR/inner-$RANDOM.bats" flag=$1
+	shift
+	printf '%s\n' "$@" >"$file"
+	env -i PATH="$PATH" HOME="$BATS_TEST_TMPDIR" TERM=xterm-256color "$BATS_ROOT/bin/bats" "$flag" "$file" 2>&1 || true
+}
+
+@test "a passing bats run is passing whatever its test titles say, in both formats" {
+	local flag out
+	for flag in --tap --pretty; do
+		out=$(_bats_output "$flag" '@test "✗ starts with it" {' true '}' '@test "not ok starts with it" {' true '}' \
+			'@test "has ✗ and not ok inside" {' true '}')
+		[[ "$out" == *"starts with it"* ]]
+		for t in "${VA_TARGETS[@]}"; do
 			va_argv_reset
-			va_hook "$t" "$POST" "$(_payload 'bats x.bats' "toolu_$RANDOM" "{\"tool_response\":{\"stdout\":\"$out\",\"stderr\":\"\"}}")"
+			va_hook "$t" "$POST" "$(_payload 'bats x.bats' "toolu_$RANDOM" \
+				"$(jq -nc --arg o "$out" '{tool_response: {stdout: $o, stderr: ""}}')")"
 			[[ "$(_runs)" == *"test_passed_run"*"--suite bats"* ]]
 		done
 	done
 }
 
-@test "the pretty formatter's failure line counts, indented and colored" {
+@test "a failing bats run is failed in both formats, with its exit code or behind a pipe" {
+	local flag out o
+	for flag in --tap --pretty; do
+		out=$(_bats_output "$flag" '@test "a thing" {' false '}')
+		[[ "$out" == *"a thing"* ]]
+		for t in "${VA_TARGETS[@]}"; do
+			for o in "$(jq -nc --arg o "$out" '{hook_event_name: "PostToolUseFailure", error: ("Exit code 1\n" + $o)}')" \
+				"$(jq -nc --arg o "$out" '{tool_response: {stdout: $o, stderr: ""}}')"; do
+				va_argv_reset
+				va_hook "$t" "$POST" "$(_payload 'bats x.bats' "toolu_$RANDOM" "$o")"
+				[[ "$(_runs)" == *"test_failed_run"*"--suite bats"* ]] || {
+					echo "$t $flag: $(_runs)" >&2
+					return 1
+				}
+			done
+		done
+	done
+}
+
+# With a terminal width, bats moves the cursor back and writes the result on the
+# line that held the test's name. Captured from bats -p.
+@test "a pretty result written over the test's name is read, and a title beside it is not" {
+	local red=$'\033[1G   a thing\033[K\033[77G1/2\033[2G\033[31;1m\033[1G ✗ a thing\033[K'
+	local green=$'\033[1G   a ✗ thing\033[K\033[77G1/2\033[2G\033[1G ✓ a ✗ thing\033[K'
 	for t in "${VA_TARGETS[@]}"; do
 		va_argv_reset
-		va_hook "$t" "$POST" "$(_payload 'bats -p x.bats' "toolu_$RANDOM" \
-			'{"hook_event_name":"PostToolUseFailure","error":"Exit code 1\nx.bats\n\u001b[31m ✗ a\u001b[0m"}')"
-		[[ "$(_runs)" == *"test_failed_run"*"--suite bats"* ]]
+		va_hook "$t" "$POST" "$(_payload 'bats -p x.bats | tail' "toolu_$RANDOM" \
+			"$(jq -nc --arg o "$red" '{tool_response: {stdout: $o, stderr: ""}}')")"
+		[[ "$(_runs)" == *"test_failed_run"* ]]
+		va_argv_reset
+		va_hook "$t" "$POST" "$(_payload 'bats -p x.bats | tail' "toolu_$RANDOM" \
+			"$(jq -nc --arg o "$green" '{tool_response: {stdout: $o, stderr: ""}}')")"
+		[[ "$(_runs)" == *"test_passed_run"* ]]
 	done
 }
 

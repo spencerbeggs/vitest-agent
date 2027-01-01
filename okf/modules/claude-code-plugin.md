@@ -75,10 +75,10 @@ sources:
     resource: ../../plugin/__test__/hook-output.bats
 generated:
   by: okfit/claude-code
-  at: 2027-01-01T22:21:12Z
+  at: 2027-01-01T22:49:41Z
 x-okfit-integrity:
   generated:
-    body: a719e4289e4444fa
+    body: de273d761066f8d1
 ---
 
 # vitest-agent agent plugin (Claude Code and Copilot)
@@ -491,9 +491,11 @@ rules:[^tdd-artifact-sh]
 A bats run stores no run and never looks up a Vitest test case. The gate
 accepts its artifact without one, so the output decides: a call that shows
 bats' own failure line (`not ok` or `✗`) is a failed run whatever its exit
-code, and one that exits non-zero without that line records nothing. The
-mark counts only at the start of a line, after spaces or color codes, so a
-passing test's title cannot trigger it.
+code, and one that exits non-zero without that line records nothing. TAP's
+`not ok` counts only at the very start of a line, and the pretty formatter's
+`✗` only at the start of a line or right after a color or cursor code
+(that formatter writes each result over the test's name on the same line),
+so a passing test's title cannot trigger either.
 
 Three edges remain. A bats failure that a pipe both hides from the exit code
 and cuts from the output is still recorded as passing. So is a hidden Vitest
